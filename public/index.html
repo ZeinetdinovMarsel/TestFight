@@ -2,150 +2,157 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Шарики на карандашах</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Тетрадный Замес — Кто заказывает?</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="page">
-    <!-- Header -->
-    <header class="top">
+  <div class="page" id="appRoot">
+    <!-- Top Header -->
+    <header class="top" id="topHeader">
       <div class="top-left">
-        <h1 class="title">Шарики на карандашах</h1>
+        <h1 class="title">✏️ Тетрадный <span>Замес</span></h1>
+        <p class="sub" id="subTitle">Быстрая катка ~90 сек · Кто последний по очкам — <b>тот заказывает!</b></p>
       </div>
       <div class="top-right">
-        <button id="btnServerConfig" class="button secondary" style="font-size:12px; padding:6px 10px;" title="Настроить адрес игрового сервера">⚙ Сервер</button>
-        <button id="btnOpenAdmin" class="button secondary" style="font-size:12px; padding:6px 10px;" title="Панель организатора">Админ</button>
+        <button type="button" id="btnSound" class="button secondary btn-sm" title="Включить/выключить звук">🔊 Звук</button>
+        <button type="button" id="btnServerConfig" class="button secondary btn-sm" title="Адрес сервера">⚙ Сервер</button>
+        <button type="button" id="btnOpenAdmin" class="button secondary btn-sm" title="Панель организатора">🔑 Админ</button>
       </div>
     </header>
 
-    <!-- Global Auto-start Countdown Banner -->
     <div id="toastBanner" class="toast-banner hidden"></div>
 
-    <!-- Screen 1: Lobby View -->
-    <div id="lobbyView">
+    <!-- Screen 1: Clean Lobby -->
+    <main id="lobbyView" class="lobby-view">
       <div class="lobby-grid">
-        <!-- Left: Profile & Stats Customization -->
-        <div class="card profile-card">
-          <div class="section-head">
-            <h2 class="section-title">1. Боец</h2>
+        <!-- Profile & Action -->
+        <section class="card profile-card">
+          <div class="form-group">
+            <label for="inputName">Ваше имя</label>
+            <input type="text" id="inputName" class="input-text" maxlength="18" placeholder="Введите ник..." autocomplete="off">
           </div>
 
           <div class="form-group">
-            <label for="inputName">Имя:</label>
-            <input type="text" id="inputName" class="input-text" maxlength="20" placeholder="Ваш ник" autocomplete="off">
+            <label>Цвет чернил</label>
+            <div id="colorSwatches" class="color-swatches"></div>
           </div>
 
-          <!-- Stats Allocation -->
-          <div class="stats-box">
-            <div class="stats-title-row">
-              <span>Характеристики:</span>
-              <span>Очков: <strong id="pointsLeft" style="color:var(--red);">0</strong></span>
-            </div>
-
-            <!-- Strength -->
-            <div class="stat-row">
-              <div class="stat-meta">
-                <b>Сила (STR)</b>
-                <span id="descStr" class="stat-desc">HP, размер, отброс</span>
-              </div>
-              <div class="stat-controls">
-                <button type="button" id="btnStrMinus" class="btn-step">−</button>
-                <span id="statStr" class="stat-value">4</span>
-                <button type="button" id="btnStrPlus" class="btn-step">+</button>
-              </div>
-            </div>
-
-            <!-- Agility -->
-            <div class="stat-row">
-              <div class="stat-meta">
-                <b>Ловкость (AGI)</b>
-                <span id="descAgi" class="stat-desc">Скорость, темп атак, рывки</span>
-              </div>
-              <div class="stat-controls">
-                <button type="button" id="btnAgiMinus" class="btn-step">−</button>
-                <span id="statAgi" class="stat-value">4</span>
-                <button type="button" id="btnAgiPlus" class="btn-step">+</button>
-              </div>
-            </div>
-
-            <!-- Intelligence -->
-            <div class="stat-row">
-              <div class="stat-meta">
-                <b>Интеллект (INT)</b>
-                <span id="descInt" class="stat-desc">Заряд ульты, спецприёмы, зона</span>
-              </div>
-              <div class="stat-controls">
-                <button type="button" id="btnIntMinus" class="btn-step">−</button>
-                <span id="statInt" class="stat-value">4</span>
-                <button type="button" id="btnIntPlus" class="btn-step">+</button>
-              </div>
-            </div>
-
-            <div class="presets">
-              <span style="font-size:11px; color:#888; align-self:center;">Пресеты:</span>
-              <button type="button" class="btn-preset" data-preset="4,4,4">Баланс</button>
-              <button type="button" class="btn-preset" data-preset="8,2,2">Танк</button>
-              <button type="button" class="btn-preset" data-preset="2,8,2">Ловкач</button>
-              <button type="button" class="btn-preset" data-preset="2,2,8">Маг</button>
-            </div>
+          <div class="controls-hint">
+            <div><b>WASD</b> — Бег · <b>ЛКМ</b> — Прицел и огонь</div>
+            <div><b>Пробел / ПКМ</b> — Рывок (уворот)</div>
+            <div><b>[E]</b> — Спецприём пушки · <b>[Q]</b> — Отразить пули</div>
+            <div><b>[1–4]</b> — Живая прокачка (+бонус на 5/5)</div>
           </div>
 
-          <button id="btnReady" class="button" style="font-size:16px; padding:12px; margin-top:14px; width:100%;">⚔ ГОТОВ</button>
-          <button type="button" id="btnToggleSpectator" class="button secondary" style="font-size:13px; padding:8px 12px; margin-top:8px; width:100%;" title="Смотреть битву без участия">👁️ Режим наблюдения (Смотреть)</button>
-        </div>
+          <div class="lobby-actions">
+            <button type="button" id="btnReady" class="button btn-primary-lg">⚔ ГОТОВ</button>
+            <button type="button" id="btnSoloPractice" class="button secondary hidden">🤖 Сыграть с ботами</button>
+            <button type="button" id="btnToggleSpectator" class="button ghost">👁️ Смотреть без участия</button>
+          </div>
+        </section>
 
-        <!-- Right: Role Selection Grid -->
-        <div class="card">
-          <div class="section-head">
-            <h2 class="section-title">2. Роль</h2>
-            <div class="race-legend" style="font-size:11px; color:#666;">
-              <span>🛡️ Титаны</span> · 
-              <span>⚡ Тени</span> · 
-              <span>🔮 Мистики</span>
+        <!-- Weapon Selector (10 crisp cards) & Round Count -->
+        <section class="card weapons-card">
+          <div class="section-head" style="flex-wrap:wrap; gap:8px;">
+            <h2 class="section-title">Выберите персонажа</h2>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <div class="rounds-pills" id="lobbyRoundsGroup" title="Сколько раундов играть до финального заказа">
+                <span style="font-size:12px; color:#555; margin-right:2px;">Раунды:</span>
+                <button type="button" class="round-pill active" data-rounds="1">1</button>
+                <button type="button" class="round-pill" data-rounds="2">2</button>
+                <button type="button" class="round-pill" data-rounds="3">3</button>
+              </div>
+              <span class="pill-info" id="durationPill">⏱ 1:30</span>
             </div>
           </div>
-          <div id="rolesContainer" class="roles-grid">
-            <!-- Dynamically populated roles -->
-          </div>
-        </div>
+          <div id="weaponsContainer" class="weapons-grid"></div>
+        </section>
       </div>
 
-      <!-- Connected Players Roster -->
-      <div class="card roster-card">
+      <!-- Roster -->
+      <section class="card roster-card">
         <div class="section-head">
-          <h2 class="section-title">Игроки</h2>
-          <span class="stat-chip" id="lobbyCount">0 / 15</span>
+          <h2 class="section-title">Игроки в комнате</h2>
+          <span class="stat-chip" id="lobbyCount">0 игроков</span>
         </div>
-        <div id="rosterList" class="roster-list">
-          <!-- Dynamically populated roster items -->
+        <div id="rosterList" class="roster-list"></div>
+      </section>
+    </main>
+
+    <!-- Screen 2: Arena Gameplay (Uncluttered, fits viewport) -->
+    <main id="arenaView" class="arena-view hidden">
+      <div class="hud-top">
+        <div class="hud-left">
+          <div id="hudRoundBadge" class="hud-pill round-badge hidden">Раунд 1/3</div>
+          <div id="hudTimer" class="hud-pill timer-pill">⏱ 1:30</div>
+          <div id="hudPhaseBadge" class="hud-pill phase-pill hidden">⚡ ЖАРА x2!</div>
+          <div id="hudSpectatorBadge" class="hud-pill spec-pill hidden">👁️ Зритель</div>
+        </div>
+
+        <div class="hud-center" id="hudLastWarning">
+          🍕 Сейчас заказывает: <strong id="hudLastName">—</strong>
+        </div>
+
+        <div class="hud-right">
+          <div class="hud-pill" id="hudMyStats">🏆 — · ★ 0</div>
+          <button type="button" id="btnArenaExitSpec" class="button secondary btn-xs hidden">В лобби</button>
         </div>
       </div>
-    </div>
 
-    <!-- Screen 2: Arena View -->
-    <div id="arenaView" class="arena-view">
-      <div class="arena-head">
-        <div style="display:flex; align-items:center; gap:8px;">
-          <div id="roundBadge" class="round-badge">Раунд 1</div>
-          <div id="spectatorBadge" class="stat-chip hidden" style="background:#eef2ff; color:#4338ca; border-color:#c7d2fe; font-weight:bold;">👁️ Режим зрителя</div>
+      <div class="arena-stage">
+        <div class="canvas-wrap" id="canvasWrap">
+          <canvas id="canvas" width="1120" height="680"></canvas>
+          <!-- Compact live leaderboard inside top-right corner of canvas container -->
+          <div class="mini-board" id="miniBoard"></div>
         </div>
-        <div class="stats">
-          <div class="stat-chip">◷ Время раунда <strong id="timer">1:00</strong></div>
-          <div class="stat-chip">☺ В строю <strong id="alive">—</strong></div>
+
+        <!-- Mobile Touch Controls (auto-shown on touch input) -->
+        <div id="touchLayer" class="touch-layer hidden">
+          <div id="touchMoveZone" class="touch-stick-zone left">
+            <div class="touch-base" id="moveBase"><div class="touch-knob" id="moveKnob"></div></div>
+          </div>
+          <div id="touchAimZone" class="touch-stick-zone right">
+            <div class="touch-base aim-base" id="aimBase"><div class="touch-knob aim-knob" id="aimKnob">🔥</div></div>
+          </div>
+          <button type="button" id="btnTouchSpecial" class="touch-skill-btn touch-e">⚡ E</button>
+          <button type="button" id="btnTouchReflect" class="touch-skill-btn touch-q">🛡️ Q</button>
+          <button type="button" id="btnTouchDash" class="touch-dash-btn">💨 РЫВОК</button>
         </div>
       </div>
 
-      <div class="arena-container">
-        <canvas id="canvas" width="1000" height="645"></canvas>
-      </div>
-    </div>
+      <!-- Slim Bottom Upgrade & Abilities Bar -->
+      <div class="hud-bottom" id="hudBottom">
+        <div class="xp-block">
+          <div class="xp-head">
+            <span id="hudLevel">УР. 1</span>
+            <span id="hudPointsBadge" class="points-badge hidden">+1 ОЧКО</span>
+          </div>
+          <div class="xp-bar-track"><div id="hudXpFill" class="xp-bar-fill"></div></div>
+        </div>
 
-    <!-- Dynamic Overlay (Countdown / Intermission / Game Over / Kicked) -->
+        <div id="upgradeBar" class="upgrade-bar"></div>
+
+        <div class="abilities-bar">
+          <button type="button" class="ab-chip" id="hudDashChip" title="Пробел / ПКМ — Рывок">
+            <span>[Пробел] <b id="hudDashLabel">💨</b></span>
+            <div class="dash-bar-track"><div id="hudDashFill" class="dash-bar-fill"></div></div>
+          </button>
+          <button type="button" class="ab-chip ab-e" id="hudSpecialChip" title="E — Спецприём оружия">
+            <span>[E] <b id="hudSpecialLabel">⚡</b></span>
+            <div class="dash-bar-track"><div id="hudSpecialFill" class="dash-bar-fill spec-fill"></div></div>
+          </button>
+          <button type="button" class="ab-chip ab-q" id="hudReflectChip" title="Q — Отразить вражеские пули">
+            <span>[Q] <b id="hudReflectLabel">🛡️</b></span>
+            <div class="dash-bar-track"><div id="hudReflectFill" class="dash-bar-fill ref-fill"></div></div>
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Countdown / End-Game Stamp Modal -->
     <div class="overlay hidden" id="overlay">
-      <div class="overlay-box" id="overlayBox">
-        <!-- Injected via client.js -->
-      </div>
+      <div class="overlay-box" id="overlayBox"></div>
     </div>
   </div>
 
@@ -153,53 +160,56 @@
   <div id="adminModal" class="modal-bg hidden">
     <div class="admin-panel-box">
       <div class="section-head">
-        <h3 style="margin:0; font-size:20px;">Панель Организатора</h3>
+        <h3 style="margin:0;">Панель Организатора</h3>
         <button type="button" id="btnCloseAdmin" class="btn-step">✕</button>
       </div>
 
-      <!-- Login Form (no placeholders!) -->
-      <form id="adminLoginForm" style="margin-top:14px;" onsubmit="return false;">
-        <p style="font-size:13px; color:#666; margin-top:0;">Введите логин и пароль администратора:</p>
-        <div class="form-group" style="margin-bottom:8px;">
-          <label for="adminUser">Логин:</label>
+      <form id="adminLoginForm" onsubmit="return false;" style="margin-top:12px;">
+        <div class="form-group">
+          <label for="adminUser">Логин</label>
           <input type="text" id="adminUser" class="input-text" autocomplete="username">
         </div>
-        <div class="form-group" style="margin-bottom:12px;">
-          <label for="adminPass">Пароль:</label>
+        <div class="form-group" style="margin-top:8px;">
+          <label for="adminPass">Пароль</label>
           <input type="password" id="adminPass" class="input-text" autocomplete="current-password">
         </div>
-        <button type="submit" id="btnAdminLogin" class="button" style="width:100%;">Войти как Админ</button>
+        <button type="submit" id="btnAdminLogin" class="button" style="width:100%; margin-top:12px;">Войти</button>
       </form>
 
-      <!-- Authenticated Controls -->
       <div id="adminControls" class="admin-actions hidden">
-        <hr style="border:0; border-top:1px dashed #ccc; margin:8px 0;">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <b style="color:#216933; font-size:14px;">★ Вы вошли как Организатор</b>
-          <button type="button" id="btnAdminLogout" class="btn-preset" style="color:#999;">Выйти</button>
-        </div>
+        <button type="button" id="btnAdminStart" class="button">▶ Запустить матч сейчас</button>
+        <button type="button" id="btnAdminReset" class="button danger">↺ Вернуть всех в лобби</button>
 
-        <button type="button" id="btnAdminStart" class="button" style="font-size:15px; padding:12px;">▶ Запустить битву сейчас</button>
-        <button type="button" id="btnAdminReset" class="button danger" style="font-size:14px; padding:10px;">↺ Сбросить лобби (вернуть всех)</button>
-
-        <div style="background:#f7f6ed; border:1px solid #d5cebe; border-radius:6px; padding:10px; margin-top:4px;">
-          <label style="font-size:12px; font-weight:bold; display:block; margin-bottom:4px;">Длительность раунда (сек):</label>
-          <div style="display:flex; gap:8px;">
-            <input type="number" id="adminDuration" class="input-text" style="width:90px; padding:6px 8px;" value="60" min="15" max="180">
-            <button type="button" id="btnAdminSetDuration" class="button secondary" style="padding:6px 14px; font-size:13px;">Сохранить</button>
+        <div class="admin-settings-grid">
+          <div>
+            <label>Длительность раунда</label>
+            <select id="adminDuration" class="input-text">
+              <option value="45">45 сек (Блиц)</option>
+              <option value="60">60 сек (Быстрый)</option>
+              <option value="90" selected>90 сек (Стандарт)</option>
+              <option value="120">120 сек (Макс)</option>
+            </select>
+          </div>
+          <div>
+            <label>Боты (для массовки)</label>
+            <select id="adminBots" class="input-text">
+              <option value="0" selected>0 (Только друзья)</option>
+              <option value="2">+2 бота</option>
+              <option value="3">+3 бота</option>
+              <option value="4">+4 бота</option>
+            </select>
           </div>
         </div>
 
-        <div style="margin-top:6px;">
-          <label style="font-size:13px; font-weight:bold; color:#4a4450;">Игроки в комнате (Кик нежелательных):</label>
-          <div id="adminPlayerList" class="admin-player-list">
-            <!-- Populated by client.js -->
-          </div>
+        <div>
+          <label style="font-size:12px; font-weight:bold;">Игроки в комнате:</label>
+          <div id="adminPlayerList" class="admin-player-list"></div>
         </div>
       </div>
     </div>
   </div>
 
+  <script src="/shared/constants.js"></script>
   <script src="client.js"></script>
 </body>
 </html>

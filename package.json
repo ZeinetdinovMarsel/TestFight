@@ -1,12 +1,14 @@
 {
-  "name": "pencil-battle-royale",
-  "version": "1.0.0",
-  "description": "Многопользовательский автобой на карандашах для определения проигравшего",
+  "name": "pencil-rush-arena",
+  "version": "2.0.0",
+  "description": "Тетрадный замес на карандашах — 90-секундная аркадная стрелялка, где проигравший заказывает",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node tests/verify.js",
+    "balance": "node run-balance-test.js"
   },
-  "keywords": ["game", "canvas", "multiplayer", "pencil", "tournament"],
+  "keywords": ["game", "canvas", "multiplayer", "websocket", "pencil", "arena"],
   "author": "",
   "license": "ISC",
   "dependencies": {

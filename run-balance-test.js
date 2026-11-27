@@ -1,107 +1,92 @@
-const { ROLES, RACE_ADVANTAGE, simulateDuel } = require('./server.js');
+'use strict';
 
-console.log('=============================================================================');
-console.log('📊 ЗАПУСК СИМУЛЯТОРА БАЛАНСА БИТВЫ НА КАРАНДАШАХ (15 РОЛЕЙ)');
-console.log('=============================================================================\n');
+const { WEAPONS } = require('./shared/constants');
+const { GameEngine } = require('./server/gameEngine');
 
-// 1. ТЕСТ 1: ЗЕРКАЛЬНЫЕ ДУЭЛИ (Mirror Match: Role A vs Role A, 4,4,4)
-console.log('--- 1. ТЕСТ: Зеркальные матчи (Правильные одинаковые настройки -> 50% винрейт) ---');
-const mirrorTrials = 60;
-ROLES.slice(0, 5).forEach(r => {
-  let wins0 = 0;
-  for (let i = 0; i < mirrorTrials; i++) {
-    const res = simulateDuel(
-      { roleId: r.id, stats: { str: 4, agi: 4, int: 4 } },
-      { roleId: r.id, stats: { str: 4, agi: 4, int: 4 } }
-    );
-    if (res.winner === 0) wins0++;
+function simMatch(participants, duration = 90) {
+  const engine = new GameEngine({ duration });
+  engine.initMatch(participants);
+  const dt = 0.033;
+  let guard = 0;
+  while (engine.phase !== 'FINISHED' && guard < 4000) {
+    engine.step(dt);
+    guard++;
   }
-  const wr = ((wins0 / mirrorTrials) * 100).toFixed(1);
-  console.log(`✓ [${r.raceIcon} ${r.roleName}] vs Сам с собой: ${wr}% побед (ожидается ~50%)`);
-});
-
-// 2. ТЕСТ 2: ТУРНИР ВСЕХ 15 РОЛЕЙ НА БАЗОВЫХ СБАЛАНСИРОВАННЫХ НАСТРОЙКАХ (4, 4, 4)
-console.log('\n--- 2. ТЕСТ: Общий баланс всех 15 ролей (Круговой турнир 4,4,4 vs 4,4,4) ---');
-const totalRoles = ROLES.length;
-const winsPerRole = Array(totalRoles).fill(0);
-const fightsPerRole = Array(totalRoles).fill(0);
-const duelsPerPair = 20;
-
-for (let i = 0; i < totalRoles; i++) {
-  for (let j = i + 1; j < totalRoles; j++) {
-    const r1 = ROLES[i];
-    const r2 = ROLES[j];
-    for (let k = 0; k < duelsPerPair; k++) {
-      const res = simulateDuel(
-        { roleId: r1.id, stats: { str: 4, agi: 4, int: 4 } },
-        { roleId: r2.id, stats: { str: 4, agi: 4, int: 4 } }
-      );
-      if (res.winner === 0) winsPerRole[i]++;
-      else winsPerRole[j]++;
-      fightsPerRole[i]++;
-      fightsPerRole[j]++;
-    }
-  }
+  return {
+    standings: engine.standings,
+    loser: engine.loser,
+    elapsed: engine.elapsed
+  };
 }
 
-console.log('Итоги кругового турнира (цель для каждой роли: около 45% - 55%):');
-ROLES.forEach((r, idx) => {
-  const wr = ((winsPerRole[idx] / fightsPerRole[idx]) * 100).toFixed(1);
-  const status = (wr >= 40 && wr <= 60) ? '✅ ИДЕАЛЬНО' : (wr >= 35 && wr <= 65) ? '✓ В НОРМЕ' : '⚠️ ТРЕБУЕТ ПОДСТРОЙКИ';
-  console.log(`  ${r.raceIcon} #${r.id.toString().padEnd(2)} ${r.roleName.padEnd(26)} | Боёв: ${fightsPerRole[idx]} | Винрейт: ${wr.padStart(5)}% | ${status}`);
+console.log('===============================================================');
+console.log('📊 ТЕСТ БАЛАНСА: Тетрадный Замес (Все 10 персонажей + Прокачка)');
+console.log('===============================================================\n');
+
+const ffaStats = new Map();
+WEAPONS.forEach(w => {
+  ffaStats.set(w.id, { name: w.name, icon: w.icon, firsts: 0, lasts: 0, totalScore: 0, totalKills: 0, games: 0 });
 });
 
-// 3. ТЕСТ 3: ТАКТИЧЕСКИЙ ПОДБОР ХАРАКТЕРИСТИК (ПРАВИЛЬНЫЙ БИЛД vs НЕПРАВИЛЬНЫЙ БИЛД)
-console.log('\n--- 3. ТЕСТ: Влияние характеристик (Правильный контр-билд vs Неправильный билд) ---');
-
-function runMatchup(nameA, roleA, statsA, nameB, roleB, statsB, trials = 60) {
-  let aWins = 0;
-  for (let i = 0; i < trials; i++) {
-    const res = simulateDuel(
-      { roleId: roleA, stats: statsA },
-      { roleId: roleB, stats: statsB }
-    );
-    if (res.winner === 0) aWins++;
-  }
-  const wrA = ((aWins / trials) * 100).toFixed(1);
-  const wrB = (100 - wrA).toFixed(1);
-  console.log(`⚔️  ${nameA} [${wrA}%]  vs  ${nameB} [${wrB}%]`);
-  return { wrA, wrB };
+// 200 randomized 5-player matches ensuring every weapon gets ~100 games across mixes of all 10!
+const FFA_RUNS = 200;
+const builds = ['balanced', 'dmg', 'rate', 'spd', 'hp'];
+for (let r = 0; r < FFA_RUNS; r++) {
+  const pool = [...WEAPONS].sort(() => Math.random() - 0.5).slice(0, 5);
+  const parts = pool.map((w, idx) => ({
+    id: `bot_${idx}`,
+    name: w.name,
+    color: '#333',
+    weaponId: w.id,
+    isBot: true,
+    botBuild: builds[(r + idx) % builds.length]
+  }));
+  const res = simMatch(parts, 90);
+  res.standings.forEach((s, idx) => {
+    const st = ffaStats.get(s.weaponId);
+    st.games++;
+    st.totalScore += s.score;
+    st.totalKills += s.kills;
+    if (idx === 0) st.firsts++;
+    if (s.isLoser) st.lasts++;
+  });
 }
 
-// Сценарий А: Титаны контрят Теней (Мясник против Шиноби)
-console.log('\n[Сценарий А: Титан против Тени]');
-runMatchup(
-  '🛡️ Мясник (ПРАВИЛЬНО: Танк 8,2,2)', 1, { str: 8, agi: 2, int: 2 },
-  '⚡ Шиноби (Сбалансирован 4,4,4)', 6, { str: 4, agi: 4, int: 4 }
-);
-runMatchup(
-  '❌ Мясник (НЕПРАВИЛЬНО: Стеклянный маг 0,2,10)', 1, { str: 0, agi: 2, int: 10 },
-  '⚡ Шиноби (Сбалансирован 4,4,4)', 6, { str: 4, agi: 4, int: 4 }
-);
+console.log(`--- 1. Замесы по 5 игроков из пула 10 героев (${FFA_RUNS} матчей по 90 сек; идеал: ~20% / ~20%) ---`);
+WEAPONS.forEach(w => {
+  const s = ffaStats.get(w.id);
+  const winPct = ((s.firsts / Math.max(1, s.games)) * 100).toFixed(1).padStart(5);
+  const losePct = ((s.lasts / Math.max(1, s.games)) * 100).toFixed(1).padStart(5);
+  const avgScore = (s.totalScore / Math.max(1, s.games)).toFixed(0).padStart(4);
+  const avgKills = (s.totalKills / Math.max(1, s.games)).toFixed(1).padStart(4);
+  console.log(`  ${w.icon} ${w.name.padEnd(15)} | Игр:${String(s.games).padStart(4)} | Ср.Очки: ${avgScore}★ | Килы: ${avgKills} | Топ-1: ${winPct}% | Проиграл: ${losePct}%`);
+});
 
-// Сценарий Б: Тени контрят Мистиков (Трюкач против Снайпера)
-console.log('\n[Сценарий Б: Тень против Мистика]');
-runMatchup(
-  '⚡ Дворовый Трюкач (ПРАВИЛЬНО: Ловкач 2,8,2)', 7, { str: 2, agi: 8, int: 2 },
-  '🔮 Снайпер (Сбалансирован 4,4,4)', 2, { str: 4, agi: 4, int: 4 }
-);
-runMatchup(
-  '❌ Дворовый Трюкач (НЕПРАВИЛЬНО: 0 ловкости и HP 0,0,12)', 7, { str: 0, agi: 0, int: 12 },
-  '🔮 Снайпер (Сбалансирован 4,4,4)', 2, { str: 4, agi: 4, int: 4 }
-);
+console.log('\n--- 2. Влияние прокачки (Билд против билда, 40 матчей на 5 участников) ---');
+const buildStats = new Map(builds.map(b => [b, { score: 0, wins: 0, losses: 0, n: 0 }]));
+for (let r = 0; r < 40; r++) {
+  const pool = [...WEAPONS].sort(() => Math.random() - 0.5);
+  const parts = builds.map((b, idx) => ({
+    id: `b_${idx}`,
+    name: b,
+    color: '#333',
+    weaponId: pool[idx].id,
+    isBot: true,
+    botBuild: b
+  }));
+  const res = simMatch(parts, 90);
+  res.standings.forEach((s, idx) => {
+    const b = builds[Number(s.id.split('_')[1])];
+    const st = buildStats.get(b);
+    st.n++;
+    st.score += s.score;
+    if (idx === 0) st.wins++;
+    if (s.isLoser) st.losses++;
+  });
+}
+builds.forEach(b => {
+  const st = buildStats.get(b);
+  console.log(`  Билд [${b.padEnd(8)}] | Ср.Очки: ${(st.score / st.n).toFixed(0).padStart(4)}★ | Топ-1: ${((st.wins / st.n) * 100).toFixed(1).padStart(5)}% | Проиграл: ${((st.losses / st.n) * 100).toFixed(1).padStart(5)}%`);
+});
 
-// Сценарий В: Мистики контрят Титанов (Снайпер против Панчера)
-console.log('\n[Сценарий В: Мистик против Титана]');
-runMatchup(
-  '🔮 Снайпер (ПРАВИЛЬНО: Кайт/Маг 2,2,8)', 2, { str: 2, agi: 2, int: 8 },
-  '🛡️ Стальной Панчер (Сбалансирован 4,4,4)', 11, { str: 4, agi: 4, int: 4 }
-);
-runMatchup(
-  '❌ Снайпер (НЕПРАВИЛЬНО: Неподвижный 0,0,12)', 2, { str: 0, agi: 0, int: 12 },
-  '🛡️ Стальной Панчер (Сбалансирован 4,4,4)', 11, { str: 4, agi: 4, int: 4 }
-);
-
-console.log('\n=============================================================================');
-console.log('🏁 ТЕСТИРОВАНИЕ ЗАВЕРШЕНО');
-console.log('=============================================================================');
+console.log('\n🏁 Готово!');
