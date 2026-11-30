@@ -5,6 +5,7 @@ const { GameEngine } = require('./gameEngine');
 const { handleRoundCompletion } = require('./roomSeries');
 const { startAutobattleMatch } = require('./autoSeries');
 const { startRaceMatch } = require('./raceSeries');
+const { startFallMatch } = require('./fallguysSeries');
 
 const { ARENA, PLAYER_COLORS, WEAPONS } = Shared;
 const BOT_NAMES = ['[Бот] Шустрик', '[Бот] Снайпи', '[Бот] Карандаш', '[Бот] Бублик', '[Бот] Ластик'];
@@ -35,6 +36,12 @@ function createRoomManager(broadcast) {
     raceEngine: null,
     raceTrackId: 'random',
     raceTrackPayload: null,
+    fallEngine: null,
+    fallCoursePayload: null,
+    fallActiveIds: [],
+    fallCourseOrder: [],
+    fallTotalRounds: 1,
+    fallBracket: [],
     autoActiveIds: [],
     autoTotalRounds: 1,
     autoBracket: [],
@@ -176,6 +183,10 @@ function createRoomManager(broadcast) {
       startRaceMatch({ room, broadcast, clearTimers, botNames: BOT_NAMES }, activeHumans, effectiveBots);
       return;
     }
+    if (room.gameMode === 'fallguys') {
+      startFallMatch({ room, broadcast, clearTimers, resetToLobby, botNames: BOT_NAMES }, activeHumans, effectiveBots);
+      return;
+    }
 
     const participants = activeHumans.map(p => ({
       id: p.id, name: p.name, color: p.color, weaponId: p.weaponId, isBot: false
@@ -220,6 +231,9 @@ function createRoomManager(broadcast) {
     room.autoEngine = null;
     room.raceEngine = null;
     room.raceTrackPayload = null;
+    room.fallEngine = null;
+    room.fallCoursePayload = null;
+    room.fallBracket = [];
     room.autoBracket = [];
     room.lastResult = null;
     room.lastIntermission = null;
@@ -244,6 +258,9 @@ function createRoomManager(broadcast) {
     if (room.raceEngine && (room.status === 'PLAYING' || room.status === 'COUNTDOWN')) {
       const rr = room.raceEngine.racers.find(x => x.id === player.id);
       if (rr) rr.isBot = true;
+    }
+    if (room.fallEngine && (room.status === 'PLAYING' || room.status === 'COUNTDOWN')) {
+      room.fallEngine.markDisconnected(player.id);
     }
     if (room.players.size === 0 && room.status !== 'LOBBY') {
       resetToLobby();

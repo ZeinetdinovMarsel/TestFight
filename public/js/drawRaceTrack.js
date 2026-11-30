@@ -8,6 +8,31 @@
   let trackCacheId = '';
   let cachedProps = [];
 
+  function createScribbleTile(g, strokeCol, step = 6, lw = 2.0, bgAlphaCol = null) {
+    const sz = step * 6;
+    const p = document.createElement('canvas');
+    p.width = sz; p.height = sz;
+    const pc = p.getContext('2d');
+    if (!pc || !g.createPattern) return strokeCol;
+    if (bgAlphaCol) { pc.fillStyle = bgAlphaCol; pc.fillRect(0, 0, sz, sz); }
+    pc.strokeStyle = strokeCol; pc.lineCap = 'round';
+    pc.lineWidth = lw; pc.globalAlpha = 0.78;
+    pc.beginPath();
+    for (let x = -sz; x < sz * 2; x += step) {
+      const j = Math.sin(x * 0.9) * 1.4;
+      pc.moveTo(x + j, 0); pc.lineTo(x + sz * 0.55 - j, sz);
+    }
+    pc.stroke();
+    pc.lineWidth = Math.max(1, lw * 0.7); pc.globalAlpha = 0.46;
+    pc.beginPath();
+    for (let x = -sz; x < sz * 2; x += step * 1.4) {
+      const j = Math.cos(x * 0.8) * 1.2;
+      pc.moveTo(x - j, sz); pc.lineTo(x + sz * 0.45 + j, 0);
+    }
+    pc.stroke();
+    return g.createPattern(p, 'repeat');
+  }
+
   function buildStaticTrackCanvas(tr) {
     const c = document.createElement('canvas');
     c.width = tr.w;
@@ -45,19 +70,25 @@
     const curbB = pal.curbB || '#f8fafc';
     const shade = App.shadeHex || (c => c);
 
-    strokeIso(rw + 106, 'rgba(15, 23, 42, 0.24)', [], 24);
+    const cliffPat = createScribbleTile(g, '#1e293b', 5, 2.2, 'rgba(51, 65, 85, 0.35)');
+    const shoulderPat = createScribbleTile(g, pal.shoulder || '#d6c8a3', 6, 2.4, 'rgba(255, 253, 244, 0.42)');
+    const curbAPat = createScribbleTile(g, curbA, 4.5, 2.2, pal.dark ? 'rgba(15, 23, 42, 0.45)' : 'rgba(255, 250, 240, 0.35)');
+    const curbBPat = createScribbleTile(g, curbB, 4.5, 2.2, pal.dark ? 'rgba(30, 41, 59, 0.4)' : 'rgba(255, 255, 255, 0.55)');
+    const roadPat = createScribbleTile(g, roadCol, 5.2, 2.4, pal.dark ? 'rgba(15, 23, 42, 0.65)' : 'rgba(255, 253, 244, 0.25)');
+    const roadInkPat = createScribbleTile(g, shade(roadCol, -0.18), 7, 1.5);
+
+    strokeIso(rw + 106, 'rgba(15, 23, 42, 0.20)', [], 24);
     strokeIso(rw + 94, '#1e293b', [], 18);
-    strokeIso(rw + 90, '#475569', [], 10);
-    strokeIso(rw + 86, '#94a3b8', [], 3);
-    strokeIso(rw + 74, pal.shoulder || '#ede4cb');
-    strokeIso(rw + 22, shade(curbA, -0.22), [], 6);
-    strokeIso(rw + 22, curbA);
-    strokeIso(rw + 22, curbB, [20, 20]);
-    strokeIso(rw, shade(roadCol, -0.18), [], 6);
-    strokeIso(rw, shade(roadCol, -0.08));
-    strokeIso(rw - 12, roadCol);
-    strokeIso(rw - 60, shade(roadCol, 0.08));
-    strokeIso(3.5, 'rgba(241, 245, 249, 0.45)', [20, 22]);
+    strokeIso(rw + 90, cliffPat, [], 10);
+    strokeIso(rw + 86, '#3f3848', [], 3);
+    strokeIso(rw + 74, shoulderPat);
+    strokeIso(rw + 25, '#3f3848', [], 6);
+    strokeIso(rw + 22, curbAPat);
+    strokeIso(rw + 22, curbBPat, [20, 20]);
+    strokeIso(rw + 3, '#3f3848', [], 4);
+    strokeIso(rw, roadPat);
+    strokeIso(rw - 8, roadInkPat);
+    strokeIso(3.5, 'rgba(241, 245, 249, 0.55)', [20, 22]);
 
     // Painted directional lane chevrons around the track
     g.strokeStyle = 'rgba(255, 253, 244, 0.26)';
@@ -115,39 +146,52 @@
     isoPoly(ctx, [b0, b1, t1], '#d97706', '#451a03', 1.8);
     isoPoly(ctx, [b3, b2, t2], '#d97706', '#451a03', 1.8);
     isoPoly(ctx, [b0, t1, t2, b3], '#f59e0b', '#78350f', 2);
+    if (App.drawHatchFace) App.drawHatchFace(ctx, b0, b3, t2, t1, 0.24);
     const midL = p(-8, 0, 7), midR = p(14, 0, 17);
     ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(midL[0], midL[1]); ctx.lineTo(midR[0], midR[1]); ctx.stroke();
+  }
+
+  function ellipsePts(cx, cy, rx, ry, n = 14) {
+    const pts = [];
+    for (let i = 0; i < n; i++) {
+      const a = (i * Math.PI * 2) / n;
+      pts.push([cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]);
+    }
+    return pts;
   }
 
   function draw3DBumper(b, camX, camY) {
     const sx = b.x - camX, sy = (b.y - camY) * RACE_TILT;
     ctx.fillStyle = 'rgba(15, 23, 42, 0.25)'; ctx.beginPath(); ctx.ellipse(sx + 5, sy + 3, b.r, b.r * 0.62, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#991b1b'; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.ellipse(sx, sy, b.r, b.r * 0.62, 0, 0, Math.PI); ctx.lineTo(sx - b.r, sy - 16); ctx.ellipse(sx, sy - 16, b.r, b.r * 0.62, 0, Math.PI, 0, true); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#f43f5e'; ctx.beginPath(); ctx.ellipse(sx, sy - 16, b.r, b.r * 0.62, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.ellipse(sx, sy - 17, b.r * 0.52, b.r * 0.33, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(sx - b.r * 0.2, sy - 19, b.r * 0.16, b.r * 0.1, 0, 0, Math.PI * 2); ctx.fill();
+    isoPoly(ctx, [[sx - b.r, sy], [sx - b.r, sy - 16], [sx + b.r, sy - 16], [sx + b.r, sy]], '#991b1b', '#3f3848', 1.6);
+    if (App.looseInk) {
+      const fr = (App.state && App.state.sketchFrame || 0) % 3;
+      const sp = App.looseInk(ellipsePts(0, 0, b.r, b.r * 0.62, 16), '#f43f5e', 71, fr);
+      ctx.drawImage(sp.image, sx + sp.x, sy - 16 + sp.y, sp.width, sp.height);
+      const sp2 = App.looseInk(ellipsePts(0, 0, b.r * 0.52, b.r * 0.33, 12), '#facc15', 72, fr);
+      ctx.drawImage(sp2.image, sx + sp2.x, sy - 17 + sp2.y, sp2.width, sp2.height);
+    } else {
+      isoPoly(ctx, ellipsePts(sx, sy - 16, b.r, b.r * 0.62), '#f43f5e', '#3f3848', 1.8);
+      isoPoly(ctx, ellipsePts(sx, sy - 17, b.r * 0.52, b.r * 0.33), '#fef08a', '#3f3848', 1.5);
+    }
   }
 
   function draw3DSpinner(sp, camX, camY) {
     const sx = sp.x - camX, sy = (sp.y - camY) * RACE_TILT;
     ctx.fillStyle = 'rgba(15, 23, 42, 0.22)'; ctx.beginPath(); ctx.ellipse(sx + 5, sy + 3, 18, 12, 0, 0, Math.PI * 2); ctx.fill();
-    drawExtrudedBox(ctx, sx, sy, sp.angle, sp.arm, 8, 22, '#64748b', '#e2e8f0', '#0f172a');
-    ctx.fillStyle = '#f59e0b'; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.ellipse(sx, sy - 23, 12, 8.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    drawExtrudedBox(ctx, sx, sy, sp.angle, sp.arm, 8, 22, '#64748b', '#e2e8f0', '#3f3848');
+    isoPoly(ctx, ellipsePts(sx, sy - 23, 12, 8.5, 12), '#f59e0b', '#3f3848', 1.8);
   }
 
   function draw3DCoin(c, camX, camY, now, idx) {
     if (!c.ready) return;
     const sx = c.x - camX, sy = (c.y - camY) * RACE_TILT;
     const bob = 12 + Math.sin(now * 5 + idx) * 3.5;
-    const rx = Math.max(3.2, Math.abs(Math.cos(now * 3.8 + idx)) * 10);
+    const rx = Math.max(3.5, Math.abs(Math.cos(now * 3.8 + idx)) * 10);
     ctx.fillStyle = 'rgba(15, 23, 42, 0.22)'; ctx.beginPath(); ctx.ellipse(sx, sy, 8.5, 5, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#d97706'; ctx.beginPath(); ctx.ellipse(sx + 1.8, sy - bob + 1.2, rx, 11, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#facc15'; ctx.strokeStyle = '#78350f'; ctx.lineWidth = 1.9;
-    ctx.beginPath(); ctx.ellipse(sx, sy - bob, rx, 11, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    isoPoly(ctx, ellipsePts(sx, sy - bob, rx, 11, 10), '#eab308', '#78350f', 1.7);
     if (rx > 4.5) {
-      ctx.strokeStyle = '#fef9c3'; ctx.lineWidth = 1.8;
+      ctx.strokeStyle = '#fef9c3'; ctx.lineWidth = 1.6;
       ctx.beginPath(); ctx.moveTo(sx, sy - bob - 5); ctx.lineTo(sx, sy - bob + 5); ctx.stroke();
     }
   }

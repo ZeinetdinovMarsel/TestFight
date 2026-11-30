@@ -45,6 +45,10 @@
       return;
     }
 
+    if (snap.mode === 'fallguys' || state.gameMode === 'fallguys') {
+      if (App.updateFallHudStats) App.updateFallHudStats(snap);
+      return;
+    }
     if (snap.mode === 'race' || state.gameMode === 'race') {
       const racers = snap.racers || [];
       const me = racers.find(r => r.id === state.myId) || racers[0];
@@ -166,6 +170,11 @@
   }
 
   function showCountdown(left) {
+    if (state.gameMode === 'fallguys' && App.renderFallCountdownHtml) {
+      $('overlayBox').innerHTML = App.renderFallCountdownHtml(left);
+      $('overlay').classList.remove('hidden');
+      return;
+    }
     const isAuto = state.gameMode === 'autobattle';
     const isRace = state.gameMode === 'race';
     const roundTitle = (state.currentRoundsTotal > 1 || isAuto || isRace)
@@ -186,6 +195,11 @@
   }
 
   function showIntermission(data) {
+    if (data.mode === 'fallguys' && App.renderFallIntermissionHtml) {
+      $('overlayBox').innerHTML = App.renderFallIntermissionHtml(data);
+      $('overlay').classList.remove('hidden');
+      return;
+    }
     if (data.mode === 'autobattle') {
       $('overlayBox').innerHTML = `
         <div class="loser-stamp" style="border-color:#0284c7; color:#0284c7;">РАУНД ${data.round} ОКОНЧЕН</div>
@@ -216,53 +230,13 @@
 
   function showGameOver(result) {
     if (!result || !result.loser) return;
+    if (result.mode === 'race' || result.mode === 'autobattle' || result.mode === 'fallguys') {
+      if (App.renderModeGameOverHtml) $('overlayBox').innerHTML = App.renderModeGameOverHtml(result);
+      $('overlay').classList.remove('hidden');
+      $('btnPlayAgain').onclick = () => App.send({ type: 'return_to_lobby' });
+      return;
+    }
     const loser = result.loser;
-    if (result.mode === 'race') {
-      const kDef = (RACE_KARTS || []).find(x => x.id === loser.kartId) || { icon: '🏎️' };
-      const rows = (result.standings || []).map(s => `
-        <tr class="${s.isLoser ? 'row-loser' : ''}">
-          <td>${s.rank === 1 ? '🏆' : s.isLoser ? '🍕' : s.rank}</td>
-          <td><span class="roster-dot" style="display:inline-block; width:9px; height:9px; background:${s.color}; margin-right:5px;"></span>${escapeHtml(s.name)}</td>
-          <td>${s.kartIcon || '🏎️'}</td>
-          <td>${s.lap}/${result.lapsTotal || 2}</td>
-          <td><b>${s.finished ? `${s.finishTime}с` : 'Не доехал'}</b></td>
-        </tr>`).join('');
-      $('overlayBox').innerHTML = `
-        <div class="loser-stamp">🏁 ФИНИШ ЗАЕЗДА · ${escapeHtml(result.trackName || 'Трасса')}</div>
-        <div style="font-size:13px; color:#777; margin-top:4px;">Приехал последним и заказывает:</div>
-        <div class="loser-name" style="color:${loser.color || '#dc2626'};">${kDef.icon} ${escapeHtml(loser.name)}</div>
-        <div class="order-suggestion">💡 Вариант заказа: <b>${escapeHtml(result.orderSuggestion || '🍕 Пицца на всех')}</b></div>
-        <table class="standings-table">
-          <thead><tr><th>#</th><th>Гонщик</th><th>Болид</th><th>Круг</th><th>Время</th></tr></thead>
-          <tbody>${rows}</tbody>
-        </table>
-        <button type="button" id="btnPlayAgain" class="button btn-primary-lg">🔄 В единое лобби</button>
-      `;
-      $('overlay').classList.remove('hidden');
-      $('btnPlayAgain').onclick = () => App.send({ type: 'return_to_lobby' });
-      return;
-    }
-    if (result.mode === 'autobattle') {
-      const bracketHtml = (result.bracketHistory || []).length ? `
-        <div class="bracket-log">
-          <b>Ход турнира:</b>
-          ${result.bracketHistory.map(b => `
-            <div class="bracket-row"><b>${escapeHtml(b.title)}:</b> Спаслись: <i>${b.saved.map(escapeHtml).join(', ')}</i> | В опасности: <i>${b.danger.map(escapeHtml).join(', ')}</i></div>
-          `).join('')}
-        </div>` : '';
-      $('overlayBox').innerHTML = `
-        <div class="loser-stamp">ОХОТА НА ПРОИГРАВШЕГО · ИТОГ</div>
-        <div style="font-size:13px; color:#777; margin-top:4px;">Главный проигравший (заказывает!):</div>
-        <div class="loser-name" style="color:${loser.color || '#dc2626'};">${loser.raceIcon || '💀'} ${escapeHtml(loser.name)}</div>
-        <div style="font-size:13px; color:#555;">${escapeHtml(loser.roleName || '—')} · ${escapeHtml(loser.weaponName || '—')}</div>
-        <div class="order-suggestion">💡 Вариант заказа: <b>${escapeHtml(result.orderSuggestion || '🍕 Пицца на всех')}</b></div>
-        ${bracketHtml}
-        <button type="button" id="btnPlayAgain" class="button btn-primary-lg">🔄 В единое лобби</button>
-      `;
-      $('overlay').classList.remove('hidden');
-      $('btnPlayAgain').onclick = () => App.send({ type: 'return_to_lobby' });
-      return;
-    }
     const w = WEAPONS.find(x => x.id === loser.weaponId) || WEAPONS[0];
     const seriesLabel = (result.roundsTotal && result.roundsTotal > 1) ? `ПО ИТОГАМ ${result.roundsTotal} РАУНДОВ · ` : '';
     $('overlayBox').innerHTML = `

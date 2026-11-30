@@ -48,8 +48,15 @@
           <button type="button" class="mode-card" data-mode="race">
             <span class="mode-icon">🏎️</span>
             <span class="mode-body">
-              <span class="mode-name">Тетрадный Карт <small class="mode-tag">2D Гонка</small></span>
-              <span class="mode-desc">Трасса с дрифтом, нитро, трамплинами, коробками ❓ и скилами картов. Последний заказывает!</span>
+              <span class="mode-name">Тетрадный Карт <small class="mode-tag">2.5D Гонка</small></span>
+              <span class="mode-desc">Трасса с дрифтом, нитро, коробками ❓ и 10 картами. Последний заказывает!</span>
+            </span>
+          </button>
+          <button type="button" class="mode-card" data-mode="fallguys">
+            <span class="mode-icon">🏃</span>
+            <span class="mode-body">
+              <span class="mode-name">Забег на Выбывание <small class="mode-tag">Fall Guys</small></span>
+              <span class="mode-desc">Молоты, двери и хрупкий мост! Проходит половина; в финале 2→1 и последний заказывает!</span>
             </span>
           </button>
         </div>
@@ -92,6 +99,13 @@
             <div><b>Пробел</b> (в повороте) — Дрифт → Мини-Турбо!</div>
             <div><b>Shift</b> — Нитро (запас из слипстрима и дрифта)</div>
             <div><b>[E / ЛКМ]</b> — Предмет ❓ · <b>[Q]</b> — Скилл болида</div>
+          </div>
+
+          <div class="controls-hint hidden" id="fallControlsHint">
+            <div><b>WASD / Стрелки</b> — Бег через ловушки и препятствия</div>
+            <div><b>Пробел / ПКМ</b> — Прыжок-нырок через пропасти и балки</div>
+            <div><b>[E / ЛКМ]</b> — Толчок соперника в пропасть или дверь!</div>
+            <div><b>2–3 раунда</b> на отсев N/2 · Финал 2→1: отстающий заказывает</div>
           </div>
 
           <div class="stats-box hidden" id="autoStatsBox">
@@ -348,8 +362,13 @@
   <script src="/shared/physics.js"></script>
   <script src="/shared/mapGenerator.js"></script>
   <script src="/shared/autobattleRoles.js"></script>
+  <script src="/shared/raceKarts.js"></script>
   <script src="/shared/raceTracks.js"></script>
   <script src="/shared/raceConfig.js"></script>
+  <script src="/shared/fallguysExtraCourses.js"></script>
+  <script src="/shared/fallguysMoreCourses.js"></script>
+  <script src="/shared/fallguysGenerator.js"></script>
+  <script src="/shared/fallguysCourses.js"></script>
   <script src="/shared/constants.js"></script>
   <script src="js/appState.js"></script>
   <script src="js/sound.js"></script>
@@ -364,12 +383,18 @@
   <script src="js/drawRaceDecor.js"></script>
   <script src="js/drawRaceTrack.js"></script>
   <script src="js/drawRaceEvents.js"></script>
+  <script src="js/drawCarBodies.js"></script>
   <script src="js/drawKartModels.js"></script>
   <script src="js/drawRaceActors.js"></script>
+  <script src="js/drawFallGeo25D.js"></script>
+  <script src="js/drawFallWorld.js"></script>
+  <script src="js/drawFallTraps.js"></script>
+  <script src="js/drawFallActors.js"></script>
   <script src="js/autobattleLobby.js"></script>
   <script src="js/raceLobby.js"></script>
   <script src="js/colorPicker.js"></script>
   <script src="js/lobbyUi.js"></script>
+  <script src="js/modeOverlays.js"></script>
   <script src="js/hudOverlays.js"></script>
   <script src="js/eventsSync.js"></script>
   <script src="js/network.js"></script>

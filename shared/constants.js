@@ -8,7 +8,8 @@
       require('./physics'),
       require('./mapGenerator'),
       require('./autobattleRoles'),
-      require('./raceConfig')
+      require('./raceConfig'),
+      require('./fallguysCourses')
     );
   } else {
     root.PencilShared = factory(
@@ -19,10 +20,11 @@
       root.PencilPhysics,
       root.PencilMapGen,
       root.PencilAutobattleRoles,
-      root.PencilRaceConfig
+      root.PencilRaceConfig,
+      root.PencilFallCourses
     );
   }
-})(typeof self !== 'undefined' ? self : this, function (cfg, weaponsCore, weaponsExpanded, weaponsMore, physics, mapGen, autobattle, raceCfg) {
+})(typeof self !== 'undefined' ? self : this, function (cfg, weaponsCore, weaponsExpanded, weaponsMore, physics, mapGen, autobattle, raceCfg, fallCourses) {
   'use strict';
 
   const WEAPONS = [...weaponsCore, ...weaponsExpanded, ...(weaponsMore || [])];
@@ -38,6 +40,7 @@
     ...physics,
     ...mapGen,
     ...(autobattle || {}),
-    ...(raceCfg || {})
+    ...(raceCfg || {}),
+    ...(fallCourses || {})
   };
 });

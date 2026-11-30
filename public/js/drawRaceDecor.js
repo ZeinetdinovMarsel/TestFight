@@ -24,17 +24,88 @@
     };
   }
 
-  function isoPoly(g, pts, col, stroke = '#1e293b', lw = 1.8) {
+  function isoPoly(g, pts, col, stroke = '#3f3848', lw = 1.65, washAlpha = 0.34) {
     if (!pts.length) return;
-    g.fillStyle = col;
-    g.strokeStyle = stroke;
-    g.lineWidth = lw;
-    g.lineJoin = 'round';
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (let i = 0; i < pts.length; i++) {
+      const [x, y] = pts[i];
+      if (x < minX) minX = x; if (x > maxX) maxX = x;
+      if (y < minY) minY = y; if (y > maxY) maxY = y;
+    }
+    g.save();
     g.beginPath();
     pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
     g.closePath();
+    g.globalAlpha = washAlpha;
+    g.fillStyle = col;
     g.fill();
-    if (lw > 0) g.stroke();
+
+    // Crisscross ballpoint-pen scribble hatching matching arena/autobattle looseInk
+    g.save();
+    g.clip();
+    const w = Math.max(4, maxX - minX), h = Math.max(4, maxY - minY);
+    const step = Math.max(3.4, Math.min(6.2, (w + h) / 16));
+    g.strokeStyle = col;
+    g.lineCap = 'round';
+    g.lineWidth = Math.max(1.3, step * 0.44);
+    g.globalAlpha = 0.88;
+    g.beginPath();
+    for (let d = -h; d < w + h; d += step) {
+      const j = Math.sin(d * 0.85) * 1.4;
+      g.moveTo(minX + d + j, minY - 2);
+      g.lineTo(minX + d - h * 0.55 - j, maxY + 2);
+    }
+    g.stroke();
+    g.lineWidth = Math.max(1.0, step * 0.34);
+    g.globalAlpha = 0.56;
+    g.beginPath();
+    for (let d = -h; d < w + h; d += step * 1.35) {
+      const j = Math.cos(d * 0.72) * 1.3;
+      g.moveTo(minX + d - j, maxY + 2);
+      g.lineTo(minX + d + h * 0.48 + j, minY - 2);
+    }
+    g.stroke();
+    g.restore();
+
+    if (lw > 0) {
+      g.globalAlpha = 0.92;
+      g.strokeStyle = stroke;
+      g.lineWidth = lw;
+      g.lineJoin = 'round';
+      g.lineCap = 'round';
+      g.beginPath();
+      pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+      g.closePath();
+      g.stroke();
+      g.globalAlpha = 0.36;
+      g.lineWidth = Math.max(0.8, lw * 0.62);
+      g.beginPath();
+      pts.forEach(([x, y], i) => {
+        const jx = Math.sin(i * 2.3 + x * 0.08) * 1.1;
+        const jy = Math.cos(i * 1.9 + y * 0.08) * 1.1;
+        i ? g.lineTo(x + jx, y + jy) : g.moveTo(x + jx, y + jy);
+      });
+      g.closePath();
+      g.stroke();
+    }
+    g.restore();
+  }
+
+  function drawHatchFace(g, b0, b1, t1, t0, darkAlpha = 0.28) {
+    const dx = b1[0] - b0[0], dy = b1[1] - b0[1];
+    const steps = Math.max(2, Math.min(7, Math.floor(Math.hypot(dx, dy) / 7)));
+    g.save();
+    g.strokeStyle = `rgba(15, 23, 42, ${darkAlpha})`;
+    g.lineWidth = 1.05;
+    g.beginPath();
+    for (let i = 1; i < steps; i++) {
+      const f = i / steps;
+      const f2 = Math.min(1, f + 0.16);
+      g.moveTo(b0[0] + dx * f, b0[1] + dy * f);
+      g.lineTo(t0[0] + (t1[0] - t0[0]) * f2, t0[1] + (t1[1] - t0[1]) * f2);
+    }
+    g.stroke();
+    g.restore();
   }
 
   function drawExtrudedBox(g, cx, cy, ang, hw, hh, hTop, sideCol, topCol, stroke = '#1e293b', zBase = 0, tilt = RACE_TILT) {
@@ -49,10 +120,13 @@
       const len = Math.hypot(dx, dy) || 1;
       const nx = dy / len, ny = -dx / len;
       const light = (-nx * 0.72 - ny * 0.68) * 0.22;
-      edges.push({ yAvg: (base[i][1] + base[n][1]) * 0.5, shade: shadeHex(sideCol, light), pts: [base[i], base[n], top[n], top[i]] });
+      edges.push({ yAvg: (base[i][1] + base[n][1]) * 0.5, light, shade: shadeHex(sideCol, light), pts: [base[i], base[n], top[n], top[i]] });
     }
-    edges.sort((a, b) => a.yAvg - b.yAvg).forEach(e => isoPoly(g, e.pts, e.shade, stroke, 1.5));
-    isoPoly(g, top, topCol, stroke, 1.8);
+    edges.sort((a, b) => a.yAvg - b.yAvg).forEach(e => {
+      isoPoly(g, e.pts, e.shade, stroke, 1.45, 0.38);
+      if (e.light < 0) drawHatchFace(g, e.pts[0], e.pts[1], e.pts[2], e.pts[3], 0.34);
+    });
+    isoPoly(g, top, topCol, stroke, 1.65, 0.32);
   }
 
   function buildRaceProps(tr) {
@@ -125,11 +199,20 @@
         [sy - h * 0.90, r * 0.78, prop.tint ? '#22c55e' : '#16a34a'],
         [sy - h * 1.14, r * 0.50, '#4ade80']
       ];
-      tiers.forEach(([cy, tr, col]) => {
-        g.fillStyle = col; g.strokeStyle = '#14532d'; g.lineWidth = 1.8;
-        g.beginPath(); g.ellipse(sx, cy, tr, tr * 0.72, 0, 0, Math.PI * 2); g.fill(); g.stroke();
-        g.fillStyle = 'rgba(187, 247, 208, 0.35)';
-        g.beginPath(); g.ellipse(sx - tr * 0.25, cy - tr * 0.22, tr * 0.38, tr * 0.24, -0.3, 0, Math.PI * 2); g.fill();
+      tiers.forEach(([cy, tr, col], idx) => {
+        if (App.looseInk) {
+          const pts = [];
+          for (let i = 0; i < 18; i++) {
+            const a = (i * Math.PI * 2) / 18;
+            const wob = tr * (0.94 + Math.sin(a * 3 + idx) * 0.08);
+            pts.push([Math.cos(a) * wob, Math.sin(a) * wob * 0.72]);
+          }
+          const sp = App.looseInk(pts, col, (prop.tint ? 50 : 60) + idx, (App.state && App.state.sketchFrame || 0) % 3);
+          g.drawImage(sp.image, sx + sp.x, cy + sp.y, sp.width, sp.height);
+        } else {
+          g.fillStyle = col; g.strokeStyle = '#14532d'; g.lineWidth = 1.8;
+          g.beginPath(); g.ellipse(sx, cy, tr, tr * 0.72, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+        }
       });
     } else if (prop.kind === 'pencil') {
       const ca = Math.cos(prop.ang), sa = Math.sin(prop.ang);
@@ -173,5 +256,5 @@
     g.restore();
   }
 
-  Object.assign(App, { RACE_TILT, shadeHex, isoPoly, drawExtrudedBox, buildRaceProps, drawRaceBackdropGrid, draw3DProp });
+  Object.assign(App, { RACE_TILT, shadeHex, isoPoly, drawHatchFace, drawExtrudedBox, buildRaceProps, drawRaceBackdropGrid, draw3DProp });
 })();

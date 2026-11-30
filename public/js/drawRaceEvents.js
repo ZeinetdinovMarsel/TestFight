@@ -127,19 +127,19 @@
         ctx.fillStyle = 'rgba(255, 255, 255, 0.14)'; ctx.fillRect(0, 0, viewW, viewH);
       }
     } else if (type === 'blizzard_ice') {
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
-      for (let i = 0; i < 48; i++) {
-        const sx = ((i * 83 + now * 160 + Math.sin(now * 2 + i) * 30) % viewW + viewW) % viewW;
-        const sy = ((i * 59 + now * 130) % viewH);
-        ctx.beginPath(); ctx.arc(sx, sy, 2 + (i % 3), 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.56)';
+      for (let i = 0; i < 24; i++) {
+        const sx = ((i * 109 + now * 75 + Math.sin(now * 1.6 + i) * 22) % viewW + viewW) % viewW;
+        const sy = ((i * 79 + now * 68) % viewH);
+        ctx.beginPath(); ctx.arc(sx, sy, 1.8 + (i % 2), 0, Math.PI * 2); ctx.fill();
       }
     } else if ((type === 'crosswind' || type === 'tornado') && (!ev || ev.windPower > 0.1 || type === 'tornado')) {
       const a = ev ? ev.windAngle : 0.4;
       const ca = Math.cos(a), sa = Math.sin(a);
-      ctx.strokeStyle = 'rgba(217, 119, 6, 0.28)'; ctx.lineWidth = 2;
-      for (let i = 0; i < 14; i++) {
-        const x0 = ((i * 150 + now * 420) % viewW), y0 = ((i * 95) % viewH);
-        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + ca * 48, y0 + sa * 48); ctx.stroke();
+      ctx.strokeStyle = 'rgba(217, 119, 6, 0.2)'; ctx.lineWidth = 1.6;
+      for (let i = 0; i < 8; i++) {
+        const x0 = ((i * 190 + now * 260) % viewW), y0 = ((i * 115) % viewH);
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + ca * 38, y0 + sa * 38); ctx.stroke();
       }
     } else if (type === 'meteor_eruption') {
       ctx.fillStyle = 'rgba(249, 115, 22, 0.55)';

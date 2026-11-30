@@ -9,7 +9,18 @@
     pen_rocket:     { base: 68, mult: 0.38, wave: 'sawtooth', harm: 'sine',     ratio: 2.5, lp: 520 },
     magnet_kart:    { base: 58, mult: 0.30, wave: 'square',   harm: 'sine',     ratio: 2.0, lp: 360 },
     sharpener_4x4:  { base: 44, mult: 0.23, wave: 'sawtooth', harm: 'square',   ratio: 1.5, lp: 310 },
-    tesla_scooter:  { base: 76, mult: 0.42, wave: 'sine',     harm: 'triangle', ratio: 3.0, lp: 640 }
+    tesla_scooter:  { base: 76, mult: 0.42, wave: 'sine',     harm: 'triangle', ratio: 3.0, lp: 640 },
+    tesla_roadster: { base: 82, mult: 0.45, wave: 'sine',     harm: 'triangle', ratio: 3.2, lp: 720 },
+    changan_uni:    { base: 58, mult: 0.32, wave: 'sawtooth', harm: 'sine',     ratio: 2.0, lp: 450 },
+    skoda_octavia:  { base: 55, mult: 0.30, wave: 'sawtooth', harm: 'triangle', ratio: 2.0, lp: 420 },
+    oka_mini:       { base: 72, mult: 0.36, wave: 'square',   harm: 'triangle', ratio: 2.0, lp: 500 },
+    rally_hatch:    { base: 64, mult: 0.34, wave: 'sawtooth', harm: 'square',   ratio: 2.0, lp: 480 },
+    muscle_v8:      { base: 42, mult: 0.25, wave: 'sawtooth', harm: 'sawtooth', ratio: 1.5, lp: 330 },
+    drift_silvia:   { base: 66, mult: 0.35, wave: 'sawtooth', harm: 'triangle', ratio: 2.2, lp: 510 },
+    cyber_pickup:   { base: 60, mult: 0.29, wave: 'triangle', harm: 'sine',     ratio: 2.4, lp: 410 },
+    city_bus:       { base: 38, mult: 0.19, wave: 'sawtooth', harm: 'square',   ratio: 1.5, lp: 260 },
+    kamaz_rally:    { base: 35, mult: 0.20, wave: 'sawtooth', harm: 'square',   ratio: 1.5, lp: 245 },
+    mega_dump:      { base: 32, mult: 0.18, wave: 'square',   harm: 'sawtooth', ratio: 1.5, lp: 220 }
   };
 
   let graph = null;

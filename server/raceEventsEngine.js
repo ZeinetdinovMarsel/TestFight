@@ -14,7 +14,7 @@ function initTrackEvent(eng) {
     bannerT: 0,
     windAngle: 0.4,
     windPower: 0,
-    iceGripMul: type === 'blizzard_ice' ? 0.68 : type === 'storm_rain' ? 0.8 : 1,
+    iceGripMul: type === 'blizzard_ice' ? 0.84 : type === 'storm_rain' ? 0.89 : 1,
     tornadoes: [],
     strikes: [],
     nodes: [],
@@ -85,23 +85,23 @@ function stepTrackEvent(eng, dt) {
     r.eventHitCd = Math.max(0, (r.eventHitCd || 0) - dt);
   }
 
-  // 1. Atmospheric wind / storm / blizzard waves
+  // 1. Atmospheric wind / storm / blizzard waves (gentle tactical push + tailwind boost)
   if (ev.type === 'crosswind' || ev.type === 'storm_rain' || ev.type === 'blizzard_ice') {
     ev.waveTimer -= dt;
     if (ev.waveTimer <= 0) {
       ev.windPower = ev.windPower > 0.2 ? 0 : 1;
-      ev.waveTimer = ev.windPower > 0 ? 4.4 : 4.2;
+      ev.waveTimer = ev.windPower > 0 ? 3.2 : 5.4;
       if (ev.windPower > 0) {
         ev.windAngle += 1.3 + Math.random() * 1.4;
-        setBanner(ev, ev.type === 'blizzard_ice' ? '❄️ СИЛЬНАЯ МЕТЕЛЬ!' : ev.type === 'storm_rain' ? '🌊 ПОРЫВ ШТОРМА!' : '💨 ПОРЫВ ВЕТРА!', 2.4);
+        setBanner(ev, ev.type === 'blizzard_ice' ? '❄️ ЛЁГКАЯ МЕТЕЛЬ!' : ev.type === 'storm_rain' ? '🌊 ПОРЫВ ШТОРМА!' : '💨 ПОПЫТНЫЙ ВЕТЕР!', 2.0);
         eng.events.push({ kind: 'gust', x: 0, y: 0 });
       }
     }
-    const push = ev.windPower * (ev.type === 'blizzard_ice' ? 42 : 34);
+    const push = ev.windPower * (ev.type === 'blizzard_ice' ? 14 : 11);
     const wx = Math.cos(ev.windAngle) * push, wy = Math.sin(ev.windAngle) * push;
     for (const r of eng.racers) {
       if (r.finished) continue;
-      if (ev.type === 'blizzard_ice' && !r.offroad) r.surfaceMul = 1.09;
+      if (ev.type === 'blizzard_ice' && !r.offroad) r.surfaceMul = 1.07;
       if (ev.windPower > 0) {
         r.windVx = wx; r.windVy = wy;
         const align = Math.cos(r.angle) * Math.cos(ev.windAngle) + Math.sin(r.angle) * Math.sin(ev.windAngle);

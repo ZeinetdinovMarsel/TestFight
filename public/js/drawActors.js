@@ -5,6 +5,68 @@
   const { ctx, state, remoteInterp, Shared } = App;
   const { clamp } = Shared;
 
+  let wasMeAlive = false;
+  let spawnBeamUntil = 0;
+
+  function drawSelfSpawnSunbeam(now, alpha) {
+    if (alpha <= 0.02) return;
+    const elapsed = Math.max(0, 2.8 - (spawnBeamUntil - now));
+    ctx.save();
+    // 1. Expanding golden arrival ripple during first 1.2s
+    if (elapsed < 1.2) {
+      const rp = elapsed / 1.2;
+      ctx.globalAlpha = (1 - rp) * 0.72;
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 3.2 - rp * 2;
+      ctx.beginPath(); ctx.arc(0, 0, 24 + rp * 95, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    // 2. Tall volumetric warm sunbeam column + side rays
+    ctx.globalAlpha = alpha;
+    const gBeam = ctx.createLinearGradient(0, -320, 0, 22);
+    gBeam.addColorStop(0, 'rgba(254, 240, 138, 0)');
+    gBeam.addColorStop(0.45, 'rgba(253, 224, 71, 0.24)');
+    gBeam.addColorStop(1, 'rgba(250, 204, 21, 0.50)');
+    ctx.fillStyle = gBeam;
+    ctx.beginPath();
+    ctx.moveTo(-22, -320); ctx.lineTo(22, -320);
+    ctx.lineTo(54, 18); ctx.lineTo(-54, 18);
+    ctx.closePath();
+    ctx.fill();
+
+    // Inner bright ray core
+    ctx.fillStyle = 'rgba(255, 251, 214, 0.34)';
+    ctx.beginPath();
+    ctx.moveTo(-8, -280); ctx.lineTo(8, -280);
+    ctx.lineTo(24, 16); ctx.lineTo(-24, 16);
+    ctx.closePath();
+    ctx.fill();
+
+    // 3. Glowing ground sun pool & animated ring
+    const ringR = 42 + Math.sin(now * 9) * 4;
+    ctx.fillStyle = 'rgba(253, 224, 71, 0.36)';
+    ctx.beginPath(); ctx.ellipse(0, 12, ringR, 16, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.ellipse(0, 12, ringR, 16, 0, 0, Math.PI * 2); ctx.stroke();
+
+    // 4. Rising sun motes & orbiting sparks
+    for (let i = 0; i < 10; i++) {
+      const sy = 10 - ((now * 62 + i * 24) % 135);
+      const sx = Math.sin(now * 4.5 + i * 1.7) * 28;
+      ctx.fillStyle = i % 2 === 0 ? '#fef08a' : '#f59e0b';
+      ctx.beginPath(); ctx.arc(sx, sy, 2.4 + (i % 3) * 0.8, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // 5. Crisp bobbing spawn locator arrow & pill
+    const bob = Math.sin(now * 10) * 4;
+    ctx.font = 'bold 12px "Comic Sans MS", cursive'; ctx.textAlign = 'center';
+    ctx.lineWidth = 3.6; ctx.strokeStyle = '#78350f';
+    ctx.strokeText('☀️ ВЫ ЗДЕСЬ! ⬇', 0, -70 + bob);
+    ctx.fillStyle = '#fef08a';
+    ctx.fillText('☀️ ВЫ ЗДЕСЬ! ⬇', 0, -70 + bob);
+    ctx.restore();
+  }
+
   function drawTurrets() {
     const snap = state.latestSnap;
     if (!snap || !Array.isArray(snap.turrets)) return;
@@ -129,7 +191,14 @@
 
   function drawFighters(now) {
     const snap = state.latestSnap;
-    if (!snap) return;
+    if (!snap) { wasMeAlive = false; return; }
+    const meAlive = (snap.fighters || []).some(f => f.id === state.myId && f.alive && !state.isSpectator);
+    if (!meAlive) {
+      wasMeAlive = false;
+    } else if (!wasMeAlive || (snap.t !== undefined && snap.t < 0.25)) {
+      spawnBeamUntil = Math.max(spawnBeamUntil, now + 2.8);
+      wasMeAlive = true;
+    }
     const drawings = [0, 1, 2, 1, 0, 2];
 
     (snap.fighters || []).forEach((f, idx) => {
@@ -153,6 +222,9 @@
       ctx.translate(0, -lift);
 
       drawFighterAuras(f, now, isMe, isLeader, rAim);
+      if (isMe && spawnBeamUntil > now) {
+        drawSelfSpawnSunbeam(now, clamp((spawnBeamUntil - now) / 0.75, 0, 1));
+      }
 
       if (f.inkDive) {
         ctx.fillStyle = '#1e1b4b'; ctx.strokeStyle = '#6366f1'; ctx.lineWidth = 2.4;

@@ -12,10 +12,10 @@
 
   function getArenaDimensions(playerCount) {
     const n = Math.max(2, Number(playerCount) || 4);
-    if (n <= 3) return { w: 940, h: 580, scale: 'compact' };
-    if (n <= 6) return { w: 1120, h: 680, scale: 'standard' };
-    if (n <= 9) return { w: 1320, h: 800, scale: 'large' };
-    return { w: 1520, h: 900, scale: 'mega' };
+    if (n <= 3) return { w: 1120, h: 680, scale: 'compact' };
+    if (n <= 6) return { w: 1320, h: 790, scale: 'standard' };
+    if (n <= 9) return { w: 1500, h: 900, scale: 'large' };
+    return { w: 1680, h: 1000, scale: 'mega' };
   }
 
   function makeEraser(id, x, y, w = 88, h = 44) {

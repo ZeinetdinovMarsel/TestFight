@@ -156,7 +156,7 @@ function respawnFighter(eng, f) {
     if (minDist + jitter > bestScore) { bestScore = minDist + jitter; best = sp; }
   }
   f.x = best.x; f.y = best.y; f.vx = 0; f.vy = 0; f.kbVx = 0; f.kbVy = 0;
-  f.hp = f.maxHp; f.alive = true; f.spawnShieldTimer = 1.6;
+  f.hp = f.maxHp; f.alive = true; f.spawnShieldTimer = 2.2;
   f.fireCd = 0.2; f.stunTimer = 0; f.slowTimer = 0; f.burnTimer = 0; f.sharpenTimer = 0; f.jumpFlyTimer = 0; f.onLandAction = null;
   eng.effects.push({ id: eng.nextEntityId++, kind: 'ring', x: f.x, y: f.y, radius: 56, color: f.color, t: 0.55, maxT: 0.55 });
 }

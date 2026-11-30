@@ -10,6 +10,7 @@ const { runExpandedAndOvertimeTests } = require('./verifyExpanded');
 const { runMoreRoleTests } = require('./verifyMore');
 const { runAutobattleTests } = require('./verifyAutobattle');
 const { runRaceTests } = require('./verifyRace');
+const { runFallGuysTests } = require('./verifyFallguys');
 
 function httpGet(port, path) {
   return new Promise((resolve, reject) => {
@@ -111,7 +112,7 @@ async function testLiveServerAndWebSocket() {
     const countdownMsg = await countdownP;
     assert.strictEqual(countdownMsg.left, 3, 'Admin start triggers 3s countdown');
     assert.strictEqual(countdownMsg.roundsTotal, 2, 'Countdown must reflect configured roundsTotal');
-    assert(countdownMsg.map && countdownMsg.map.w === 940 && countdownMsg.map.h === 580, '2-player match must use compact 940x580 adaptive map');
+    assert(countdownMsg.map && countdownMsg.map.w === 1120 && countdownMsg.map.h === 680, '2-player match must use roomier 1120x680 compact map');
 
     const wsSpec = new WebSocket(`ws://127.0.0.1:${port}`);
     const hsSpec = await waitMsg(wsSpec, 'handshake');
@@ -147,6 +148,22 @@ async function testLiveServerAndWebSocket() {
     assert.strictEqual(raceTick.snapshot.trackEvent.type, 'ufo_beams', 'Cosmic Orbit must emit ufo_beams event state');
     assert.strictEqual(raceTick.snapshot.racers.length, 2, 'Live race must contain 2 active racers');
 
+    const resetForFall = waitMsg(ws1, 'lobby_state', m => m.status === 'LOBBY');
+    ws1.send(JSON.stringify({ type: 'admin_reset' }));
+    await resetForFall;
+    const fallModeP = waitMsg(ws1, 'lobby_state', m => m.gameMode === 'fallguys');
+    ws1.send(JSON.stringify({ type: 'set_game_mode', mode: 'fallguys' }));
+    await fallModeP;
+    const fallCdP = waitMsg(ws1, 'match_countdown', m => m.mode === 'fallguys');
+    ws1.send(JSON.stringify({ type: 'admin_start' }));
+    const fallCd = await fallCdP;
+    assert(fallCd.course && fallCd.course.finishX > 3000, 'Fall Guys countdown must supply full obstacle course');
+    await waitMsg(ws1, 'match_started', m => m.mode === 'fallguys');
+    ws1.send(JSON.stringify({ type: 'input', moveX: 1, moveY: 0, jump: true, shove: true }));
+    const fallTick = await waitMsg(ws1, 'tick', m => m.mode === 'fallguys');
+    assert.strictEqual(fallTick.snapshot.qualifyLimit, 1, '2-player Fall Guys Final must require 1 winner');
+    assert.strictEqual(fallTick.snapshot.runners.length, 2, 'Live Fall Guys match must contain 2 runners');
+
     ws1.close();
     ws2.close();
     wsSpec.close();
@@ -164,6 +181,7 @@ async function testLiveServerAndWebSocket() {
     runMoreRoleTests();
     runAutobattleTests();
     runRaceTests();
+    runFallGuysTests();
     await testLiveServerAndWebSocket();
     process.exit(0);
   } catch (err) {

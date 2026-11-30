@@ -25,7 +25,7 @@ function createFighterState(p, sp, map) {
     x: sp.x, y: sp.y, vx: 0, vy: 0, kbVx: 0, kbVy: 0,
     aimAngle: Math.atan2(h / 2 - sp.y, w / 2 - sp.x), aimDist: 220,
     hp: weapon.hp, maxHp: weapon.hp, shieldHp: 0,
-    alive: true, respawnTimer: 0, spawnShieldTimer: 1.6,
+    alive: true, respawnTimer: 0, spawnShieldTimer: 2.2,
     fireCd: 0.25, shotsFired: 0,
     dashCd: 0, dashCharges: 1, dashTimer: 0, dashVx: 0, dashVy: 0, dashIFrameTimer: 0,
     specialCd: 0, specialMaxCd: weapon.specialCd || 6.0,

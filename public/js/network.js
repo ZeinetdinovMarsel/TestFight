@@ -34,6 +34,8 @@
         if (!localStorage.getItem('pencil_kart') && msg.defaultKartId) state.myKartId = msg.defaultKartId;
         if (!Shared.normalizeHexColor(localStorage.getItem('pencil_color')) && msg.defaultColor) state.myColor = msg.defaultColor;
         if (msg.track) state.raceTrack = msg.track;
+        if (msg.course) state.fallCourse = msg.course;
+        if (msg.course) state.fallCourse = msg.course;
         App.renderColorSwatches();
         App.renderWeaponCards();
         if (App.renderAutoRoleCards) App.renderAutoRoleCards();
@@ -91,6 +93,7 @@
         state.roomStatus = 'COUNTDOWN';
         if (msg.mode) state.gameMode = msg.mode;
         if (msg.track) { state.raceTrack = msg.track; if (App.resetRaceTrackCache) App.resetRaceTrackCache(); }
+        if (msg.course) { state.fallCourse = msg.course; state.fallCamera.x = 0; }
         state.currentRound = msg.round || 1;
         state.currentRoundsTotal = msg.roundsTotal || state.currentRoundsTotal;
         state.lastResult = null; state.lastIntermissionData = null; state.localPred = null;
@@ -103,7 +106,11 @@
           if (sf) { state.raceCamera.x = Math.max(-50, sf.x - 560); state.raceCamera.y = Math.max(-50, sf.y - Math.round(360 / tilt)); }
           void meP;
         }
-        state.isSpectator = (msg.spectatorIds || []).includes(state.myId) || state.isSpectator;
+        if (state.gameMode === 'fallguys' && msg.spectatorIds) {
+          state.isSpectator = msg.spectatorIds.includes(state.myId);
+        } else {
+          state.isSpectator = (msg.spectatorIds || []).includes(state.myId) || state.isSpectator;
+        }
         App.enterArenaMode(); App.showCountdown(msg.left);
         break;
 
@@ -117,6 +124,8 @@
         state.roomStatus = 'PLAYING';
         if (msg.mode) state.gameMode = msg.mode;
         if (msg.track) state.raceTrack = msg.track;
+        if (msg.course) state.fallCourse = msg.course;
+        if (msg.course) state.fallCourse = msg.course;
         state.currentRound = msg.round || state.currentRound;
         state.currentRoundsTotal = msg.roundsTotal || state.currentRoundsTotal;
         if (msg.map) App.applyArenaMap(msg.map);
@@ -159,7 +168,7 @@
       case 'reset_lobby':
         state.roomStatus = 'LOBBY';
         state.isReady = false; state.isSpectator = false;
-        state.latestSnap = null; state.localPred = null; state.lastResult = null; state.lastIntermissionData = null;
+        state.latestSnap = null; state.localPred = null; state.lastResult = null; state.lastIntermissionData = null; state.fallCourse = null;
         App.hideOverlay(); App.enterLobbyMode();
         if (msg.notice) {
           $('toastBanner').classList.remove('hidden');

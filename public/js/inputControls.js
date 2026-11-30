@@ -196,6 +196,7 @@
       if (e.button === 0) {
         mouse.down = true;
         if (state.roomStatus === 'PLAYING' && state.gameMode === 'race') state.pendingItem = true;
+        else if (state.roomStatus === 'PLAYING' && state.gameMode === 'fallguys') state.pendingSpecial = true;
       } else if (e.button === 2 && state.roomStatus === 'PLAYING') state.pendingDash = true;
     });
     window.addEventListener('mouseup', e => { if (e.button === 0) mouse.down = false; });

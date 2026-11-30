@@ -1,44 +1,11 @@
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
-    module.exports = factory(require('./raceTracks'));
+    module.exports = factory(require('./raceTracks'), require('./raceKarts'));
   } else {
-    root.PencilRaceConfig = factory(root.PencilRaceTracks);
+    root.PencilRaceConfig = factory(root.PencilRaceTracks, root.PencilRaceKarts);
   }
-})(typeof self !== 'undefined' ? self : this, function (RACE_TRACKS) {
+})(typeof self !== 'undefined' ? self : this, function (RACE_TRACKS, RACE_KARTS) {
   'use strict';
-
-  const RACE_KARTS = [
-    {
-      id: 'pencil_f1', name: 'Карандаш-F1', icon: '🏎️', badge: 'Скорость',
-      maxSpeed: 282, accel: 265, turnRate: 2.25, driftRate: 1.55, driftBoost: 1.05, offroadGrip: 0.72,
-      skillName: 'Графит-Форсаж', skillCd: 9.5, skillDesc: 'Рывок вперёд (+28 нитро) и расталкивает в упор.'
-    },
-    {
-      id: 'eraser_drift', name: 'Скейт-Ластик', icon: '🧼', badge: 'Дрифт',
-      maxSpeed: 266, accel: 285, turnRate: 2.55, driftRate: 1.75, driftBoost: 1.25, offroadGrip: 0.78,
-      skillName: 'Стирающий Прыжок', skillCd: 10.0, skillDesc: 'Подпрыгивает, очищает кляксы и даёт щит на 3.5с!'
-    },
-    {
-      id: 'pen_rocket', name: 'Ракета-Ручка', icon: '🚀', badge: 'Нитро',
-      maxSpeed: 274, accel: 270, turnRate: 2.32, driftRate: 1.6, driftBoost: 1.14, offroadGrip: 0.74,
-      skillName: 'Чернильный Форсаж', skillCd: 9.5, skillDesc: 'Супер-тяга 2.0с + оставляет скользкий след позади!'
-    },
-    {
-      id: 'magnet_kart', name: 'Магнит-Карт', icon: '🧲', badge: 'Ударный',
-      maxSpeed: 270, accel: 280, turnRate: 2.42, driftRate: 1.62, driftBoost: 1.1, offroadGrip: 0.76,
-      skillName: 'ЭМИ-Разряд', skillCd: 10.5, skillDesc: 'Волна тормозит и крутит соперников рядом с вами!'
-    },
-    {
-      id: 'sharpener_4x4', name: 'Джип-Точилка', icon: '🚜', badge: 'Вездеход',
-      maxSpeed: 268, accel: 290, turnRate: 2.38, driftRate: 1.58, driftBoost: 1.06, offroadGrip: 0.96,
-      skillName: 'Таранная Броня', skillCd: 10.0, skillDesc: 'Не тормозит на обочине + щит и таран на 3.0с!'
-    },
-    {
-      id: 'tesla_scooter', name: 'Тесла-Скутер', icon: '⚡', badge: 'Реактив',
-      maxSpeed: 272, accel: 300, turnRate: 2.5, driftRate: 1.7, driftBoost: 1.16, offroadGrip: 0.75,
-      skillName: 'Шок Спереди', skillCd: 9.5, skillDesc: 'Бьёт молнией ближайшего гонщика впереди вас!'
-    }
-  ];
 
   const RACE_ITEMS = {
     rocket:    { id: 'rocket',    icon: '🚀', name: 'Ракета-Панцирь', desc: 'Летит вперёд по трассе и сбивает цель!' },

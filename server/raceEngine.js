@@ -136,11 +136,17 @@ class RaceEngine {
         if (a.finished || b.finished || a.airTimer > 0 || b.airTimer > 0) continue;
         const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1;
         if (d < 30) {
-          const push = (30 - d) * 0.5;
-          a.x -= (dx / d) * push; a.y -= (dy / d) * push;
-          b.x += (dx / d) * push; b.y += (dy / d) * push;
-          if (a.ramTimer > 0 && b.ramTimer <= 0) hitRacer(this, b, 0.7, '🚜 ТАРАН!', a.id);
-          else if (b.ramTimer > 0 && a.ramTimer <= 0) hitRacer(this, a, 0.7, '🚜 ТАРАН!', b.id);
+          const wA = a.kart.weight || 1, wB = b.kart.weight || 1, wSum = wA + wB;
+          const overlap = 30 - d;
+          a.x -= (dx / d) * overlap * (wB / wSum); a.y -= (dy / d) * overlap * (wB / wSum);
+          b.x += (dx / d) * overlap * (wA / wSum); b.y += (dy / d) * overlap * (wA / wSum);
+          if (a.ramTimer > 0 && b.ramTimer <= 0) {
+            if (a.kartId === 'cyber_pickup' && b.coins > 0 && b.shieldTimer <= 0) { b.coins--; a.coins = Math.min(10, (a.coins || 0) + 1); }
+            hitRacer(this, b, 0.7, '🚜 ТАРАН!', a.id);
+          } else if (b.ramTimer > 0 && a.ramTimer <= 0) {
+            if (b.kartId === 'cyber_pickup' && a.coins > 0 && a.shieldTimer <= 0) { a.coins--; b.coins = Math.min(10, (b.coins || 0) + 1); }
+            hitRacer(this, a, 0.7, '🚜 ТАРАН!', b.id);
+          }
         }
       }
     }

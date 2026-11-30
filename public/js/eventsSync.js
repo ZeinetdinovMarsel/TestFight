@@ -80,6 +80,12 @@
       if (SoundFX.gust && (!ev.playerId || ev.playerId === myId)) SoundFX.gust();
     } else if (ev.kind === 'ufo' && ev.playerId === myId) {
       if (SoundFX.ufo) SoundFX.ufo();
+    } else if (ev.kind === 'shove') {
+      if ((ev.playerId === myId || ev.targetId === myId) && SoundFX.shove) SoundFX.shove();
+      emitParticles(ev.x, ev.y, '#f59e0b', 8, 120);
+    } else if (ev.kind === 'door_break') {
+      if (SoundFX.doorBreak) SoundFX.doorBreak();
+      emitParticles(ev.x, ev.y, '#e2e8f0', 14, 160);
     } else if (SELF_SOUND_EVENTS[ev.kind] && ev.playerId === myId) {
       SoundFX[SELF_SOUND_EVENTS[ev.kind]]();
     }
@@ -116,7 +122,7 @@
       processAutobattleEvents(snap);
       return;
     }
-    if (snap.mode === 'race') {
+    if (snap.mode === 'race' || snap.mode === 'fallguys') {
       state.localPred = null;
       if (Array.isArray(snap.events)) snap.events.forEach(handleServerEvent);
       return;

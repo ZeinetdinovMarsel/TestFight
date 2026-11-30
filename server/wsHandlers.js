@@ -56,11 +56,12 @@ function attachWebSocketHandlers({ wss, roomMgr, sendTo }) {
 
       case 'set_game_mode': {
         if (!player.isAdmin || room.status !== 'LOBBY') return;
-        const nextMode = ['arena', 'autobattle', 'race'].includes(msg.mode) ? msg.mode : null;
+        const nextMode = ['arena', 'autobattle', 'race', 'fallguys'].includes(msg.mode) ? msg.mode : null;
         if (!nextMode || nextMode === room.gameMode) return;
         room.gameMode = nextMode;
         if (nextMode === 'autobattle') room.duration = AUTOBATTLE_ARENA.DEFAULT_DURATION;
         else if (nextMode === 'race') { room.duration = 120; room.roundsTotal = Math.max(2, room.roundsTotal); }
+        else if (nextMode === 'fallguys') room.duration = 75;
         else { room.duration = ARENA.DEFAULT_DURATION; }
         room.players.forEach(p => {
           p.ready = false;
@@ -120,6 +121,7 @@ function attachWebSocketHandlers({ wss, roomMgr, sendTo }) {
       case 'input': {
         if (room.status !== 'PLAYING' || player.isSpectator) return;
         if (room.gameMode === 'race' && room.raceEngine) room.raceEngine.setInput(player.id, msg);
+        else if (room.gameMode === 'fallguys' && room.fallEngine) room.fallEngine.setInput(player.id, msg);
         else if (room.engine) room.engine.setInput(player.id, msg);
         break;
       }
@@ -209,11 +211,13 @@ function attachWebSocketHandlers({ wss, roomMgr, sendTo }) {
       ? (room.autoEngine ? { ...room.autoEngine.getSnapshot(), round: room.currentRound, roundsTotal: room.autoTotalRounds } : null)
       : room.gameMode === 'race'
         ? (room.raceEngine ? room.raceEngine.getSnapshot() : null)
-        : (room.engine ? { ...room.engine.getSnapshot(), round: room.currentRound, roundsTotal: room.roundsTotal } : null);
+        : room.gameMode === 'fallguys'
+          ? (room.fallEngine ? room.fallEngine.getSnapshot() : null)
+          : (room.engine ? { ...room.engine.getSnapshot(), round: room.currentRound, roundsTotal: room.roundsTotal } : null);
     const activeMap = room.gameMode === 'autobattle'
       ? { w: AUTOBATTLE_ARENA.W, h: AUTOBATTLE_ARENA.H }
-      : room.gameMode === 'race'
-        ? { w: 1120, h: 680 }
+      : (room.gameMode === 'race' || room.gameMode === 'fallguys')
+        ? { w: 1120, h: 660 }
         : (room.engine ? room.engine.map : null);
 
     sendTo(ws, {
@@ -235,6 +239,7 @@ function attachWebSocketHandlers({ wss, roomMgr, sendTo }) {
       raceKarts: RACE_KARTS,
       upgrades: UPGRADES,
       track: room.raceTrackPayload || null,
+      course: room.fallCoursePayload || null,
       map: activeMap,
       snapshot: activeSnap,
       intermission: room.lastIntermission,

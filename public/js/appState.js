@@ -30,6 +30,8 @@
       raceTrackId: 'random',
       raceTrack: null,
       raceCamera: { x: 0, y: 0 },
+      fallCourse: null,
+      fallCamera: { x: 0 },
       pendingItem: false,
       pendingKartSkill: false,
       lobbyPlayers: [],

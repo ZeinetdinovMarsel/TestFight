@@ -35,6 +35,13 @@
         state.pendingItem = false; state.pendingKartSkill = false;
         state.lastInputSentAt = now; state.prevInputSig = sig;
       }
+    } else if (state.roomStatus === 'PLAYING' && !state.isSpectator && state.gameMode === 'fallguys') {
+      const sig = `f:${mx.toFixed(2)}:${my.toFixed(2)}`;
+      if (state.pendingDash || state.pendingSpecial || now - state.lastInputSentAt > 30 || sig !== state.prevInputSig) {
+        App.send({ type: 'input', moveX: mx, moveY: my, jump: state.pendingDash, shove: state.pendingSpecial });
+        state.pendingDash = false; state.pendingSpecial = false;
+        state.lastInputSentAt = now; state.prevInputSig = sig;
+      }
     } else if (state.roomStatus === 'PLAYING' && !state.isSpectator && state.gameMode === 'arena') {
       const pred = state.localPred;
       const refX = pred ? pred.x : mapW / 2;
@@ -91,6 +98,11 @@
       ctx.fillStyle = (state.raceTrack && state.raceTrack.palette && state.raceTrack.palette.desk) || '#fffdf4';
       ctx.fillRect(0, 0, mapW, mapH);
       if (App.drawRaceScene) App.drawRaceScene(dt, nowSec);
+    } else if (state.gameMode === 'fallguys') {
+      if (App.stopRaceAudio) App.stopRaceAudio();
+      state.raceBraking = false;
+      App.drawPaperBackground();
+      if (App.drawFallScene) App.drawFallScene(dt, nowSec);
     } else if (state.gameMode === 'autobattle') {
       if (App.stopRaceAudio) App.stopRaceAudio();
       state.raceBraking = false;

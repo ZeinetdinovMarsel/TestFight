@@ -7,10 +7,20 @@ const { RaceEngine } = require('../server/raceEngine');
 const { RACE_KARTS, RACE_TRACKS, buildTrackGeometry, nearestTrackInfo } = Shared;
 
 function runRaceTests() {
-  console.log('2g. Checking Mario-Kart 10-track pool, dynamic track events, drift mini-turbo, nitro, boxes & kart skills...');
-  assert.strictEqual(RACE_KARTS.length, 6, 'Must define all 6 race karts');
+  console.log('2g. Checking Mario-Kart 17-car pool, 10 tracks, dynamic track events, drift mini-turbo, nitro, boxes & skills...');
+  assert.strictEqual(RACE_KARTS.length, 17, 'Must define all 17 balanced race vehicles');
+  assert(['tesla_roadster', 'changan_uni', 'skoda_octavia'].every(id => RACE_KARTS.some(k => k.id === id)), 'Pool must include Tesla Roadster, Changan and Octavia');
   assert.strictEqual(RACE_TRACKS.length, 10, 'Must provide a 10-track race pool');
   assert.strictEqual(new Set(RACE_TRACKS.map(t => t.eventType)).size, 10, 'All 10 tracks must have distinct dynamic events');
+
+  for (const k of RACE_KARTS) {
+    const skEng = new RaceEngine({ lapsTotal: 1, duration: 60, trackIndex: 0 });
+    skEng.initRace([{ id: 'u1', name: k.name, color: '#2563eb', kartId: k.id, isBot: false }, { id: 'b1', name: 'B1', color: '#ef4444', kartId: 'pencil_f1', isBot: true }]);
+    skEng.racers[0].skillCd = 0;
+    skEng.setInput('u1', { throttle: 1, steer: 0, useSkill: true });
+    skEng.step(0.033);
+    assert(skEng.racers[0].skillCd > 4, `Car ${k.id} [Q] skill must fire and enter cooldown`);
+  }
 
   for (const t of RACE_TRACKS) {
     const geom = buildTrackGeometry(t);

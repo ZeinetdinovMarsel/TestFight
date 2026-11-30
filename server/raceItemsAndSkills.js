@@ -32,10 +32,12 @@ function hitRacer(eng, target, spinSec, label, shooterId) {
     eng.effects.push({ id: eng.nextId++, kind: 'text', x: target.x, y: target.y - 24, color: '#0284c7', text: '🛡️ БЛОК!', t: 0.7, maxT: 0.7 });
     return;
   }
-  target.spinTimer = Math.max(target.spinTimer, spinSec);
-  target.vx *= 0.35;
-  target.vy *= 0.35;
-  target.speed *= 0.35;
+  const res = (target.kart && target.kart.hitRes) || 1;
+  const keepSpd = 0.35 + (1 - res) * 0.35;
+  target.spinTimer = Math.max(target.spinTimer, spinSec * res);
+  target.vx *= keepSpd;
+  target.vy *= keepSpd;
+  target.speed *= keepSpd;
   target.coins = Math.max(0, (target.coins || 0) - 2);
   target.driftDir = 0;
   target.driftCharge = 0;
@@ -158,6 +160,57 @@ function triggerKartSkill(eng, r) {
       r.nitro = clamp(r.nitro + 30, 0, 100);
       eng.effects.push({ id: eng.nextId++, kind: 'text', x: r.x, y: r.y - 24, color: '#0284c7', text: '⚡ ЗАРЯД!', t: 0.7, maxT: 0.7 });
     }
+  } else if (kid === 'tesla_roadster') {
+    r.boostTimer = Math.max(r.boostTimer, 1.9);
+    r.airTimer = Math.max(r.airTimer, 0.38);
+    r.nitro = clamp(r.nitro + 36, 0, 100);
+    eng.effects.push({ id: eng.nextId++, kind: 'text', x: r.x, y: r.y - 26, color: '#0ea5e9', text: '🚀 SPACEX!', t: 0.75, maxT: 0.75 });
+  } else if (kid === 'changan_uni') {
+    r.shieldTimer = Math.max(r.shieldTimer, 2.8);
+    r.nitro = clamp(r.nitro + 30, 0, 100);
+    let picked = 0;
+    for (const c of eng.track.coins) {
+      if (c.respawn <= 0 && Math.hypot(c.x - r.x, c.y - r.y) < 250) { c.respawn = 10; r.coins = Math.min(10, (r.coins || 0) + 1); picked++; }
+    }
+    eng.effects.push({ id: eng.nextId++, kind: 'ring', x: r.x, y: r.y, radius: 130, color: '#06b6d4', t: 0.35, maxT: 0.35 });
+    if (picked > 0) eng.effects.push({ id: eng.nextId++, kind: 'text', x: r.x, y: r.y - 24, color: '#0891b2', text: `💠 +${picked}🪙`, t: 0.7, maxT: 0.7 });
+  } else if (kid === 'skoda_octavia') {
+    if (!r.item) {
+      r.item = rollItemForRank(r.place, eng.racers.length);
+      eng.effects.push({ id: eng.nextId++, kind: 'text', x: r.x, y: r.y - 24, color: '#16a34a', text: '🟢 ПРЕДМЕТ!', t: 0.7, maxT: 0.7 });
+    } else {
+      r.item = 'shell'; triggerRaceItem(eng, r);
+      r.boostTimer = Math.max(r.boostTimer, 0.9);
+    }
+  } else if (kid === 'oka_mini' || kid === 'drift_silvia') {
+    r.boostTimer = Math.max(r.boostTimer, kid === 'drift_silvia' ? 1.6 : 1.3);
+    if (kid === 'oka_mini') r.shieldTimer = Math.max(r.shieldTimer, 2.2);
+    r.nitro = clamp(r.nitro + (kid === 'drift_silvia' ? 34 : 24), 0, 100);
+    eng.effects.push({ id: eng.nextId++, kind: 'text', x: r.x, y: r.y - 24, color: '#f59e0b', text: kid === 'oka_mini' ? '🐥 ЮРКИЙ!' : '💨 УГОЛ!', t: 0.7, maxT: 0.7 });
+  } else if (kid === 'rally_hatch' || kid === 'mega_dump') {
+    const cnt = kid === 'mega_dump' ? 3 : 1;
+    r.offroadImmuneTimer = Math.max(r.offroadImmuneTimer, kid === 'rally_hatch' ? 4.0 : 2.5);
+    r.boostTimer = Math.max(r.boostTimer, 1.4);
+    for (let s = 0; s < cnt; s++) {
+      const side = (s - (cnt - 1) * 0.5) * 0.45;
+      eng.traps.push({ id: eng.nextId++, ownerId: r.id, kind: 'ink_spill', x: r.x - Math.cos(r.angle + side) * 28, y: r.y - Math.sin(r.angle + side) * 28, radius: 17, t: 0, armTime: 0.35, maxT: 11 });
+    }
+    eng.effects.push({ id: eng.nextId++, kind: 'text', x: r.x, y: r.y - 24, color: '#d97706', text: kid === 'mega_dump' ? '🪨 ЩЕБЕНЬ!' : '🏁 ГРАВИЙ!', t: 0.7, maxT: 0.7 });
+  } else if (kid === 'muscle_v8' || kid === 'city_bus') {
+    if (kid === 'muscle_v8') r.boostTimer = Math.max(r.boostTimer, 1.6);
+    else r.shieldTimer = Math.max(r.shieldTimer, 2.8);
+    for (const e of eng.racers) {
+      if (e.id === r.id || Math.hypot(e.x - r.x, e.y - r.y) > (kid === 'city_bus' ? 250 : 145)) continue;
+      if (kid === 'city_bus') e.slowTimer = Math.max(e.slowTimer, 2.2);
+      else hitRacer(eng, e, 0.55, '🔥 БЕРНАУТ!', r.id);
+    }
+    eng.effects.push({ id: eng.nextId++, kind: 'ring', x: r.x, y: r.y, radius: kid === 'city_bus' ? 220 : 145, color: kid === 'city_bus' ? '#ef4444' : '#f97316', t: 0.4, maxT: 0.4 });
+  } else if (kid === 'cyber_pickup' || kid === 'kamaz_rally') {
+    r.ramTimer = Math.max(r.ramTimer, kid === 'kamaz_rally' ? 3.8 : 3.2);
+    r.shieldTimer = Math.max(r.shieldTimer, kid === 'kamaz_rally' ? 3.8 : 3.0);
+    r.offroadImmuneTimer = Math.max(r.offroadImmuneTimer, 3.8);
+    r.boostTimer = Math.max(r.boostTimer, kid === 'kamaz_rally' ? 1.8 : 1.0);
+    eng.effects.push({ id: eng.nextId++, kind: 'text', x: r.x, y: r.y - 24, color: '#0284c7', text: kid === 'kamaz_rally' ? '🚚 ПАРОВОЗ!' : '🛡️ ТАРАН!', t: 0.75, maxT: 0.75 });
   }
   eng.events.push({ kind: 'special', playerId: r.id, x: r.x, y: r.y });
   return true;

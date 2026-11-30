@@ -175,7 +175,9 @@ function stepTrackInteractions(eng, r, after) {
       if (d <= bmp.r + 16) {
         const nx = dx / d, ny = dy / d;
         r.x = bmp.x + nx * (bmp.r + 17); r.y = bmp.y + ny * (bmp.r + 17);
-        r.vx = nx * 210 + Math.cos(r.angle) * 60; r.vy = ny * 210 + Math.sin(r.angle) * 60;
+        const bumpMul = (r.kart && r.kart.hitRes) || 1;
+        r.vx = (nx * 210 + Math.cos(r.angle) * 60) * bumpMul;
+        r.vy = (ny * 210 + Math.sin(r.angle) * 60) * bumpMul;
         eng.effects.push({ id: eng.nextId++, kind: 'ring', x: bmp.x, y: bmp.y, radius: 34, color: '#ef4444', t: 0.25, maxT: 0.25 });
         eng.events.push({ kind: 'spring', playerId: r.id, x: bmp.x, y: bmp.y });
       }
