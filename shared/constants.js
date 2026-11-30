@@ -79,7 +79,7 @@
       specialCd: 6.0,
       hp: 96,
       speedMult: 1.01,
-      cd: 0.79,
+      cd: 0.76,
       damage: 31.5,
       projSpeed: 885,
       projRadius: 4.6,
@@ -232,6 +232,168 @@
       spread: 0.11,
       pellets: 3,
       knockback: 14
+    },
+    {
+      id: 'log',
+      name: 'Бревнонос',
+      badge: 'Clash · Таран',
+      icon: '🪵',
+      desc: 'Тяжёлые рулоны скотча с мощным отбросом.',
+      specialName: 'Великое Бревно',
+      specialDesc: 'Катит широкое бревно сквозь арену: давит всех и сносит ловушки!',
+      specialCd: 6.6,
+      hp: 111,
+      speedMult: 1.01,
+      cd: 0.435,
+      damage: 19.2,
+      projSpeed: 605,
+      projRadius: 9.0,
+      range: 390,
+      spread: 0.02,
+      pellets: 1,
+      knockback: 46
+    },
+    {
+      id: 'gravity',
+      name: 'Энигма',
+      badge: 'Dota · Космос',
+      icon: '🌀',
+      desc: 'Гравитационные шары слегка подтягивают цель при попадании.',
+      specialName: 'Блэк Хол',
+      specialDesc: 'Создаёт Чёрную Дыру под курсором, засасывающую врагов на 2.1с!',
+      specialCd: 7.0,
+      hp: 104,
+      speedMult: 1.01,
+      cd: 0.43,
+      damage: 18.0,
+      projSpeed: 605,
+      projRadius: 8.5,
+      range: 455,
+      spread: 0.02,
+      pellets: 1,
+      knockback: -26
+    },
+    {
+      id: 'orb',
+      name: 'Пак-Орб',
+      badge: 'Dota · Блинк',
+      icon: '🔮',
+      desc: 'Маневренный маг со стабильными чернильными залпами.',
+      specialName: 'Сфера + ТП',
+      specialDesc: 'Запускает большую сферу; повторный [E] телепортирует прямо в неё!',
+      specialCd: 6.2,
+      hp: 98,
+      speedMult: 1.03,
+      cd: 0.39,
+      damage: 17.5,
+      projSpeed: 640,
+      projRadius: 7.5,
+      range: 465,
+      spread: 0.02,
+      pellets: 1,
+      knockback: 18
+    },
+    {
+      id: 'hive',
+      name: 'Пасечник',
+      badge: 'Clash · Рой',
+      icon: '🐝',
+      desc: 'Точный пчеловодческий лук с быстрой перезарядкой.',
+      specialName: 'Бочка Пчёл',
+      specialDesc: 'Спавнит 2 живых шмеля, которые гонятся за врагами и жалят!',
+      specialCd: 7.3,
+      hp: 100,
+      speedMult: 1.02,
+      cd: 0.42,
+      damage: 15.5,
+      projSpeed: 685,
+      projRadius: 5.0,
+      range: 485,
+      spread: 0.02,
+      pellets: 1,
+      knockback: 16
+    },
+    {
+      id: 'flame',
+      name: 'Пироман',
+      badge: 'Deadlock · Огонь',
+      icon: '🔥',
+      desc: 'Струя горящих искр поджигает соперников на 2 секунды.',
+      specialName: 'Огненный Забег',
+      specialDesc: 'Сильно ускоряется и оставляет позади жгучую огненную дорожку!',
+      specialCd: 6.4,
+      hp: 108,
+      speedMult: 1.05,
+      cd: 0.17,
+      damage: 6.4,
+      projSpeed: 605,
+      projRadius: 6.5,
+      range: 335,
+      spread: 0.08,
+      pellets: 1,
+      knockback: 10
+    },
+    {
+      id: 'mirror',
+      name: 'Трикстер',
+      badge: 'Dota · Иллюзии',
+      icon: '🪞',
+      desc: 'Выпускает сразу пару параллельных острых чернильных перьев.',
+      specialName: 'Зеркальный Клон',
+      specialDesc: 'Создаёт живого бегающего и стреляющего двойника, путающего врагов!',
+      specialCd: 7.4,
+      hp: 100,
+      speedMult: 1.03,
+      cd: 0.39,
+      damage: 9.0,
+      projSpeed: 680,
+      projRadius: 5.0,
+      range: 450,
+      spread: 0.06,
+      pellets: 2,
+      knockback: 16
+    },
+    {
+      id: 'boulder',
+      name: 'Мега-Шар',
+      badge: 'Clash · Рыцарь',
+      icon: '🎱',
+      desc: 'Каучуковый шар 2 раза рикошетит от стен И от ластиков!',
+      specialName: 'Мега-Прыжок',
+      specialDesc: 'Прыгает к курсору через укрытия и при приземлении оглушает волной!',
+      specialCd: 7.0,
+      hp: 107,
+      speedMult: 1.02,
+      cd: 0.445,
+      damage: 17.5,
+      projSpeed: 620,
+      projRadius: 8.0,
+      range: 515,
+      bounces: 2,
+      bounceObstacles: true,
+      spread: 0.015,
+      pellets: 1,
+      knockback: 40
+    },
+    {
+      id: 'wind',
+      name: 'Виндра',
+      badge: 'Dota · Ветер',
+      icon: '🏹',
+      desc: 'Скорострельный лёгкий лук и повышенная мобильность.',
+      specialName: 'Стрела Ветра',
+      specialDesc: 'Ускоряет бег и прошивает ВСЕХ врагов насквозь мощным залпом!',
+      specialCd: 6.4,
+      hp: 98,
+      speedMult: 1.04,
+      cd: 0.28,
+      damage: 12.2,
+      projSpeed: 740,
+      projRadius: 4.8,
+      range: 525,
+      spread: 0.025,
+      pellets: 1,
+      knockback: 20
     }
   ];
 
@@ -393,7 +555,15 @@
         if (dx * dx + dy * dy <= radius * radius) {
           const d = Math.hypot(dx, dy);
           if (d > 0.0001) return { hit: true, nx: dx / d, ny: dy / d, obs };
-          return { hit: true, nx: 0, ny: -1, obs };
+          const leftPen = x - obs.x;
+          const rightPen = (obs.x + obs.w) - x;
+          const topPen = y - obs.y;
+          const botPen = (obs.y + obs.h) - y;
+          const minPen = Math.min(leftPen, rightPen, topPen, botPen);
+          if (minPen === leftPen) return { hit: true, nx: -1, ny: 0, obs };
+          if (minPen === rightPen) return { hit: true, nx: 1, ny: 0, obs };
+          if (minPen === topPen) return { hit: true, nx: 0, ny: -1, obs };
+          return { hit: true, nx: 0, ny: 1, obs };
         }
       }
     }
@@ -412,9 +582,10 @@
     const coffeeBoost = (p.coffeeTimer || 0) > 0 ? 1.30 : 1.0;
     const overdriveBoost = (p.overdriveTimer || 0) > 0 ? 1.16 : 1.0;
     const frostBoost = (p.iceBoostTimer || 0) > 0 ? 1.24 : 1.0;
+    const rushBoost = (p.rushBoostTimer || 0) > 0 ? 1.32 : 1.0;
     const lastBoost = p.isLastPlace ? 1.08 : 1.0;
     const slowMult = (p.slowTimer || 0) > 0 ? 0.56 : 1.0;
-    const targetSpeed = 235 * (weapon.speedMult || 1) * (1 + spdRank * 0.09) * coffeeBoost * overdriveBoost * frostBoost * lastBoost * slowMult;
+    const targetSpeed = 235 * (weapon.speedMult || 1) * (1 + spdRank * 0.09) * coffeeBoost * overdriveBoost * frostBoost * rushBoost * lastBoost * slowMult;
 
     const len = Math.hypot(inputMoveX, inputMoveY);
     const mx = len > 0.01 ? inputMoveX / Math.max(1, len) : 0;

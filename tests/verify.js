@@ -221,6 +221,106 @@ function testEngineMechanics() {
   crew.step(0.033);
   assert(cc.shieldHp >= 18 && crew.projectiles.filter(p => p.ownerId === 'cc' && p.kind === 'cactus').length >= 12, 'Cactus [E] must shield and fire 360 needles');
 
+  console.log('2d. Checking 8 newest heroes (log, gravity, orb, hive, flame, mirror, boulder, wind)...');
+  const crew2 = new GameEngine({ duration: 60 });
+  crew2.initMatch([
+    { id: 'lg', name: 'Log', color: '#92400e', weaponId: 'log', isBot: false },
+    { id: 'gr', name: 'Grav', color: '#7e22ce', weaponId: 'gravity', isBot: false },
+    { id: 'ob', name: 'Orb', color: '#0d9488', weaponId: 'orb', isBot: false },
+    { id: 'hv', name: 'Hive', color: '#d97706', weaponId: 'hive', isBot: false },
+    { id: 'fl', name: 'Flame', color: '#ea580c', weaponId: 'flame', isBot: false },
+    { id: 'mr', name: 'Mirror', color: '#0284c7', weaponId: 'mirror', isBot: false },
+    { id: 'bl', name: 'Boulder', color: '#475569', weaponId: 'boulder', isBot: false },
+    { id: 'wn', name: 'Wind', color: '#059669', weaponId: 'wind', isBot: false }
+  ]);
+  crew2.fighters.forEach(f => { f.spawnShieldTimer = 0; f.hp = f.maxHp; });
+  const lg = crew2.fighterById.get('lg');
+  const gr = crew2.fighterById.get('gr');
+  const ob = crew2.fighterById.get('ob');
+  const hv = crew2.fighterById.get('hv');
+  const fl = crew2.fighterById.get('fl');
+  const mr = crew2.fighterById.get('mr');
+  const bl = crew2.fighterById.get('bl');
+  const wn = crew2.fighterById.get('wn');
+
+  // 1) Log [E] rolls Giant Log, crushes enemy mines/tacks and hits enemies
+  lg.x = 400; lg.y = 300; mr.x = 560; mr.y = 300;
+  crew2.zones.push({ id: 9991, ownerId: 'mr', kind: 'tack', x: 500, y: 300, r: 20, ttl: 10, color: '#0284c7' });
+  const mrHpBeforeLog = mr.hp;
+  crew2.setInput('lg', { moveX: 0, moveY: 0, aimAngle: 0, special: true });
+  crew2.step(0.033);
+  assert(crew2.projectiles.some(p => p.ownerId === 'lg' && p.kind === 'log_roll'), 'Log [E] must launch rolling log');
+  for (let k = 0; k < 14; k++) crew2.step(0.033);
+  assert(!crew2.zones.some(z => z.id === 9991), 'Log [E] must crush enemy mines/tacks in its path');
+  assert(mr.hp < mrHpBeforeLog, 'Log [E] must damage enemies in its path');
+
+  // 2) Gravity [E] drops blackhole that pulls enemies inward
+  gr.x = 420; gr.y = 220; hv.x = 540; hv.y = 220;
+  const hvStartX = hv.x;
+  crew2.setInput('gr', { moveX: 0, moveY: 0, aimAngle: 0, aimDist: 70, special: true });
+  crew2.step(0.033);
+  assert(crew2.zones.some(z => z.kind === 'blackhole' && z.ownerId === 'gr'), 'Gravity [E] must spawn blackhole');
+  for (let k = 0; k < 12; k++) crew2.step(0.033);
+  assert(hv.x < hvStartX - 10, 'Gravity blackhole must pull nearby enemy inward');
+
+  // 3) Orb [E] 1st press shoots orb_roll, 2nd press teleports inside it & blasts nearby enemy
+  ob.x = 340; ob.y = 500; fl.x = 500; fl.y = 500;
+  const flHpBeforeOrb = fl.hp;
+  crew2.setInput('ob', { moveX: 0, moveY: 0, aimAngle: 0, special: true });
+  crew2.step(0.033);
+  assert(ob.activeOrbId && crew2.projectiles.some(p => p.id === ob.activeOrbId && p.kind === 'orb_roll'), 'Orb [E] 1st press must launch active orb');
+  crew2.setInput('ob', { moveX: 0, moveY: 0, aimAngle: 0, special: false });
+  for (let k = 0; k < 12; k++) crew2.step(0.033);
+  crew2.setInput('ob', { moveX: 0, moveY: 0, aimAngle: 0, special: true });
+  crew2.step(0.033);
+  assert(!ob.activeOrbId && ob.x > 420 && fl.hp < flHpBeforeOrb, 'Orb [E] 2nd press must teleport to orb and blast nearby enemy');
+
+  // 4) Hive [E] spawns 2 live homing bees
+  hv.specialCd = 0;
+  crew2.setInput('hv', { moveX: 0, moveY: 0, aimAngle: 0, special: true });
+  crew2.step(0.033);
+  assert(crew2.units.filter(u => u.ownerId === 'hv' && u.kind === 'bee').length >= 2, 'Hive [E] must spawn at least 2 homing bees');
+
+  // 5) Flame primary sparks burn & [E] grants rushBoost + fire trail zones
+  fl.hp = fl.maxHp; fl.burnTimer = 0; fl.stunTimer = 0; fl.specialCd = 0; fl.fireCd = 0;
+  fl.x = 400; fl.y = 420; lg.x = 470; lg.y = 420; lg.hp = lg.maxHp; lg.alive = true; lg.burnTimer = 0;
+  crew2.setInput('fl', { moveX: 1, moveY: 0, aimAngle: 0, shoot: true, special: true });
+  crew2.step(0.033);
+  assert(fl.rushBoostTimer > 0 && crew2.zones.some(z => z.kind === 'fire' && z.ownerId === 'fl'), 'Flame [E] must activate rushBoost and leave fire trail');
+  for (let k = 0; k < 6; k++) crew2.step(0.033);
+  assert(lg.burnTimer > 0, 'Flame sparks must inflict burn DoT');
+
+  // 6) Mirror [E] spawns AI clone decoy
+  mr.specialCd = 0;
+  crew2.setInput('mr', { moveX: 0, moveY: 0, aimAngle: 0, special: true });
+  crew2.step(0.033);
+  assert(crew2.units.some(u => u.ownerId === 'mr' && u.kind === 'clone'), 'Mirror [E] must spawn AI clone unit');
+
+  // 7) Boulder [E] jump slam stuns enemy & primary projectile bounces off obstacles
+  bl.x = 460; bl.y = 300; wn.x = 550; wn.y = 300; wn.stunTimer = 0;
+  const wnHpBeforeSlam = wn.hp;
+  crew2.setInput('bl', { moveX: 0, moveY: 0, aimAngle: 0, aimDist: 90, special: true });
+  crew2.step(0.033);
+  assert(bl.jumpFlyTimer > 0, 'Boulder [E] must launch airborne jump');
+  for (let k = 0; k < 25 && bl.jumpFlyTimer > 0; k++) crew2.step(0.033);
+  crew2.step(0.033);
+  assert(wn.hp < wnHpBeforeSlam && wn.stunTimer > 0, 'Boulder landing slam must damage and stun nearby enemy');
+
+  const obst = Shared.OBSTACLES[0];
+  bl.fireCd = 0; bl.x = obst.x - 95; bl.y = obst.y + obst.h / 2;
+  crew2.setInput('bl', { moveX: 0, moveY: 0, aimAngle: 0, shoot: true });
+  crew2.step(0.033);
+  const bProj = crew2.projectiles.find(p => p.ownerId === 'bl' && p.kind === 'boulder');
+  assert(bProj && bProj.vx > 0, 'Boulder shot must initially move toward obstacle');
+  for (let k = 0; k < 8; k++) crew2.step(0.033);
+  assert(bProj.vx < 0, 'Boulder projectile must bounce off interior obstacles');
+
+  // 8) Wind [E] grants rushBoost and fires giant piercing wind_arrow
+  wn.specialCd = 0; wn.stunTimer = 0; wn.rushBoostTimer = 0;
+  crew2.setInput('wn', { moveX: 0, moveY: 0, aimAngle: 0, special: true });
+  crew2.step(0.033);
+  assert(wn.rushBoostTimer > 0 && crew2.projectiles.some(p => p.ownerId === 'wn' && p.kind === 'wind_arrow'), 'Wind [E] must grant rushBoost and launch piercing wind_arrow');
+
   // Check skipOvertime allows multi-round ties to complete normally without sudden death
   const skipOt = new GameEngine({ duration: 30, skipOvertime: true });
   skipOt.initMatch([

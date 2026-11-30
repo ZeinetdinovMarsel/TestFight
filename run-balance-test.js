@@ -20,7 +20,7 @@ function simMatch(participants, duration = 90) {
 }
 
 console.log('===============================================================');
-console.log('📊 ТЕСТ БАЛАНСА: Тетрадный Замес (Все 10 персонажей + Прокачка)');
+console.log(`📊 ТЕСТ БАЛАНСА: Тетрадный Замес (Все ${WEAPONS.length} персонажей + Прокачка)`);
 console.log('===============================================================\n');
 
 const ffaStats = new Map();
@@ -28,8 +28,8 @@ WEAPONS.forEach(w => {
   ffaStats.set(w.id, { name: w.name, icon: w.icon, firsts: 0, lasts: 0, totalScore: 0, totalKills: 0, games: 0 });
 });
 
-// 200 randomized 5-player matches ensuring every weapon gets ~100 games across mixes of all 10!
-const FFA_RUNS = 200;
+// 360 randomized 5-player matches ensuring every weapon gets ~100 games across mixes of all 18!
+const FFA_RUNS = 360;
 const builds = ['balanced', 'dmg', 'rate', 'spd', 'hp'];
 for (let r = 0; r < FFA_RUNS; r++) {
   const pool = [...WEAPONS].sort(() => Math.random() - 0.5).slice(0, 5);
@@ -52,7 +52,7 @@ for (let r = 0; r < FFA_RUNS; r++) {
   });
 }
 
-console.log(`--- 1. Замесы по 5 игроков из пула 10 героев (${FFA_RUNS} матчей по 90 сек; идеал: ~20% / ~20%) ---`);
+console.log(`--- 1. Замесы по 5 игроков из пула ${WEAPONS.length} героев (${FFA_RUNS} матчей по 90 сек; идеал: ~20% / ~20%) ---`);
 WEAPONS.forEach(w => {
   const s = ffaStats.get(w.id);
   const winPct = ((s.firsts / Math.max(1, s.games)) * 100).toFixed(1).padStart(5);
