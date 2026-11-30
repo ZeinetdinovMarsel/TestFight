@@ -28,8 +28,8 @@ WEAPONS.forEach(w => {
   ffaStats.set(w.id, { name: w.name, icon: w.icon, firsts: 0, lasts: 0, totalScore: 0, totalKills: 0, games: 0 });
 });
 
-// 360 randomized 5-player matches ensuring every weapon gets ~100 games across mixes of all 18!
-const FFA_RUNS = 360;
+// 450 randomized 5-player matches ensuring every weapon gets ~94 games across mixes of all 24!
+const FFA_RUNS = 450;
 const builds = ['balanced', 'dmg', 'rate', 'spd', 'hp'];
 for (let r = 0; r < FFA_RUNS; r++) {
   const pool = [...WEAPONS].sort(() => Math.random() - 0.5).slice(0, 5);

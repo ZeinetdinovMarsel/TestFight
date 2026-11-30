@@ -23,8 +23,38 @@
 
     <div id="toastBanner" class="toast-banner hidden"></div>
 
-    <!-- Screen 1: Clean Lobby -->
+    <!-- Screen 1: Unified Gartic-Style Lobby -->
     <main id="lobbyView" class="lobby-view">
+      <section class="card mode-bar" id="modeBar">
+        <div class="mode-bar-head">
+          <h2 class="section-title">🎮 Режим игры</h2>
+          <span class="mode-admin-hint" id="modeAdminHint">🔒 Режим и старт выбирает админ</span>
+        </div>
+        <div class="mode-cards" id="modeCards">
+          <button type="button" class="mode-card active" data-mode="arena">
+            <span class="mode-icon">⚔️</span>
+            <span class="mode-body">
+              <span class="mode-name">Тетрадный Замес <small class="mode-tag">Экшен-шутер</small></span>
+              <span class="mode-desc">24 героя, управление WASD + [E]/[Q], прокачка [1–4] и звёзды. Кто последний — заказывает!</span>
+            </span>
+          </button>
+          <button type="button" class="mode-card" data-mode="autobattle">
+            <span class="mode-icon">🤖</span>
+            <span class="mode-body">
+              <span class="mode-name">Охота на Проигравшего <small class="mode-tag">Автобой</small></span>
+              <span class="mode-desc">15 ролей и 12 очков статов (STR/AGI/INT). Шарики бьются сами; худшие идут в Финал!</span>
+            </span>
+          </button>
+          <button type="button" class="mode-card" data-mode="race">
+            <span class="mode-icon">🏎️</span>
+            <span class="mode-body">
+              <span class="mode-name">Тетрадный Карт <small class="mode-tag">2D Гонка</small></span>
+              <span class="mode-desc">Трасса с дрифтом, нитро, трамплинами, коробками ❓ и скилами картов. Последний заказывает!</span>
+            </span>
+          </button>
+        </div>
+      </section>
+
       <div class="lobby-grid">
         <!-- Profile & Action -->
         <section class="card profile-card">
@@ -34,39 +64,110 @@
           </div>
 
           <div class="form-group">
-            <label>Цвет чернил</label>
-            <div id="colorSwatches" class="color-swatches"></div>
+            <div class="color-label-row">
+              <label for="inputCustomColor">Цвет чернил</label>
+              <div class="color-tools">
+                <span id="colorCurrentTag" class="color-hex-tag">#e11d48</span>
+                <button type="button" id="btnRandomColor" class="button secondary btn-xs" title="Случайный цвет чернил">🎲</button>
+              </div>
+            </div>
+            <div class="color-picker-wrap">
+              <div id="colorSwatches" class="color-swatches"></div>
+              <label class="color-picker-btn" id="customColorBtn" title="Выбрать любой цвет в палитре">
+                <span class="color-picker-inner" id="customColorPreview">🎨</span>
+                <input type="color" id="inputCustomColor" value="#e11d48" aria-label="Свой цвет чернил">
+              </label>
+            </div>
           </div>
 
-          <div class="controls-hint">
+          <div class="controls-hint" id="arenaControlsHint">
             <div><b>WASD</b> — Бег · <b>ЛКМ</b> — Прицел и огонь</div>
             <div><b>Пробел / ПКМ</b> — Рывок (уворот)</div>
             <div><b>[E]</b> — Спецприём пушки · <b>[Q]</b> — Отразить пули</div>
             <div><b>[1–4]</b> — Живая прокачка (+бонус на 5/5)</div>
           </div>
 
+          <div class="controls-hint hidden" id="raceControlsHint">
+            <div><b>W/A/S/D</b> — Газ, тормоз и руль</div>
+            <div><b>Пробел</b> (в повороте) — Дрифт → Мини-Турбо!</div>
+            <div><b>Shift</b> — Нитро (запас из слипстрима и дрифта)</div>
+            <div><b>[E / ЛКМ]</b> — Предмет ❓ · <b>[Q]</b> — Скилл болида</div>
+          </div>
+
+          <div class="stats-box hidden" id="autoStatsBox">
+            <div class="stats-title-row">
+              <span>Характеристики автобоя</span>
+              <span>Очков: <strong id="autoPointsLeft" style="color:#dc2626;">0</strong></span>
+            </div>
+            <div class="stat-row">
+              <div class="stat-meta"><b>Сила (STR)</b><span id="autoDescStr" class="stat-desc">HP, размер, отброс</span></div>
+              <div class="stat-controls">
+                <button type="button" id="btnStrMinus" class="btn-step">−</button>
+                <span id="statStr" class="stat-value">4</span>
+                <button type="button" id="btnStrPlus" class="btn-step">+</button>
+              </div>
+            </div>
+            <div class="stat-row">
+              <div class="stat-meta"><b>Ловкость (AGI)</b><span id="autoDescAgi" class="stat-desc">Скорость, темп, уворот</span></div>
+              <div class="stat-controls">
+                <button type="button" id="btnAgiMinus" class="btn-step">−</button>
+                <span id="statAgi" class="stat-value">4</span>
+                <button type="button" id="btnAgiPlus" class="btn-step">+</button>
+              </div>
+            </div>
+            <div class="stat-row">
+              <div class="stat-meta"><b>Интеллект (INT)</b><span id="autoDescInt" class="stat-desc">Урон, скилы, ульта</span></div>
+              <div class="stat-controls">
+                <button type="button" id="btnIntMinus" class="btn-step">−</button>
+                <span id="statInt" class="stat-value">4</span>
+                <button type="button" id="btnIntPlus" class="btn-step">+</button>
+              </div>
+            </div>
+            <div class="auto-presets">
+              <button type="button" class="btn-preset" data-preset="4,4,4">Баланс</button>
+              <button type="button" class="btn-preset" data-preset="8,2,2">Танк</button>
+              <button type="button" class="btn-preset" data-preset="2,8,2">Ловкач</button>
+              <button type="button" class="btn-preset" data-preset="2,2,8">Маг</button>
+            </div>
+          </div>
+
           <div class="lobby-actions">
             <button type="button" id="btnReady" class="button btn-primary-lg">⚔ ГОТОВ</button>
-            <button type="button" id="btnSoloPractice" class="button secondary hidden">🤖 Сыграть с ботами</button>
+            <button type="button" id="btnStartGame" class="button btn-start-admin hidden">▶ НАЧАТЬ ИГРУ</button>
+            <button type="button" id="btnSoloPractice" class="button secondary hidden">🤖 Начать с ботами</button>
+            <div id="nonAdminWaitNote" class="wait-admin-note">⏳ Игру запускает организатор (кнопка 🔑 Админ)</div>
             <button type="button" id="btnToggleSpectator" class="button ghost">👁️ Смотреть без участия</button>
           </div>
         </section>
 
-        <!-- Weapon Selector (10 crisp cards) & Round Count -->
+        <!-- Weapon / Role Selector & Round Count -->
         <section class="card weapons-card">
           <div class="section-head" style="flex-wrap:wrap; gap:8px;">
-            <h2 class="section-title">Выберите персонажа</h2>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <h2 class="section-title" id="selectorTitle">Выберите персонажа</h2>
+              <button type="button" id="btnRandomWeapon" class="button secondary btn-xs" title="Выбрать случайного персонажа">🎲 Случайная роль</button>
+            </div>
             <div style="display:flex; align-items:center; gap:8px;">
-              <div class="rounds-pills" id="lobbyRoundsGroup" title="Сколько раундов играть до финального заказа">
-                <span style="font-size:12px; color:#555; margin-right:2px;">Раунды:</span>
-                <button type="button" class="round-pill active" data-rounds="1">1</button>
-                <button type="button" class="round-pill" data-rounds="2">2</button>
-                <button type="button" class="round-pill" data-rounds="3">3</button>
+              <div class="rounds-pills" id="lobbyRoundsGroup" title="Количество раундов/кругов (меняет только админ)">
+                <span id="roundsPillsLabel" style="font-size:12px; color:#555; margin-right:2px;">Раунды:</span>
+                <button type="button" class="round-pill active" data-rounds="1" disabled>1</button>
+                <button type="button" class="round-pill" data-rounds="2" disabled>2</button>
+                <button type="button" class="round-pill" data-rounds="3" disabled>3</button>
               </div>
+              <span class="race-legend hidden" id="autoRaceLegend">🛡️ Титаны · ⚡ Тени · 🔮 Мистики</span>
               <span class="pill-info" id="durationPill">⏱ 1:30</span>
             </div>
           </div>
+          <div id="raceTrackPickerWrap" class="race-tracks-wrap hidden">
+            <div class="race-tracks-head">
+              <span>🗺️ Трасса гонки (пул 10 карт) <small id="raceTrackAdminNote" style="color:#64748b;">— выбирает админ</small></span>
+              <button type="button" id="btnRandomTrack" class="button secondary btn-xs hidden" title="Выбрать случайную из 10 трасс">🎲 Выбрать случайно</button>
+            </div>
+            <div id="raceTracksContainer" class="race-tracks-grid"></div>
+          </div>
           <div id="weaponsContainer" class="weapons-grid"></div>
+          <div id="autoRolesContainer" class="weapons-grid hidden"></div>
+          <div id="raceKartsContainer" class="weapons-grid hidden"></div>
         </section>
       </div>
 
@@ -91,7 +192,7 @@
         </div>
 
         <div class="hud-center" id="hudLastWarning">
-          🍕 Сейчас заказывает: <strong id="hudLastName">—</strong>
+          👑 Король арены: <strong id="hudLeaderName">—</strong>
         </div>
 
         <div class="hud-right">
@@ -148,6 +249,29 @@
           </button>
         </div>
       </div>
+
+      <!-- Slim Race Telemetry & Skills Bar -->
+      <div class="hud-bottom hidden" id="raceHudBar">
+        <div class="race-stats-strip">
+          <div class="hud-pill" id="racePlacePill">🏆 #1 / 4</div>
+          <div class="hud-pill" id="raceLapPill">🏁 Круг 1/2</div>
+          <div class="hud-pill" id="raceSpeedPill">0 км/ч</div>
+          <div class="hud-pill hidden" id="raceEventPill"></div>
+        </div>
+        <div class="nitro-block">
+          <div class="xp-head"><span>🔥 НИТРО [Shift]</span><span id="raceDriftTag" style="color:#0284c7;"></span></div>
+          <div class="xp-bar-track"><div id="raceNitroFill" class="nitro-bar-fill"></div></div>
+        </div>
+        <div class="abilities-bar">
+          <button type="button" class="ab-chip ab-e" id="raceItemChip" title="[E / ЛКМ] Предмет из коробки">
+            <span>[E] Предмет: <b id="raceItemLabel">❓ —</b></span>
+          </button>
+          <button type="button" class="ab-chip ab-q" id="raceSkillChip" title="[Q] Уникальный скилл карта">
+            <span>[Q] <b id="raceSkillLabel">⚡ ✓</b></span>
+            <div class="dash-bar-track"><div id="raceSkillFill" class="dash-bar-fill ref-fill"></div></div>
+          </button>
+        </div>
+      </div>
     </main>
 
     <!-- Countdown / End-Game Stamp Modal -->
@@ -191,6 +315,14 @@
             </select>
           </div>
           <div>
+            <label>Раунды (серия)</label>
+            <select id="adminRounds" class="input-text">
+              <option value="1" selected>1 раунд</option>
+              <option value="2">2 раунда</option>
+              <option value="3">3 раунда</option>
+            </select>
+          </div>
+          <div>
             <label>Боты (для массовки)</label>
             <select id="adminBots" class="input-text">
               <option value="0" selected>0 (Только друзья)</option>
@@ -209,7 +341,39 @@
     </div>
   </div>
 
+  <script src="/shared/arenaConfig.js"></script>
+  <script src="/shared/weaponsCore.js"></script>
+  <script src="/shared/weaponsExpanded.js"></script>
+  <script src="/shared/weaponsMore.js"></script>
+  <script src="/shared/physics.js"></script>
+  <script src="/shared/mapGenerator.js"></script>
+  <script src="/shared/autobattleRoles.js"></script>
+  <script src="/shared/raceTracks.js"></script>
+  <script src="/shared/raceConfig.js"></script>
   <script src="/shared/constants.js"></script>
+  <script src="js/appState.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/raceAudio.js"></script>
+  <script src="js/sketchEngine.js"></script>
+  <script src="js/drawWeapons.js"></script>
+  <script src="js/drawProjectiles.js"></script>
+  <script src="js/drawWorld.js"></script>
+  <script src="js/drawActors.js"></script>
+  <script src="js/drawAutoZones.js"></script>
+  <script src="js/drawAutobattle.js"></script>
+  <script src="js/drawRaceDecor.js"></script>
+  <script src="js/drawRaceTrack.js"></script>
+  <script src="js/drawRaceEvents.js"></script>
+  <script src="js/drawKartModels.js"></script>
+  <script src="js/drawRaceActors.js"></script>
+  <script src="js/autobattleLobby.js"></script>
+  <script src="js/raceLobby.js"></script>
+  <script src="js/colorPicker.js"></script>
+  <script src="js/lobbyUi.js"></script>
+  <script src="js/hudOverlays.js"></script>
+  <script src="js/eventsSync.js"></script>
+  <script src="js/network.js"></script>
+  <script src="js/inputControls.js"></script>
   <script src="client.js"></script>
 </body>
 </html>

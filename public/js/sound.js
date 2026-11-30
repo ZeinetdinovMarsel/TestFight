@@ -1,0 +1,154 @@
+(() => {
+  'use strict';
+
+  const App = window.PencilApp;
+  const { $ } = App;
+
+  let ctx = null;
+  let muted = localStorage.getItem('pencil_muted') === '1';
+
+  function ensureCtx() {
+    if (muted) return null;
+    if (!ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) ctx = new AudioCtx();
+    }
+    if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+    return ctx;
+  }
+
+  function tone(freq, freqEnd, dur, type = 'sine', vol = 0.08) {
+    const c = ensureCtx();
+    if (!c) return;
+    const now = c.currentTime;
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(30, freqEnd), now + dur);
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    osc.connect(gain);
+    gain.connect(c.destination);
+    osc.start(now);
+    osc.stop(now + dur);
+  }
+
+  const SHOOT_TONES = {
+    rifle: [480, 220, 0.06, 'triangle', 0.045],
+    shotgun: [190, 65, 0.12, 'sawtooth', 0.075],
+    sniper: [880, 260, 0.14, 'square', 0.055],
+    boomerang: [320, 560, 0.11, 'sine', 0.05],
+    bomber: [240, 95, 0.13, 'triangle', 0.07],
+    tesla: [740, 420, 0.08, 'sawtooth', 0.045],
+    vampire: [300, 140, 0.10, 'triangle', 0.06],
+    freezer: [620, 820, 0.07, 'sine', 0.045],
+    builder: [210, 110, 0.08, 'square', 0.05],
+    cactus: [560, 310, 0.06, 'triangle', 0.045],
+    log: [180, 90, 0.09, 'triangle', 0.06],
+    gravity: [260, 140, 0.11, 'sine', 0.055],
+    orb: [640, 920, 0.08, 'sine', 0.05],
+    hive: [520, 440, 0.07, 'sawtooth', 0.045],
+    flame: [340, 180, 0.07, 'sawtooth', 0.045],
+    mirror: [700, 380, 0.06, 'triangle', 0.045],
+    boulder: [220, 110, 0.11, 'square', 0.055],
+    wind: [780, 360, 0.08, 'triangle', 0.045],
+    magnet: [410, 620, 0.09, 'sine', 0.05],
+    ink: [280, 160, 0.09, 'triangle', 0.055],
+    blades: [820, 460, 0.06, 'sawtooth', 0.04],
+    chrono: [960, 520, 0.08, 'sine', 0.045],
+    brawler: [155, 65, 0.11, 'square', 0.075],
+    bard: [523, 659, 0.11, 'triangle', 0.05]
+  };
+
+  function updateSoundButton() {
+    const btn = $('btnSound');
+    if (btn) btn.textContent = muted ? '🔇 Без звука' : '🔊 Звук';
+  }
+
+  App.SoundFX = {
+    isMuted: () => muted,
+    getCtx: ensureCtx,
+    tone,
+    toggleMute() {
+      muted = !muted;
+      localStorage.setItem('pencil_muted', muted ? '1' : '0');
+      updateSoundButton();
+      if (muted && App.stopRaceAudio) App.stopRaceAudio();
+      if (!muted) tone(520, 740, 0.08, 'triangle', 0.06);
+    },
+    unlock: () => ensureCtx(),
+    shoot(weaponId) {
+      const args = SHOOT_TONES[weaponId];
+      if (args) tone(...args);
+    },
+    hit() { tone(280, 120, 0.07, 'square', 0.04); },
+    boom() { tone(130, 38, 0.24, 'sawtooth', 0.10); },
+    dash() { tone(360, 680, 0.09, 'sine', 0.045); },
+    dodge() { tone(620, 960, 0.10, 'triangle', 0.055); },
+    special() { tone(420, 840, 0.14, 'triangle', 0.06); },
+    hook() { tone(560, 290, 0.12, 'sawtooth', 0.055); },
+    blink() { tone(740, 1180, 0.11, 'sine', 0.06); },
+    tesla() { tone(900, 360, 0.15, 'sawtooth', 0.065); },
+    bite() { tone(240, 540, 0.12, 'sawtooth', 0.065); },
+    ice() { tone(840, 480, 0.16, 'sine', 0.065); },
+    turret() { tone(320, 640, 0.12, 'square', 0.055); },
+    log() { tone(150, 75, 0.22, 'sawtooth', 0.08); },
+    blackhole() { tone(140, 60, 0.30, 'sine', 0.085); },
+    hive() { tone(440, 680, 0.14, 'sawtooth', 0.055); },
+    flame() { tone(280, 520, 0.14, 'sawtooth', 0.06); },
+    clone() { tone(580, 860, 0.14, 'triangle', 0.06); },
+    eraser() { tone(420, 190, 0.14, 'triangle', 0.07); },
+    magnet() { tone(300, 740, 0.18, 'sine', 0.07); },
+    ink() { tone(190, 420, 0.15, 'triangle', 0.065); },
+    blades() { tone(620, 920, 0.14, 'sawtooth', 0.055); },
+    chrono() { tone(980, 440, 0.22, 'sine', 0.075); },
+    bard() {
+      tone(523, 659, 0.12, 'triangle', 0.06);
+      setTimeout(() => tone(659, 784, 0.14, 'sine', 0.06), 60);
+    },
+    reflect() {
+      tone(440, 880, 0.12, 'triangle', 0.075);
+      setTimeout(() => tone(880, 1240, 0.10, 'sine', 0.05), 55);
+    },
+    spring() { tone(260, 720, 0.18, 'sine', 0.07); },
+    bumper() {
+      tone(210, 620, 0.11, 'sine', 0.075);
+      setTimeout(() => tone(620, 320, 0.09, 'triangle', 0.045), 55);
+    },
+    coin() {
+      tone(988, 1318, 0.07, 'sine', 0.055);
+      setTimeout(() => tone(1318, 1318, 0.13, 'triangle', 0.05), 55);
+    },
+    sparkTier(tier) {
+      const f = tier >= 3 ? 1046 : (tier === 2 ? 880 : 740);
+      tone(f, f * 1.45, 0.085, 'triangle', 0.06);
+      setTimeout(() => tone(f * 1.45, f * 1.65, 0.09, 'sine', 0.045), 45);
+    },
+    nitroWhoosh() {
+      tone(175, 540, 0.18, 'sawtooth', 0.055);
+      setTimeout(() => tone(340, 780, 0.14, 'triangle', 0.045), 40);
+    },
+    thunder() {
+      tone(980, 120, 0.22, 'sawtooth', 0.07);
+      setTimeout(() => tone(110, 42, 0.34, 'triangle', 0.08), 45);
+    },
+    gust() { tone(260, 490, 0.22, 'sine', 0.035); },
+    ufo() {
+      tone(420, 880, 0.15, 'sine', 0.055);
+      setTimeout(() => tone(880, 520, 0.15, 'triangle', 0.045), 75);
+    },
+    mine() { tone(310, 480, 0.10, 'square', 0.05); },
+    pickup() { tone(660, 980, 0.09, 'sine', 0.055); },
+    levelup() {
+      tone(520, 660, 0.08, 'triangle', 0.07);
+      setTimeout(() => tone(780, 1040, 0.12, 'triangle', 0.07), 70);
+    },
+    ko() { tone(260, 70, 0.28, 'sawtooth', 0.085); },
+    finish() {
+      tone(440, 554, 0.14, 'triangle', 0.08);
+      setTimeout(() => tone(554, 659, 0.22, 'triangle', 0.08), 130);
+    }
+  };
+  App.updateSoundButton = updateSoundButton;
+})();
