@@ -1077,7 +1077,7 @@ body.in-arena .top {
 
 .mode-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(225px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(188px, 1fr));
   gap: 10px;
 }
 

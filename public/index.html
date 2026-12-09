@@ -59,6 +59,13 @@
               <span class="mode-desc">Молоты, двери и хрупкий мост! Проходит половина; в финале 2→1 и последний заказывает!</span>
             </span>
           </button>
+          <button type="button" class="mode-card" data-mode="roulette">
+            <span class="mode-icon">🎲</span>
+            <span class="mode-body">
+              <span class="mode-name">Рулетка Хаоса <small class="mode-tag">100% Рандом</small></span>
+              <span class="mode-desc">Колесо Судьбы, кубик d6, мимики, мины и карты! Скилл не решает — последний заказывает!</span>
+            </span>
+          </button>
         </div>
       </section>
 
@@ -106,6 +113,13 @@
             <div><b>Пробел / ПКМ</b> — Прыжок-нырок через пропасти и балки</div>
             <div><b>[E / ЛКМ]</b> — Толчок соперника в пропасть или дверь!</div>
             <div><b>2–3 раунда</b> на отсев N/2 · Финал 2→1: отстающий заказывает</div>
+          </div>
+
+          <div class="controls-hint hidden" id="rouletteControlsHint">
+            <div><b>Клик по плитке / WASD</b> — Выбор плитки из 16</div>
+            <div><b>[Пробел / E]</b> — Применить случайную карту (🛡️ 🔀 🧲 🎲)</div>
+            <div><b>7 раундов хаоса</b> (Финал x2!) · В конце дуэль d6 при ничьей</div>
+            <div><b>Чистый рандом:</b> равные шансы для всех — последний заказывает!</div>
           </div>
 
           <div class="stats-box hidden" id="autoStatsBox">
@@ -370,6 +384,7 @@
   <script src="/shared/fallguysGenChunks.js"></script>
   <script src="/shared/fallguysGenerator.js"></script>
   <script src="/shared/fallguysCourses.js"></script>
+  <script src="/shared/rouletteConfig.js"></script>
   <script src="/shared/constants.js"></script>
   <script src="js/appState.js"></script>
   <script src="js/sound.js"></script>
@@ -391,6 +406,8 @@
   <script src="js/drawFallWorld.js"></script>
   <script src="js/drawFallTraps.js"></script>
   <script src="js/drawFallActors.js"></script>
+  <script src="js/drawRoulette.js"></script>
+  <script src="js/rouletteUi.js"></script>
   <script src="js/autobattleLobby.js"></script>
   <script src="js/raceLobby.js"></script>
   <script src="js/colorPicker.js"></script>

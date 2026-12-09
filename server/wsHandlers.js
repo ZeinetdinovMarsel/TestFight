@@ -56,13 +56,14 @@ function attachWebSocketHandlers({ wss, roomMgr, sendTo }) {
 
       case 'set_game_mode': {
         if (!player.isAdmin || room.status !== 'LOBBY') return;
-        const nextMode = ['arena', 'autobattle', 'race', 'fallguys'].includes(msg.mode) ? msg.mode : null;
+        const nextMode = ['arena', 'autobattle', 'race', 'fallguys', 'roulette'].includes(msg.mode) ? msg.mode : null;
         if (!nextMode || nextMode === room.gameMode) return;
         room.gameMode = nextMode;
         if (nextMode === 'autobattle') room.duration = AUTOBATTLE_ARENA.DEFAULT_DURATION;
-        else if (nextMode === 'race') { room.duration = 120; room.roundsTotal = Math.max(2, room.roundsTotal); }
+        else if (nextMode === 'race') { room.duration = 120; room.roundsTotal = Math.max(2, Math.min(3, room.roundsTotal)); }
         else if (nextMode === 'fallguys') room.duration = 75;
-        else { room.duration = ARENA.DEFAULT_DURATION; }
+        else if (nextMode === 'roulette') { room.duration = 70; room.roundsTotal = 7; }
+        else { room.duration = ARENA.DEFAULT_DURATION; room.roundsTotal = Math.min(3, room.roundsTotal); }
         room.players.forEach(p => {
           p.ready = false;
           if (!p.isSpectator && (p.autoRoleId === null || p.autoRoleId === undefined)) {
@@ -122,6 +123,7 @@ function attachWebSocketHandlers({ wss, roomMgr, sendTo }) {
         if (room.status !== 'PLAYING' || player.isSpectator) return;
         if (room.gameMode === 'race' && room.raceEngine) room.raceEngine.setInput(player.id, msg);
         else if (room.gameMode === 'fallguys' && room.fallEngine) room.fallEngine.setInput(player.id, msg);
+        else if (room.gameMode === 'roulette' && room.rouletteEngine) room.rouletteEngine.setInput(player.id, msg);
         else if (room.engine) room.engine.setInput(player.id, msg);
         break;
       }
@@ -213,10 +215,12 @@ function attachWebSocketHandlers({ wss, roomMgr, sendTo }) {
         ? (room.raceEngine ? room.raceEngine.getSnapshot() : null)
         : room.gameMode === 'fallguys'
           ? (room.fallEngine ? room.fallEngine.getSnapshot() : null)
-          : (room.engine ? { ...room.engine.getSnapshot(), round: room.currentRound, roundsTotal: room.roundsTotal } : null);
+          : room.gameMode === 'roulette'
+            ? (room.rouletteEngine ? room.rouletteEngine.getSnapshot() : null)
+            : (room.engine ? { ...room.engine.getSnapshot(), round: room.currentRound, roundsTotal: room.roundsTotal } : null);
     const activeMap = room.gameMode === 'autobattle'
       ? { w: AUTOBATTLE_ARENA.W, h: AUTOBATTLE_ARENA.H }
-      : (room.gameMode === 'race' || room.gameMode === 'fallguys')
+      : (room.gameMode === 'race' || room.gameMode === 'fallguys' || room.gameMode === 'roulette')
         ? { w: 1120, h: 660 }
         : (room.engine ? room.engine.map : null);
 

@@ -11,6 +11,7 @@ const { runMoreRoleTests } = require('./verifyMore');
 const { runAutobattleTests } = require('./verifyAutobattle');
 const { runRaceTests } = require('./verifyRace');
 const { runFallGuysTests } = require('./verifyFallguys');
+const { runRouletteTests } = require('./verifyRoulette');
 
 function httpGet(port, path) {
   return new Promise((resolve, reject) => {
@@ -164,6 +165,22 @@ async function testLiveServerAndWebSocket() {
     assert.strictEqual(fallTick.snapshot.qualifyLimit, 1, '2-player Fall Guys Final must require 1 winner');
     assert.strictEqual(fallTick.snapshot.runners.length, 2, 'Live Fall Guys match must contain 2 runners');
 
+    const resetForRoulette = waitMsg(ws1, 'lobby_state', m => m.status === 'LOBBY');
+    ws1.send(JSON.stringify({ type: 'admin_reset' }));
+    await resetForRoulette;
+    const rouletteModeP = waitMsg(ws1, 'lobby_state', m => m.gameMode === 'roulette');
+    ws1.send(JSON.stringify({ type: 'set_game_mode', mode: 'roulette' }));
+    await rouletteModeP;
+    const rouletteCdP = waitMsg(ws1, 'match_countdown', m => m.mode === 'roulette');
+    ws1.send(JSON.stringify({ type: 'admin_start' }));
+    const rouletteCd = await rouletteCdP;
+    assert.strictEqual(rouletteCd.roundsTotal, 7, 'Roulette must default to 7 chaos rounds');
+    await waitMsg(ws1, 'match_started', m => m.mode === 'roulette');
+    ws1.send(JSON.stringify({ type: 'input', tileIdx: 7, useCard: false }));
+    const rouletteTick = await waitMsg(ws1, 'tick', m => m.mode === 'roulette');
+    assert.strictEqual(rouletteTick.snapshot.mode, 'roulette');
+    assert.strictEqual(rouletteTick.snapshot.tiles.length, 16, 'Live Roulette board must have 16 tiles');
+
     ws1.close();
     ws2.close();
     wsSpec.close();
@@ -182,6 +199,7 @@ async function testLiveServerAndWebSocket() {
     runAutobattleTests();
     runRaceTests();
     runFallGuysTests();
+    runRouletteTests();
     await testLiveServerAndWebSocket();
     process.exit(0);
   } catch (err) {

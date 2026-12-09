@@ -168,6 +168,10 @@
 
       keys.add(e.code);
       if (state.roomStatus === 'PLAYING') {
+        if (state.gameMode === 'roulette') {
+          if (e.code === 'Space' || e.code === 'KeyE') { e.preventDefault(); state.rouletteUseCard = true; }
+          return;
+        }
         if (state.gameMode === 'race') {
           if (e.code === 'Space') e.preventDefault();
           else if (e.code === 'KeyE') { e.preventDefault(); state.pendingItem = true; }
@@ -187,15 +191,23 @@
     window.addEventListener('keyup', e => keys.delete(e.code));
     window.addEventListener('blur', () => { keys.clear(); mouse.down = false; });
 
-    canvas.addEventListener('mousemove', e => updateMouseCoords(e.clientX, e.clientY));
+    canvas.addEventListener('mousemove', e => {
+      updateMouseCoords(e.clientX, e.clientY);
+      if (state.gameMode === 'roulette' && App.rouletteHitTestTile) {
+        state.rouletteHoverTile = App.rouletteHitTestTile(mouse.x, mouse.y);
+      }
+    });
     canvas.addEventListener('mouseenter', e => updateMouseCoords(e.clientX, e.clientY));
-    canvas.addEventListener('mouseleave', () => { mouse.inside = false; mouse.down = false; });
+    canvas.addEventListener('mouseleave', () => { mouse.inside = false; mouse.down = false; state.rouletteHoverTile = -1; });
     canvas.addEventListener('mousedown', e => {
       SoundFX.unlock();
       updateMouseCoords(e.clientX, e.clientY);
       if (e.button === 0) {
         mouse.down = true;
-        if (state.roomStatus === 'PLAYING' && state.gameMode === 'race') state.pendingItem = true;
+        if (state.roomStatus === 'PLAYING' && state.gameMode === 'roulette' && App.rouletteHitTestTile) {
+          const hit = App.rouletteHitTestTile(mouse.x, mouse.y);
+          if (hit >= 0) state.rouletteClickTile = hit;
+        } else if (state.roomStatus === 'PLAYING' && state.gameMode === 'race') state.pendingItem = true;
         else if (state.roomStatus === 'PLAYING' && state.gameMode === 'fallguys') state.pendingSpecial = true;
       } else if (e.button === 2 && state.roomStatus === 'PLAYING') state.pendingDash = true;
     });
@@ -205,9 +217,17 @@
     window.addEventListener('touchstart', () => {
       if (!touchState.enabled) {
         touchState.enabled = true;
-        if (state.roomStatus === 'PLAYING' && !state.isSpectator) $('touchLayer').classList.remove('hidden');
+        if (state.roomStatus === 'PLAYING' && !state.isSpectator && state.gameMode === 'arena') $('touchLayer').classList.remove('hidden');
       }
     }, { once: true, passive: true });
+    canvas.addEventListener('touchstart', e => {
+      if (state.roomStatus === 'PLAYING' && state.gameMode === 'roulette' && App.rouletteHitTestTile && e.changedTouches[0]) {
+        const t = e.changedTouches[0];
+        updateMouseCoords(t.clientX, t.clientY);
+        const hit = App.rouletteHitTestTile(mouse.x, mouse.y);
+        if (hit >= 0) { state.rouletteClickTile = hit; e.preventDefault(); }
+      }
+    }, { passive: false });
 
     bindVirtualStick($('touchMoveZone'), $('moveKnob'), touchState.moveVec, false);
     bindVirtualStick($('touchAimZone'), $('aimKnob'), touchState.aimVec, true);

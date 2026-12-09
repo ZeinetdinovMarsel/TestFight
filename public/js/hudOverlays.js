@@ -33,9 +33,15 @@
     App.updateRoundHudBadge();
 
     const isAuto = snap.mode === 'autobattle' || state.gameMode === 'autobattle';
+    const isRoulette = snap.mode === 'roulette' || state.gameMode === 'roulette';
     const timerEl = $('hudTimer');
-    timerEl.textContent = `⏱ ${formatTime(isAuto ? snap.roundTimeLeft : snap.timeLeft)}`;
-    timerEl.classList.toggle('hot', Boolean(!isAuto && (snap.hotTime || snap.phase === 'OVERTIME')));
+    timerEl.textContent = isRoulette ? `⏱ ${Math.ceil(snap.phaseLeft || 0)}с` : `⏱ ${formatTime(isAuto ? snap.roundTimeLeft : snap.timeLeft)}`;
+    timerEl.classList.toggle('hot', Boolean((isRoulette && snap.round >= snap.roundsTotal) || (!isAuto && !isRoulette && (snap.hotTime || snap.phase === 'OVERTIME'))));
+
+    if (isRoulette) {
+      if (App.updateRouletteHudStats) App.updateRouletteHudStats(snap);
+      return;
+    }
 
     if (isAuto) {
       if ($('hudPhaseBadge')) $('hudPhaseBadge').classList.add('hidden');
@@ -177,18 +183,21 @@
     }
     const isAuto = state.gameMode === 'autobattle';
     const isRace = state.gameMode === 'race';
-    const roundTitle = (state.currentRoundsTotal > 1 || isAuto || isRace)
-      ? `<div style="font-size:16px; font-weight:bold; color:#0284c7; margin-bottom:4px;">${isAuto ? 'Автобой · Раунд ' + state.currentRound : isRace ? `🏎️ Гонка · ${state.currentRoundsTotal} круга` : `Раунд ${state.currentRound} из ${state.currentRoundsTotal}`}</div>`
+    const isRoulette = state.gameMode === 'roulette';
+    const roundTitle = (state.currentRoundsTotal > 1 || isAuto || isRace || isRoulette)
+      ? `<div style="font-size:16px; font-weight:bold; color:#0284c7; margin-bottom:4px;">${isAuto ? 'Автобой · Раунд ' + state.currentRound : isRace ? `🏎️ Гонка · ${state.currentRoundsTotal} круга` : isRoulette ? `🎲 Рулетка Хаоса · ${state.currentRoundsTotal} раундов` : `Раунд ${state.currentRound} из ${state.currentRoundsTotal}`}</div>`
       : '';
     const tip = isAuto
       ? 'Шарики дерутся сами — болейте за своего бойца!'
       : isRace
         ? '<b>WASD</b> руль/газ · <b>Пробел</b> дрифт · <b>Shift</b> нитро · <b>[E]</b> коробка · <b>[Q]</b> скилл!'
-        : 'Используйте <b>[E]</b> спецприём, <b>[Q]</b> отражение пуль и <b>[Пробел]</b> рывок!';
+        : isRoulette
+          ? '<b>Кликай по плитке</b> или бегай на <b>WASD</b> · <b>[Пробел]</b> карта хаоса · Решает только удача!'
+          : 'Используйте <b>[E]</b> спецприём, <b>[Q]</b> отражение пуль и <b>[Пробел]</b> рывок!';
     $('overlayBox').innerHTML = `
       ${roundTitle}
-      <div style="font-size:34px; margin-bottom:6px;">${isRace ? '🏁 🏎️ 🏁' : '✏️ ⚔️ ✏️'}</div>
-      <div style="font-size:56px; font-weight:bold; color:#d95d4c; line-height:1;">${left > 0 ? left : isRace ? 'СТАРТ!' : 'БОЙ!'}</div>
+      <div style="font-size:34px; margin-bottom:6px;">${isRace ? '🏁 🏎️ 🏁' : isRoulette ? '🎲 🎡 🍕' : '✏️ ⚔️ ✏️'}</div>
+      <div style="font-size:56px; font-weight:bold; color:#d95d4c; line-height:1;">${left > 0 ? left : isRace ? 'СТАРТ!' : isRoulette ? 'УДАЧИ!' : 'БОЙ!'}</div>
       <p style="margin:8px 0 0; color:#666;">${tip}</p>
     `;
     $('overlay').classList.remove('hidden');
@@ -230,7 +239,7 @@
 
   function showGameOver(result) {
     if (!result || !result.loser) return;
-    if (result.mode === 'race' || result.mode === 'autobattle' || result.mode === 'fallguys') {
+    if (result.mode === 'race' || result.mode === 'autobattle' || result.mode === 'fallguys' || result.mode === 'roulette') {
       if (App.renderModeGameOverHtml) $('overlayBox').innerHTML = App.renderModeGameOverHtml(result);
       $('overlay').classList.remove('hidden');
       $('btnPlayAgain').onclick = () => App.send({ type: 'return_to_lobby' });

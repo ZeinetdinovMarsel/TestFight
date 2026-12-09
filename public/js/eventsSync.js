@@ -86,6 +86,24 @@
     } else if (ev.kind === 'door_break') {
       if (SoundFX.doorBreak) SoundFX.doorBreak();
       emitParticles(ev.x, ev.y, '#e2e8f0', 14, 160);
+    } else if (ev.type === 'wheel_tick') {
+      if (SoundFX.wheelTick) SoundFX.wheelTick();
+    } else if (ev.type === 'dice_roll') {
+      if (SoundFX.diceRoll) SoundFX.diceRoll();
+    } else if (ev.type === 'roulette_click') {
+      if (SoundFX.rouletteClick) SoundFX.rouletteClick();
+    } else if (ev.type === 'chest_open') {
+      if (SoundFX.chestOpen) SoundFX.chestOpen();
+      if (ev.x) emitParticles(ev.x, ev.y, '#fde047', 12, 140);
+    } else if (ev.type === 'explosion_wave') {
+      if (SoundFX.boom) SoundFX.boom();
+      state.shakeAmt = Math.max(state.shakeAmt, 4.8);
+    } else if (ev.type === 'lightning') {
+      if (SoundFX.thunder) SoundFX.thunder();
+      state.shakeAmt = Math.max(state.shakeAmt, 3.8);
+    } else if (ev.type === 'hit_block') {
+      if (SoundFX.reflect) SoundFX.reflect();
+      if (ev.x) emitParticles(ev.x, ev.y, '#38bdf8', 10, 120);
     } else if (SELF_SOUND_EVENTS[ev.kind] && ev.playerId === myId) {
       SoundFX[SELF_SOUND_EVENTS[ev.kind]]();
     }
@@ -122,7 +140,7 @@
       processAutobattleEvents(snap);
       return;
     }
-    if (snap.mode === 'race' || snap.mode === 'fallguys') {
+    if (snap.mode === 'race' || snap.mode === 'fallguys' || snap.mode === 'roulette') {
       state.localPred = null;
       if (Array.isArray(snap.events)) snap.events.forEach(handleServerEvent);
       return;

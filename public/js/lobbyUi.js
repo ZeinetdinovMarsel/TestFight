@@ -8,6 +8,11 @@
   function updateRoundHudBadge() {
     const badge = $('hudRoundBadge');
     if (!badge) return;
+    if (state.gameMode === 'roulette' && state.latestSnap) {
+      badge.textContent = `🎲 Раунд ${state.latestSnap.round}/${state.latestSnap.roundsTotal}`;
+      badge.classList.remove('hidden');
+      return;
+    }
     if (state.gameMode === 'fallguys' && state.latestSnap) {
       const n = (state.latestSnap.runners || []).length;
       const ql = state.latestSnap.qualifyLimit || 1;
@@ -39,6 +44,7 @@
     const isAuto = mode === 'autobattle';
     const isRace = mode === 'race';
     const isFall = mode === 'fallguys';
+    const isRoulette = mode === 'roulette';
     const isArena = mode === 'arena';
     document.querySelectorAll('.mode-card').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.mode === mode);
@@ -61,22 +67,25 @@
           ? '2D Гонка с дрифтом, нитро и коробками · Кто приехал последним — <b>тот заказывает!</b>'
           : isFall
             ? '2.5D Fall Guys · Быстрая половина спасается сразу, медленные бегут до Финала — <b>последний заказывает!</b>'
-            : 'Быстрая катка ~90 сек · Кто последний по очкам — <b>тот заказывает!</b>';
+            : isRoulette
+              ? '🎲 2.5D Рулетка Хаоса · Чистый рандом без скилла: плитки, колесо, d6, мимики — <b>последний заказывает!</b>'
+              : 'Быстрая катка ~90 сек · Кто последний по очкам — <b>тот заказывает!</b>';
     }
     if ($('arenaControlsHint')) $('arenaControlsHint').classList.toggle('hidden', !isArena);
     if ($('raceControlsHint')) $('raceControlsHint').classList.toggle('hidden', !isRace);
     if ($('fallControlsHint')) $('fallControlsHint').classList.toggle('hidden', !isFall);
+    if ($('rouletteControlsHint')) $('rouletteControlsHint').classList.toggle('hidden', !isRoulette);
     if ($('autoStatsBox')) $('autoStatsBox').classList.toggle('hidden', !isAuto);
-    if ($('weaponsContainer')) $('weaponsContainer').classList.toggle('hidden', !isArena && !isFall);
+    if ($('weaponsContainer')) $('weaponsContainer').classList.toggle('hidden', !isArena && !isFall && !isRoulette);
     if ($('autoRolesContainer')) $('autoRolesContainer').classList.toggle('hidden', !isAuto);
     if ($('raceKartsContainer')) $('raceKartsContainer').classList.toggle('hidden', !isRace);
     if ($('raceTrackPickerWrap')) $('raceTrackPickerWrap').classList.toggle('hidden', !isRace);
     if ($('btnRandomTrack')) $('btnRandomTrack').classList.toggle('hidden', !isRace || !state.isAdmin);
     if ($('raceTrackAdminNote')) $('raceTrackAdminNote').textContent = state.isAdmin ? '— нажмите на карту' : '— выбирает админ';
-    if ($('lobbyRoundsGroup')) $('lobbyRoundsGroup').classList.toggle('hidden', isAuto || isFall);
+    if ($('lobbyRoundsGroup')) $('lobbyRoundsGroup').classList.toggle('hidden', isAuto || isFall || isRoulette);
     if ($('roundsPillsLabel')) $('roundsPillsLabel').textContent = isRace ? 'Круги:' : 'Раунды:';
     if ($('autoRaceLegend')) $('autoRaceLegend').classList.toggle('hidden', !isAuto);
-    if ($('selectorTitle')) $('selectorTitle').textContent = isAuto ? 'Выберите роль (Автобой · 15)' : isRace ? `Выберите болид (${(RACE_KARTS || []).length}) и трассу (10)` : isFall ? 'Выберите облик бегуна (24)' : 'Выберите персонажа (24)';
+    if ($('selectorTitle')) $('selectorTitle').textContent = isAuto ? 'Выберите роль (Автобой · 15)' : isRace ? `Выберите болид (${(RACE_KARTS || []).length}) и трассу (10)` : isFall ? 'Выберите облик бегуна (24)' : isRoulette ? 'Выберите облик игрока (24)' : 'Выберите персонажа (24)';
     if ($('btnRandomWeapon')) $('btnRandomWeapon').textContent = isAuto ? '🎲 Случайная роль' : isRace ? '🎲 Случайный болид' : '🎲 Случайный герой';
     if (isRace && App.renderRaceTracks) App.renderRaceTracks();
     if (App.updateAutoStatDisplays) App.updateAutoStatDisplays();

@@ -41,6 +41,7 @@
       latestSnap: null, localPred: null,
       shakeAmt: 0, sketchFrame: 0, lastResult: null, lastIntermissionData: null,
       pendingDash: false, pendingSpecial: false, pendingReflect: false,
+      rouletteHoverTile: -1, rouletteClickTile: null, rouletteUseCard: false,
       lastInputSentAt: 0, prevInputSig: ''
     },
     remoteInterp: new Map(),

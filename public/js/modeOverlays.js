@@ -34,6 +34,9 @@
   };
 
   App.renderModeGameOverHtml = function renderModeGameOverHtml(result) {
+    if (result.mode === 'roulette' && App.renderRouletteGameOverHtml) {
+      return App.renderRouletteGameOverHtml(result, escapeHtml);
+    }
     const loser = result.loser || {};
     if (result.mode === 'race') {
       const kDef = (RACE_KARTS || []).find(x => x.id === loser.kartId) || { icon: '🏎️' };

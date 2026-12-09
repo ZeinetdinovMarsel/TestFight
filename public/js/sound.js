@@ -139,6 +139,16 @@
       setTimeout(() => tone(880, 520, 0.15, 'triangle', 0.045), 75);
     },
     shove() { tone(240, 95, 0.12, 'triangle', 0.075); },
+    wheelTick() { tone(760, 540, 0.045, 'triangle', 0.04); },
+    diceRoll() {
+      tone(340, 560, 0.08, 'square', 0.045);
+      setTimeout(() => tone(480, 720, 0.09, 'triangle', 0.05), 55);
+    },
+    rouletteClick() { tone(880, 1120, 0.06, 'sine', 0.055); },
+    chestOpen() {
+      tone(523, 784, 0.09, 'triangle', 0.06);
+      setTimeout(() => tone(784, 1046, 0.14, 'sine', 0.055), 65);
+    },
     doorBreak() {
       tone(340, 120, 0.11, 'square', 0.065);
       setTimeout(() => tone(520, 240, 0.09, 'triangle', 0.05), 35);

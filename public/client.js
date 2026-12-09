@@ -35,6 +35,15 @@
         state.pendingItem = false; state.pendingKartSkill = false;
         state.lastInputSentAt = now; state.prevInputSig = sig;
       }
+    } else if (state.roomStatus === 'PLAYING' && !state.isSpectator && state.gameMode === 'roulette') {
+      const clickTile = typeof state.rouletteClickTile === 'number' ? state.rouletteClickTile : null;
+      const useCard = Boolean(state.rouletteUseCard);
+      const sig = `q:${mx.toFixed(2)}:${my.toFixed(2)}`;
+      if (clickTile !== null || useCard || now - state.lastInputSentAt > 45 || sig !== state.prevInputSig) {
+        App.send({ type: 'input', moveX: mx, moveY: my, tileIdx: clickTile, useCard });
+        state.rouletteClickTile = null; state.rouletteUseCard = false;
+        state.lastInputSentAt = now; state.prevInputSig = sig;
+      }
     } else if (state.roomStatus === 'PLAYING' && !state.isSpectator && state.gameMode === 'fallguys') {
       const sig = `f:${mx.toFixed(2)}:${my.toFixed(2)}`;
       if (state.pendingDash || state.pendingSpecial || now - state.lastInputSentAt > 30 || sig !== state.prevInputSig) {
@@ -103,6 +112,11 @@
       state.raceBraking = false;
       App.drawPaperBackground();
       if (App.drawFallScene) App.drawFallScene(dt, nowSec);
+    } else if (state.gameMode === 'roulette') {
+      if (App.stopRaceAudio) App.stopRaceAudio();
+      state.raceBraking = false;
+      App.drawPaperBackground();
+      if (App.drawRouletteScene) App.drawRouletteScene(snap);
     } else if (state.gameMode === 'autobattle') {
       if (App.stopRaceAudio) App.stopRaceAudio();
       state.raceBraking = false;

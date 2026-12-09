@@ -6,6 +6,7 @@ const { handleRoundCompletion } = require('./roomSeries');
 const { startAutobattleMatch } = require('./autoSeries');
 const { startRaceMatch } = require('./raceSeries');
 const { startFallMatch } = require('./fallguysSeries');
+const { startRouletteMatch } = require('./rouletteSeries');
 
 const { ARENA, PLAYER_COLORS, WEAPONS } = Shared;
 const BOT_NAMES = ['[Бот] Шустрик', '[Бот] Снайпи', '[Бот] Карандаш', '[Бот] Бублик', '[Бот] Ластик'];
@@ -42,6 +43,7 @@ function createRoomManager(broadcast) {
     fallCourseOrder: [],
     fallTotalRounds: 1,
     fallBracket: [],
+    rouletteEngine: null,
     autoActiveIds: [],
     autoTotalRounds: 1,
     autoBracket: [],
@@ -187,6 +189,10 @@ function createRoomManager(broadcast) {
       startFallMatch({ room, broadcast, clearTimers, resetToLobby, botNames: BOT_NAMES }, activeHumans, effectiveBots);
       return;
     }
+    if (room.gameMode === 'roulette') {
+      startRouletteMatch({ room, broadcast, clearTimers, botNames: BOT_NAMES }, activeHumans, effectiveBots);
+      return;
+    }
 
     const participants = activeHumans.map(p => ({
       id: p.id, name: p.name, color: p.color, weaponId: p.weaponId, isBot: false
@@ -234,6 +240,7 @@ function createRoomManager(broadcast) {
     room.fallEngine = null;
     room.fallCoursePayload = null;
     room.fallBracket = [];
+    room.rouletteEngine = null;
     room.autoBracket = [];
     room.lastResult = null;
     room.lastIntermission = null;
@@ -261,6 +268,9 @@ function createRoomManager(broadcast) {
     }
     if (room.fallEngine && (room.status === 'PLAYING' || room.status === 'COUNTDOWN')) {
       room.fallEngine.markDisconnected(player.id);
+    }
+    if (room.rouletteEngine && (room.status === 'PLAYING' || room.status === 'COUNTDOWN')) {
+      room.rouletteEngine.markDisconnected(player.id);
     }
     if (room.players.size === 0 && room.status !== 'LOBBY') {
       resetToLobby();

@@ -9,7 +9,8 @@
       require('./mapGenerator'),
       require('./autobattleRoles'),
       require('./raceConfig'),
-      require('./fallguysCourses')
+      require('./fallguysCourses'),
+      require('./rouletteConfig')
     );
   } else {
     root.PencilShared = factory(
@@ -21,10 +22,11 @@
       root.PencilMapGen,
       root.PencilAutobattleRoles,
       root.PencilRaceConfig,
-      root.PencilFallCourses
+      root.PencilFallCourses,
+      root.PencilRouletteConfig
     );
   }
-})(typeof self !== 'undefined' ? self : this, function (cfg, weaponsCore, weaponsExpanded, weaponsMore, physics, mapGen, autobattle, raceCfg, fallCourses) {
+})(typeof self !== 'undefined' ? self : this, function (cfg, weaponsCore, weaponsExpanded, weaponsMore, physics, mapGen, autobattle, raceCfg, fallCourses, rouletteCfg) {
   'use strict';
 
   const WEAPONS = [...weaponsCore, ...weaponsExpanded, ...(weaponsMore || [])];
@@ -41,6 +43,7 @@
     ...mapGen,
     ...(autobattle || {}),
     ...(raceCfg || {}),
-    ...(fallCourses || {})
+    ...(fallCourses || {}),
+    ...(rouletteCfg || {})
   };
 });
