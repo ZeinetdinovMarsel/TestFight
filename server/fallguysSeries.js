@@ -16,7 +16,7 @@ function computeFallTotalRounds(n) {
 
 function buildClientCoursePayload(course) {
   return {
-    id: course.id, name: course.name, icon: course.icon, desc: course.desc,
+    id: course.id, name: course.name, icon: course.icon, desc: course.desc, palette: course.palette || null,
     w: course.w, h: course.h, finishX: course.finishX,
     checkpoints: course.checkpoints, walls: course.walls, pits: course.pits, pads: course.pads,
     lilies: course.lilies, fans: course.fans, hoops: course.hoops,

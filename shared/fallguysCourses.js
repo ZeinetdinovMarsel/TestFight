@@ -139,7 +139,8 @@
 
     const cp = k => (def[k] || []).map(x => ({ ...x }));
     return {
-      id: def.id, name: def.name, icon: def.icon, desc: def.desc, w: def.w, h: def.h, finishX: def.finishX, checkpoints: [...def.checkpoints],
+      id: def.id, name: def.name, icon: def.icon, desc: def.desc, palette: def.palette || null,
+      w: def.w, h: def.h, finishX: def.finishX, checkpoints: [...def.checkpoints],
       walls: cp('walls'), pits: cp('pits'), pads: cp('pads'), fans: cp('fans'), conveyors: cp('conveyors'),
       bumpers: cp('bumpers'), iceZones: cp('iceZones'), lowGravZones: cp('lowGravZones'), stickyZones: cp('stickyZones'),
       elevations: cp('elevations'), ramps: cp('ramps'),

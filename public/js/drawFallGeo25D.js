@@ -39,11 +39,12 @@
   App.fallGeoBox3D = box3D;
 
   App.drawFallFloor25D = function drawFallFloor25D(course, snap, camX, viewW, now) {
+    const pal = (course && course.palette) || {};
     ctx.save();
     ctx.translate(-camX, 0);
 
     // Orthographic 45-degree compressed notebook backdrop grid
-    ctx.strokeStyle = 'rgba(130, 165, 195, 0.22)'; ctx.lineWidth = 1;
+    ctx.strokeStyle = pal.gridCol || 'rgba(130, 165, 195, 0.22)'; ctx.lineWidth = 1;
     const gx0 = Math.floor(camX / 40) * 40, gx1 = camX + viewW + 40;
     for (let x = gx0; x <= gx1; x += 40) { ctx.beginPath(); ctx.moveTo(x, BASE_Y); ctx.lineTo(x, BASE_Y + course.h * TILT); ctx.stroke(); }
     for (let y = 0; y <= course.h; y += 48) {
@@ -57,14 +58,20 @@
       const topY = BASE_Y + 32 * TILT, botY = BASE_Y + (course.h - 32) * TILT;
       ctx.fillStyle = 'rgba(15, 23, 42, 0.16)';
       ctx.fillRect(vL, botY + 34, vR - vL, 14);
-      poly([[vL, botY], [vR, botY], [vR, botY + 34], [vL, botY + 34]], '#64748b', '#1e293b', 2, 0.48);
-      ctx.fillStyle = 'rgba(255, 253, 244, 0.62)';
+      poly([[vL, botY], [vR, botY], [vR, botY + 34], [vL, botY + 34]], pal.cliffCol || '#64748b', '#1e293b', 2, 0.48);
+      ctx.fillStyle = pal.floorBg || 'rgba(255, 253, 244, 0.62)';
       ctx.fillRect(vL, topY, vR - vL, botY - topY);
-      ctx.strokeStyle = '#3f3848'; ctx.lineWidth = 2.4;
+      if (pal.dark) {
+        ctx.fillStyle = 'rgba(248, 250, 252, 0.35)';
+        for (let sx = Math.floor(vL / 90) * 90; sx < vR; sx += 90) {
+          ctx.beginPath(); ctx.arc(sx + 25, topY + 40 + ((sx * 7) % Math.max(40, botY - topY - 80)), 1.6, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      ctx.strokeStyle = pal.dark ? '#38bdf8' : '#3f3848'; ctx.lineWidth = 2.4;
       ctx.beginPath(); ctx.moveTo(vL, topY); ctx.lineTo(vR, topY); ctx.moveTo(vL, botY); ctx.lineTo(vR, botY); ctx.stroke();
     }
 
-    // Recessed 3D abyss pits with deep inner cliff walls & bubbling slime at z=-56
+    // Recessed 3D abyss pits with deep inner cliff walls & bubbling biome abyss at z=-56
     (course.pits || []).forEach(p => {
       if (p.x + p.w < camX - 40 || p.x > camX + viewW + 40) return;
       const depth = -56;
@@ -73,18 +80,17 @@
       const dul = App.fallProj(p.x, p.y, depth), dur = App.fallProj(p.x + p.w, p.y, depth);
       const dll = App.fallProj(p.x, p.y + p.h, depth), dlr = App.fallProj(p.x + p.w, p.y + p.h, depth);
 
-      poly([dul, dur, dlr, dll], '#581c87', '#3b0764', 1.6, 0.56);
-      poly([ul, ur, dur, dul], '#334155', '#0f172a', 1.8, 0.64);
-      poly([ul, dul, dll, ll], '#475569', '#0f172a', 1.6, 0.52);
+      poly([dul, dur, dlr, dll], pal.pitFloor || '#581c87', '#3b0764', 1.6, 0.58);
+      poly([ul, ur, dur, dul], pal.pitWallA || '#334155', '#0f172a', 1.8, 0.64);
+      poly([ul, dul, dll, ll], pal.pitWallB || '#475569', '#0f172a', 1.6, 0.52);
 
-      // Bubbling pink/purple slime waves deep down at z=-56
-      ctx.fillStyle = 'rgba(232, 121, 249, 0.36)';
+      ctx.fillStyle = pal.bubbleCol || 'rgba(232, 121, 249, 0.36)';
       for (let bx = p.x + 36; bx < p.x + p.w - 30; bx += 76) {
         const by = p.y + 70 + ((bx * 3) % Math.max(80, p.h - 140));
         const [, sy] = App.fallProj(bx, by, depth);
         ctx.beginPath(); ctx.ellipse(bx, sy, 16 + Math.sin(now * 3 + bx) * 4, 8, 0, 0, Math.PI * 2); ctx.fill();
       }
-      ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3; ctx.setLineDash([12, 8]);
+      ctx.strokeStyle = pal.rimCol || '#facc15'; ctx.lineWidth = 3; ctx.setLineDash([12, 8]);
       ctx.beginPath(); ctx.moveTo(ul[0], ul[1]); ctx.lineTo(ur[0], ur[1]); ctx.lineTo(lr[0], lr[1]); ctx.lineTo(ll[0], ll[1]); ctx.closePath(); ctx.stroke();
       ctx.setLineDash([]);
     });

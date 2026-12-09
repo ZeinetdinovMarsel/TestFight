@@ -22,6 +22,19 @@
       if (!visX(rp.x, rp.w)) return;
       const up = rp.z1 >= rp.z0;
       add(1, rp.y + rp.h, () => {
+        if (rp.axis === 'y') {
+          const zN = rp.dir < 0 ? rp.z1 : rp.z0, zS = rp.dir < 0 ? rp.z0 : rp.z1;
+          const p0 = proj(rp.x, rp.y, zN, camX), p1 = proj(rp.x + rp.w, rp.y, zN, camX);
+          const p2 = proj(rp.x + rp.w, rp.y + rp.h, zS, camX), p3 = proj(rp.x, rp.y + rp.h, zS, camX);
+          const b2 = proj(rp.x + rp.w, rp.y + rp.h, 0, camX), b3 = proj(rp.x, rp.y + rp.h, 0, camX);
+          if (zS > 2) poly([p3, p2, b2, b3], '#15803d', '#0f172a', 1.6, 0.54);
+          poly([p0, p1, p2, p3], '#4ade80', '#0f172a', 1.8, 0.44);
+          const [cx, cy] = proj(rp.x + rp.w * 0.5, rp.y + rp.h * 0.5, (zN + zS) * 0.5 + 2, camX);
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.6;
+          const dyA = rp.dir < 0 ? -7 : 7;
+          ctx.beginPath(); ctx.moveTo(cx - 8, cy - dyA); ctx.lineTo(cx, cy + dyA); ctx.lineTo(cx + 8, cy - dyA); ctx.stroke();
+          return;
+        }
         const p0 = proj(rp.x, rp.y, rp.z0, camX), p1 = proj(rp.x + rp.w, rp.y, rp.z1, camX);
         const p2 = proj(rp.x + rp.w, rp.y + rp.h, rp.z1, camX), p3 = proj(rp.x, rp.y + rp.h, rp.z0, camX);
         const b3 = proj(rp.x, rp.y + rp.h, 0, camX), b2 = proj(rp.x + rp.w, rp.y + rp.h, 0, camX);

@@ -11,7 +11,7 @@ class FallGuysEngine {
     this.roundsTotal = opts.roundsTotal || 2;
     this.duration = clamp(Number(opts.duration) || 75, 40, 180);
     this.qualifyLimit = Math.max(1, opts.qualifyLimit || 1);
-    this.course = buildFallCourse(opts.courseId || 'procedural_1', Date.now() + this.round * 97);
+    this.course = buildFallCourse(opts.courseId || 'procedural_1', opts.seed || (Date.now() + this.round * 97));
     this.elapsed = 0;
     this.timeLeft = this.duration;
     this.phase = 'ACTIVE'; // 'ACTIVE' | 'FINISHED'

@@ -79,12 +79,15 @@ function computeRunnerFloorZ(c, r, rad, onSupport) {
   }
   for (const rp of c.ramps || []) {
     if (inBox(r.x, r.y, rp, 6)) {
-      const frac = clamp((r.x - rp.x) / Math.max(1, rp.w), 0, 1);
-      const rz = rp.z0 + frac * (rp.z1 - rp.z0);
+      const frac = rp.axis === 'y'
+        ? clamp((r.y - rp.y) / Math.max(1, rp.h), 0, 1)
+        : clamp((r.x - rp.x) / Math.max(1, rp.w), 0, 1);
+      const t = rp.axis === 'y' && rp.dir < 0 ? 1 - frac : frac;
+      const rz = rp.z0 + t * (rp.z1 - rp.z0);
       if (r.z >= rz - 18) {
         floorZ = Math.max(floorZ, rz);
         onSupport = true;
-        slopeFactor = rp.z1 > rp.z0 ? 0.86 : 1.28;
+        slopeFactor = rp.axis === 'y' ? 0.92 : (rp.z1 > rp.z0 ? 0.86 : 1.28);
       }
     }
   }

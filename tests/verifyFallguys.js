@@ -180,6 +180,26 @@ function runFallGuysTests() {
     if (bEng.course.rhinos.some(r => r.state === 'aim' || r.state === 'charge')) sawRhinoAimOrCharge = true;
   }
   assert(sawRhinoAimOrCharge, 'Mechanical rhino must lock on and charge runners');
+
+  // Test Fall Guys v2 procedural biomes, archetypes variety & sideways axis:'y' ramps
+  const { BIOMES, ARCHETYPES } = require('../shared/fallguysGenerator');
+  assert(BIOMES.length >= 5 && ARCHETYPES.length >= 6, 'Generator must expose 5 biomes and 6 archetypes');
+  const seenNames = new Set(), seenPalettes = new Set();
+  for (let sd = 1; sd <= 12; sd++) {
+    const gc = Shared.buildFallCourse('procedural_1', sd * 4999);
+    seenNames.add(gc.name);
+    if (gc.palette) seenPalettes.add(gc.palette.floorBg);
+  }
+  assert(seenNames.size >= 4 && seenPalettes.size >= 3, 'Procedural courses must vary across multiple biomes and archetypes');
+
+  const yRampCourse = Shared.buildFallCourse('door_hoops', 7);
+  yRampCourse.ramps.push({ x: 200, y: 200, w: 120, h: 60, z0: 0, z1: 44, axis: 'y', dir: -1 });
+  const yrEng = new FallGuysEngine({ courseId: 'door_hoops', qualifyLimit: 1, duration: 60 });
+  yrEng.course = yRampCourse;
+  yrEng.initRound([{ id: 'y1', name: 'Y1', color: '#2563eb', isBot: false }, { id: 'y2', name: 'Y2', color: '#ef4444', isBot: false }]);
+  yrEng.runners[0].x = 260; yrEng.runners[0].y = 205; yrEng.runners[0].z = 40;
+  yrEng.step(0.033);
+  assert(yrEng.runners[0].groundZ >= 35, 'Sideways axis:"y" ramp with dir:-1 must elevate top edge toward z1');
 }
 
 module.exports = { runFallGuysTests };
