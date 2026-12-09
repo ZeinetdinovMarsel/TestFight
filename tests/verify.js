@@ -1,7 +1,9 @@
 'use strict';
 
 const assert = require('assert');
+const fs = require('fs');
 const http = require('http');
+const path = require('path');
 const { WebSocket } = require('ws');
 
 const { server, room } = require('../server');
@@ -12,6 +14,9 @@ const { runAutobattleTests } = require('./verifyAutobattle');
 const { runRaceTests } = require('./verifyRace');
 const { runFallGuysTests } = require('./verifyFallguys');
 const { runRouletteTests } = require('./verifyRoulette');
+const { runBoardTests } = require('./verifyBoard');
+const { runSlotsTests } = require('./verifySlots');
+const { runDerbyTests } = require('./verifyDerby');
 
 function httpGet(port, path) {
   return new Promise((resolve, reject) => {
@@ -25,6 +30,7 @@ function httpGet(port, path) {
 
 async function testLiveServerAndWebSocket() {
   console.log('4. Checking live HTTP & WebSocket server lifecycle...');
+  room.timing = { countdownMs: 30, intermissionMs: 30, tickMs: 33 };
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const { port } = server.address();
 
@@ -181,18 +187,53 @@ async function testLiveServerAndWebSocket() {
     assert.strictEqual(rouletteTick.snapshot.mode, 'roulette');
     assert.strictEqual(rouletteTick.snapshot.tiles.length, 16, 'Live Roulette board must have 16 tiles');
 
+    for (const [mode, inputMsg, checkFn] of [
+      ['board', { dieChoice: 'chaos', useItem: false }, s => assert.strictEqual(s.tiles.length, 28)],
+      ['slots', { action: 'respin', reelIdx: 0 }, s => assert.strictEqual(s.players[0].reels.length, 2)],
+      ['derby', { betLane: 2, tokenLane: 4 }, s => assert.strictEqual(s.racers.length, 5)]
+    ]) {
+      const rstP = waitMsg(ws1, 'lobby_state', m => m.status === 'LOBBY');
+      ws1.send(JSON.stringify({ type: 'admin_reset' }));
+      await rstP;
+      const modeP = waitMsg(ws1, 'lobby_state', m => m.gameMode === mode);
+      ws1.send(JSON.stringify({ type: 'set_game_mode', mode }));
+      await modeP;
+      const cdP = waitMsg(ws1, 'match_countdown', m => m.mode === mode);
+      ws1.send(JSON.stringify({ type: 'admin_start' }));
+      await cdP;
+      await waitMsg(ws1, 'match_started', m => m.mode === mode);
+      ws1.send(JSON.stringify({ type: 'input', ...inputMsg }));
+      const tk = await waitMsg(ws1, 'tick', m => m.mode === mode);
+      assert.strictEqual(tk.snapshot.mode, mode);
+      checkFn(tk.snapshot);
+    }
+
     ws1.close();
     ws2.close();
     wsSpec.close();
     console.log('All E2E checks passed cleanly!');
   } finally {
+    room.timing = { countdownMs: 1000, intermissionMs: 1000, tickMs: 33 };
     room.players.clear();
     server.close();
   }
 }
 
+function assertJsLineLimits(dir) {
+  for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (ent.name === 'node_modules' || ent.name === '.git') continue;
+    const full = path.join(dir, ent.name);
+    if (ent.isDirectory()) assertJsLineLimits(full);
+    else if (ent.name.endsWith('.js')) {
+      const lines = fs.readFileSync(full, 'utf8').split(/\r?\n/).length;
+      assert(lines <= 300, `File ${full} exceeds 300 lines (${lines})`);
+    }
+  }
+}
+
 (async () => {
   try {
+    assertJsLineLimits(path.resolve(__dirname, '..'));
     runCoreTests();
     runExpandedAndOvertimeTests();
     runMoreRoleTests();
@@ -200,6 +241,9 @@ async function testLiveServerAndWebSocket() {
     runRaceTests();
     runFallGuysTests();
     runRouletteTests();
+    runBoardTests();
+    runSlotsTests();
+    runDerbyTests();
     await testLiveServerAndWebSocket();
     process.exit(0);
   } catch (err) {

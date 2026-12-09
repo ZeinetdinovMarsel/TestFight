@@ -149,6 +149,23 @@
       tone(523, 784, 0.09, 'triangle', 0.06);
       setTimeout(() => tone(784, 1046, 0.14, 'sine', 0.055), 65);
     },
+    ladder() {
+      tone(392, 587, 0.09, 'triangle', 0.065);
+      setTimeout(() => tone(587, 880, 0.14, 'sine', 0.06), 70);
+    },
+    snake() { tone(540, 140, 0.24, 'sawtooth', 0.065); },
+    slotSpin() { tone(420, 620, 0.055, 'square', 0.038); },
+    slotJackpot() {
+      tone(523, 659, 0.10, 'triangle', 0.07);
+      setTimeout(() => tone(659, 784, 0.10, 'triangle', 0.07), 85);
+      setTimeout(() => tone(784, 1046, 0.22, 'sine', 0.08), 170);
+    },
+    betLock() { tone(460, 680, 0.09, 'sine', 0.055); },
+    derbyWhistle() {
+      tone(1120, 1280, 0.11, 'sine', 0.06);
+      setTimeout(() => tone(1280, 960, 0.14, 'sine', 0.055), 90);
+    },
+    bananaSlip() { tone(720, 210, 0.16, 'triangle', 0.065); },
     doorBreak() {
       tone(340, 120, 0.11, 'square', 0.065);
       setTimeout(() => tone(520, 240, 0.09, 'triangle', 0.05), 35);

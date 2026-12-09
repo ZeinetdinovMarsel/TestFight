@@ -8,9 +8,9 @@
     GRID: 4,
     START_STARS: 10,
     TOTAL_ROUNDS: 7,
-    PICK_SEC: 5.5,
-    SPIN_SEC: 2.2,
-    RESOLVE_SEC: 2.7,
+    PICK_SEC: 4.5,
+    SPIN_SEC: 1.8,
+    RESOLVE_SEC: 2.2,
     TIE_SEC: 2.4,
     BOARD_X: 300,
     BOARD_Y: 165,
@@ -36,7 +36,7 @@
     shield: { id: 'shield', icon: '🛡️', name: 'Зонтик', desc: 'Блокирует следующий минус-удар!' },
     swap: { id: 'swap', icon: '🔀', name: 'Свап', desc: 'Меняет тебя плиткой со случайным игроком!' },
     magnet: { id: 'magnet', icon: '🧲', name: 'Магнит', desc: 'Тянет случайного соседа прямо на твою плитку!' },
-    lucky_die: { id: 'lucky_die', icon: '🎲', name: '+2 Кубик', desc: 'Даёт +1★ сразу и щит от мины!' }
+    lucky_die: { id: 'lucky_die', icon: '🎲', name: '+1 и Щит', desc: 'Даёт +1★ сразу и щит на раунд!' }
   };
 
   return { ROULETTE_CFG, ROULETTE_EVENTS, ROULETTE_CARDS };

@@ -187,6 +187,7 @@ class GameEngine {
 
   resolveMatchEnd() {
     const contenders = this.getContenders(), sorted = [...contenders].sort((a, b) => a.score - b.score);
+    if (!sorted.length) { this.phase = 'FINISHED'; return; }
     const minScore = sorted[0].score, tied = sorted.filter(f => f.score === minScore);
     if (tied.length > 1 && contenders.length >= 2 && !this.skipOvertime) { this.startOvertimeForIds(tied.map(t => t.id)); return; }
     finalizeWinnerAndLoser(this, tied[0]);

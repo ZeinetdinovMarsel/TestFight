@@ -1,7 +1,7 @@
 'use strict';
 
 const Shared = require('../shared/constants');
-const { ROULETTE_CFG, ROULETTE_EVENTS, ROULETTE_CARDS, clamp } = Shared;
+const { ROULETTE_CFG, ROULETTE_EVENTS, ROULETTE_CARDS, clamp, pickUniqueDrawPool, resolveLoserContenders, sortRankedContenders } = Shared;
 const { resolveRouletteEvent, grantRandomCard, addDelta, randInt } = require('./rouletteEvents');
 
 class RouletteEngine {
@@ -70,6 +70,7 @@ class RouletteEngine {
     this.activeEvent = null;
     this.hotPizzaId = null;
     this.bonusTileIdx = randInt(16);
+    this.inputs.clear();
     this.tiles.forEach(t => { t.state = 'idle'; });
     this.players.forEach((p, idx) => {
       p.diceVal = 0; p.lastDelta = 0;
@@ -83,7 +84,10 @@ class RouletteEngine {
 
   setInput(id, msg) {
     if (!msg) return;
-    this.inputs.set(id, { ...msg, at: Date.now() });
+    const prev = this.inputs.get(id) || {};
+    const tileIdx = (typeof msg.tileIdx === 'number' && msg.tileIdx >= 0 && msg.tileIdx <= 15) ? msg.tileIdx : prev.tileIdx;
+    const useCard = Boolean(msg.useCard || prev.useCard);
+    this.inputs.set(id, { ...msg, tileIdx, useCard, at: Date.now() });
   }
 
   markDisconnected(id) {
@@ -95,11 +99,6 @@ class RouletteEngine {
     const nextIdx = clamp(Math.floor(tileIdx), 0, 15);
     if (p.tileIdx === nextIdx) return;
     p.tileIdx = nextIdx;
-    if (this.bonusTileIdx === nextIdx) {
-      this.bonusTileIdx = -1;
-      addDelta(this, p, 1, '❓ БОНУС');
-      if (!p.card && Math.random() < 0.7) grantRandomCard(this, p);
-    }
   }
 
   _useCard(p) {
@@ -130,6 +129,18 @@ class RouletteEngine {
   _beginSpin() {
     this.phase = 'SPIN';
     this.phaseTimer = ROULETTE_CFG.SPIN_SEC;
+    if (this.bonusTileIdx >= 0) {
+      const onBonus = this.players.filter(p => p.tileIdx === this.bonusTileIdx);
+      if (onBonus.length > 0) {
+        const chosen = onBonus[randInt(onBonus.length)];
+        if (Math.random() < 0.65) {
+          addDelta(this, chosen, 1, '🎁 КОТ В МЕШКЕ');
+          if (!chosen.card && Math.random() < 0.7) grantRandomCard(this, chosen);
+        } else {
+          addDelta(this, chosen, -1, '😼 ЦАРАПНУЛ');
+        }
+      }
+    }
     this.bonusTileIdx = -1;
     const evIdx = randInt(ROULETTE_EVENTS.length);
     this.activeEvent = ROULETTE_EVENTS[evIdx];
@@ -155,25 +166,26 @@ class RouletteEngine {
   }
 
   _finishOrTiebreak() {
-    const minStars = Math.min(...this.players.map(p => p.stars));
-    const tied = this.players.filter(p => p.stars === minStars);
-    if (tied.length <= 1 || this.players.length <= 1) {
+    const contenders = resolveLoserContenders(this.players, true);
+    const minStars = Math.min(...contenders.map(p => p.stars));
+    const tied = contenders.filter(p => p.stars === minStars);
+    if (tied.length <= 1 || contenders.length <= 1) {
       this.tieLoserId = tied[0] ? tied[0].id : null;
       this.phase = 'FINISHED';
       return;
     }
     this.phase = 'TIEBREAKER';
     this.phaseTimer = ROULETTE_CFG.TIE_SEC;
-    const dicePool = [1, 2, 3, 4, 5, 6].sort(() => Math.random() - 0.5);
-    let minRoll = 99, loser = tied[0];
+    const dicePool = pickUniqueDrawPool(tied.length);
+    let minRoll = 999, loser = tied[0];
     tied.forEach((p, idx) => {
-      const roll = dicePool[idx % dicePool.length];
+      const roll = dicePool[idx];
       p.diceVal = roll;
-      this.popups.push({ x: p.x, y: p.y - 45, text: `🎲 d6 = ${roll}`, color: '#f59e0b', ttl: 2.2 });
+      this.popups.push({ x: p.x, y: p.y - 45, text: `🎲 #${roll}`, color: '#f59e0b', ttl: 2.2 });
       if (roll < minRoll) { minRoll = roll; loser = p; }
     });
     this.tieLoserId = loser.id;
-    this.eventSummary = `⚖️ НИЧЬЯ НА ДНЕ! Дуэль d6: не повезло ${loser.name} (выпало ${minRoll})!`;
+    this.eventSummary = `⚖️ НИЧЬЯ НА ДНЕ! Короткая спичка: не повезло ${loser.name} (число ${minRoll})!`;
     this.events.push({ type: 'dice_roll' });
   }
 
@@ -244,14 +256,11 @@ class RouletteEngine {
   }
 
   getRankedStandings() {
-    return [...this.players].sort((a, b) => {
-      if (a.id === this.tieLoserId && b.id !== this.tieLoserId) return 1;
-      if (b.id === this.tieLoserId && a.id !== this.tieLoserId) return -1;
-      return (b.stars - a.stars) || ((b.diceVal || 0) - (a.diceVal || 0)) || a.name.localeCompare(b.name);
-    });
+    return sortRankedContenders(this.players, p => p.stars * 100 + (p.diceVal || 0), this.tieLoserId);
   }
 
   getSnapshot() {
+    const contenders = new Set(resolveLoserContenders(this.players, true).map(p => p.id));
     return {
       mode: 'roulette',
       round: this.round,
@@ -265,7 +274,7 @@ class RouletteEngine {
       hotPizzaId: this.hotPizzaId,
       tiles: this.tiles.map(t => ({ idx: t.idx, state: t.state })),
       players: this.players.map(p => ({
-        id: p.id, name: p.name, color: p.color, isBot: p.isBot,
+        id: p.id, name: p.name, color: p.color, isBot: p.isBot, inContention: contenders.has(p.id),
         stars: p.stars, tileIdx: p.tileIdx, x: Math.round(p.x), y: Math.round(p.y),
         card: p.card ? { id: p.card, ...ROULETTE_CARDS[p.card] } : null,
         shielded: p.shielded, diceVal: p.diceVal, lastDelta: p.lastDelta

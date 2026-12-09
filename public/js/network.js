@@ -2,8 +2,8 @@
   'use strict';
 
   const App = window.PencilApp;
-  const { $, state, remoteInterp, particles, escapeHtml, formatTime, SoundFX, Shared } = App;
-  const { ARENA } = Shared;
+  const { $, state, remoteInterp, particles, touchState, escapeHtml, formatTime, SoundFX, Shared } = App;
+  const { ARENA, GAME_MODES_BY_ID } = Shared;
 
   function getWsUrl() {
     const custom = localStorage.getItem('pencil_server_url');
@@ -13,16 +13,26 @@
   }
 
   function send(msg) {
-    if (state.ws && state.ws.readyState === WebSocket.OPEN) {
-      state.ws.send(JSON.stringify(msg));
-    }
+    if (state.ws && state.ws.readyState === WebSocket.OPEN) state.ws.send(JSON.stringify(msg));
+  }
+
+  function syncDriverMessage(modeId, msg) {
+    const driver = App.getModeDriver && App.getModeDriver(modeId);
+    if (driver && driver.onMessage) driver.onMessage(msg, state);
+  }
+
+  function clearPendingInputs() {
+    state.pendingDash = false; state.pendingSpecial = false; state.pendingReflect = false;
+    state.pendingItem = false; state.pendingKartSkill = false;
+    state.rouletteClickTile = null; state.rouletteUseCard = false;
+    touchState.moveVec.active = false; touchState.moveVec.x = 0; touchState.moveVec.y = 0;
+    touchState.aimVec.active = false; touchState.aimVec.x = 0; touchState.aimVec.y = 0;
   }
 
   function handleMessage(msg) {
     switch (msg.type) {
       case 'handshake':
-        state.myId = msg.playerId;
-        state.roomStatus = msg.status;
+        state.myId = msg.playerId; state.roomStatus = msg.status;
         state.gameMode = msg.gameMode || 'arena';
         state.raceTrackId = msg.raceTrackId || 'random';
         state.currentDuration = msg.duration || ARENA.DEFAULT_DURATION;
@@ -33,21 +43,15 @@
         if (msg.autoRoleId !== undefined) state.myAutoRoleId = msg.autoRoleId;
         if (!localStorage.getItem('pencil_kart') && msg.defaultKartId) state.myKartId = msg.defaultKartId;
         if (!Shared.normalizeHexColor(localStorage.getItem('pencil_color')) && msg.defaultColor) state.myColor = msg.defaultColor;
-        if (msg.track) state.raceTrack = msg.track;
-        if (msg.course) state.fallCourse = msg.course;
-        if (msg.course) state.fallCourse = msg.course;
-        App.renderColorSwatches();
-        App.renderWeaponCards();
+        syncDriverMessage(state.gameMode, msg);
+        App.renderColorSwatches(); App.renderWeaponCards();
         if (App.renderAutoRoleCards) App.renderAutoRoleCards();
         if (App.renderRaceKarts) App.renderRaceKarts();
         if (App.renderRaceTracks) App.renderRaceTracks();
-        App.updateGameModeUI();
-        App.updateRoundPills();
-        App.updateSpectatorButton();
-        App.syncAdminControls();
-
+        App.updateGameModeUI(); App.updateRoundPills(); App.updateSpectatorButton(); App.syncAdminControls();
         if (msg.map) App.applyArenaMap(msg.map);
         if (state.roomStatus === 'PLAYING') { state.latestSnap = msg.snapshot; App.enterArenaMode(); }
+        else if (state.roomStatus === 'COUNTDOWN') { App.enterArenaMode(); App.showCountdown(msg.left || 3); }
         else if (state.roomStatus === 'INTERMISSION' && msg.intermission) { App.enterArenaMode(); App.showIntermission(msg.intermission); }
         else if (state.roomStatus === 'GAME_OVER' && msg.result) { App.enterArenaMode(); App.showGameOver(msg.result); }
         else App.enterLobbyMode();
@@ -64,26 +68,25 @@
         state.currentRoundsTotal = msg.roundsTotal || 1;
         state.currentBotCount = msg.botCount || 0;
         state.lobbyPlayers = msg.players || [];
-
         const me = state.lobbyPlayers.find(p => p.id === state.myId);
         if (me) {
           state.isReady = me.ready;
-          state.isSpectator = me.isSpectator;
+          if (state.roomStatus === 'LOBBY') state.isSpectator = me.isSpectator;
           if (me.autoRoleId !== undefined) state.myAutoRoleId = me.autoRoleId;
           if (me.stats) state.myAutoStats = { ...me.stats };
         }
         App.updateGameModeUI();
         if (App.renderAutoRoleCards) App.renderAutoRoleCards();
         if (App.renderRaceTracks) App.renderRaceTracks();
-        App.updateRoundPills(); App.updateReadyAndSoloButtons(); App.updateSpectatorButton();
-        App.renderRoster(); App.syncAdminControls();
-
+        App.updateRoundPills(); App.updateReadyAndSoloButtons(); App.updateSpectatorButton(); App.renderRoster(); App.syncAdminControls();
         if ($('durationPill')) {
-          const lapOrRoundLabel = state.gameMode === 'race'
-            ? ` · ${state.currentRoundsTotal} круга`
-            : state.gameMode === 'arena' && state.currentRoundsTotal > 1 ? ` · ${state.currentRoundsTotal} раунда` : '';
+          const meta = GAME_MODES_BY_ID && GAME_MODES_BY_ID[state.gameMode];
           const botLabel = state.currentBotCount > 0 ? ` · +${state.currentBotCount} бот` : '';
-          $('durationPill').textContent = `⏱ ${formatTime(state.currentDuration)}${lapOrRoundLabel}${botLabel}`;
+          if (meta && !meta.roundsRange && meta.defaultRounds) $('durationPill').textContent = `🎲 ${meta.defaultRounds} раунд.${botLabel}`;
+          else {
+            const rLbl = (meta && meta.roundsRange && state.currentRoundsTotal > 1) ? ` · ${state.currentRoundsTotal} ${(meta.roundsLabel || 'раунда').replace(':', '').toLowerCase()}` : '';
+            $('durationPill').textContent = `⏱ ${formatTime(state.currentDuration)}${rLbl}${botLabel}`;
+          }
         }
         if (state.roomStatus === 'LOBBY' && !$('toastBanner').dataset.sticky) $('toastBanner').classList.add('hidden');
         break;
@@ -92,25 +95,14 @@
       case 'match_countdown':
         state.roomStatus = 'COUNTDOWN';
         if (msg.mode) state.gameMode = msg.mode;
-        if (msg.track) { state.raceTrack = msg.track; if (App.resetRaceTrackCache) App.resetRaceTrackCache(); }
-        if (msg.course) { state.fallCourse = msg.course; state.fallCamera.x = 0; }
         state.currentRound = msg.round || 1;
         state.currentRoundsTotal = msg.roundsTotal || state.currentRoundsTotal;
         state.lastResult = null; state.lastIntermissionData = null; state.localPred = null;
+        clearPendingInputs();
         remoteInterp.clear(); particles.length = 0;
         if (msg.map) App.applyArenaMap(msg.map);
-        if (state.gameMode === 'race' && state.raceTrack) {
-          const meP = (msg.participants || []).find(p => p.id === state.myId) || {};
-          const sf = state.raceTrack.samples && state.raceTrack.samples[0];
-          const tilt = App.RACE_TILT || 0.58;
-          if (sf) { state.raceCamera.x = Math.max(-50, sf.x - 560); state.raceCamera.y = Math.max(-50, sf.y - Math.round(360 / tilt)); }
-          void meP;
-        }
-        if (state.gameMode === 'fallguys' && msg.spectatorIds) {
-          state.isSpectator = msg.spectatorIds.includes(state.myId);
-        } else {
-          state.isSpectator = (msg.spectatorIds || []).includes(state.myId) || state.isSpectator;
-        }
+        state.isSpectator = (msg.spectatorIds || []).includes(state.myId);
+        syncDriverMessage(state.gameMode, msg);
         App.enterArenaMode(); App.showCountdown(msg.left);
         break;
 
@@ -123,20 +115,20 @@
       case 'match_started':
         state.roomStatus = 'PLAYING';
         if (msg.mode) state.gameMode = msg.mode;
-        if (msg.track) state.raceTrack = msg.track;
-        if (msg.course) state.fallCourse = msg.course;
-        if (msg.course) state.fallCourse = msg.course;
         state.currentRound = msg.round || state.currentRound;
         state.currentRoundsTotal = msg.roundsTotal || state.currentRoundsTotal;
         if (msg.map) App.applyArenaMap(msg.map);
+        syncDriverMessage(state.gameMode, msg);
+        if ($('arenaView').classList.contains('hidden')) App.enterArenaMode();
         state.latestSnap = msg.snapshot;
         App.hideOverlay();
-        if (state.gameMode === 'arena') App.buildUpgradeBar();
+        if (state.gameMode === 'arena' && App.buildUpgradeBar) App.buildUpgradeBar();
         App.updateHudFromSnapshot(state.latestSnap);
         break;
 
       case 'tick':
         state.roomStatus = 'PLAYING';
+        if ($('arenaView').classList.contains('hidden')) App.enterArenaMode();
         state.latestSnap = msg.snapshot;
         if (state.latestSnap.round) state.currentRound = state.latestSnap.round;
         if (state.latestSnap.roundsTotal) state.currentRoundsTotal = state.latestSnap.roundsTotal;
@@ -145,37 +137,37 @@
         break;
 
       case 'round_intermission':
-        state.roomStatus = 'INTERMISSION';
-        state.lastIntermissionData = msg; state.localPred = null;
+        state.roomStatus = 'INTERMISSION'; state.lastIntermissionData = msg; state.localPred = null;
         App.showIntermission(msg);
         break;
 
       case 'intermission_tick':
         if (state.lastIntermissionData) {
           state.lastIntermissionData.left = msg.left;
-          const el = $('intermissionTimer');
-          if (el) el.textContent = msg.left;
+          const el = $('intermissionTimer'); if (el) el.textContent = msg.left;
         }
         break;
 
       case 'game_over':
-        state.roomStatus = 'GAME_OVER';
-        state.lastResult = msg.result;
-        SoundFX.finish();
-        App.showGameOver(msg.result);
+        state.roomStatus = 'GAME_OVER'; state.lastResult = msg.result;
+        clearPendingInputs(); SoundFX.finish(); App.showGameOver(msg.result);
         break;
 
-      case 'reset_lobby':
-        state.roomStatus = 'LOBBY';
-        state.isReady = false; state.isSpectator = false;
-        state.latestSnap = null; state.localPred = null; state.lastResult = null; state.lastIntermissionData = null; state.fallCourse = null;
+      case 'reset_lobby': {
+        state.roomStatus = 'LOBBY'; state.isReady = false; state.isSpectator = false;
+        state.latestSnap = null; state.localPred = null; state.lastResult = null; state.lastIntermissionData = null;
+        clearPendingInputs();
+        const driver = App.getModeDriver && App.getModeDriver(state.gameMode);
+        if (driver && driver.onReset) driver.onReset(state);
         App.hideOverlay(); App.enterLobbyMode();
         if (msg.notice) {
-          $('toastBanner').classList.remove('hidden');
-          $('toastBanner').textContent = msg.notice;
-          setTimeout(() => $('toastBanner').classList.add('hidden'), 3200);
+          const tb = $('toastBanner');
+          tb.dataset.sticky = '1';
+          tb.classList.remove('hidden'); tb.textContent = msg.notice;
+          setTimeout(() => { delete tb.dataset.sticky; tb.classList.add('hidden'); }, 3200);
         }
         break;
+      }
 
       case 'kicked':
         state.isKicked = true;
@@ -191,15 +183,9 @@
 
       case 'admin_ok':
         state.isAdmin = true;
-        $('adminLoginForm').classList.add('hidden');
-        $('adminControls').classList.remove('hidden');
-        $('btnOpenAdmin').textContent = '★ Админ';
-        $('btnOpenAdmin').classList.add('ready-active');
-        App.updateGameModeUI();
-        App.updateRoundPills();
-        App.updateReadyAndSoloButtons();
-        App.renderRoster();
-        App.syncAdminControls();
+        $('adminLoginForm').classList.add('hidden'); $('adminControls').classList.remove('hidden');
+        $('btnOpenAdmin').textContent = '★ Админ'; $('btnOpenAdmin').classList.add('ready-active');
+        App.updateGameModeUI(); App.updateRoundPills(); App.updateReadyAndSoloButtons(); App.renderRoster(); App.syncAdminControls();
         break;
 
       case 'admin_fail':
@@ -211,20 +197,13 @@
   function connect() {
     state.ws = new WebSocket(getWsUrl());
     state.ws.onopen = () => {
-      if (state.myName) {
-        send({
-          type: 'set_profile', name: state.myName, weaponId: state.myWeaponId,
-          kartId: state.myKartId, color: state.myColor, autoRoleId: state.myAutoRoleId, stats: state.myAutoStats
-        });
-      }
+      if (state.myName) send({ type: 'set_profile', name: state.myName, weaponId: state.myWeaponId, kartId: state.myKartId, color: state.myColor, autoRoleId: state.myAutoRoleId, stats: state.myAutoStats });
     };
-    state.ws.onmessage = evt => {
-      let msg;
-      try { msg = JSON.parse(evt.data); } catch { return; }
-      handleMessage(msg);
-    };
+    state.ws.onmessage = evt => { let msg; try { msg = JSON.parse(rawData(evt)); } catch { return; } handleMessage(msg); };
     state.ws.onclose = () => { if (!state.isKicked) setTimeout(connect, 1800); };
   }
+
+  function rawData(evt) { return evt.data; }
 
   App.send = send;
   App.connect = connect;

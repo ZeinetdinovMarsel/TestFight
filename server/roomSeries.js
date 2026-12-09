@@ -45,7 +45,7 @@ function finishEntireMatch(room, broadcast, result) {
   broadcast({ type: 'game_over', result });
 }
 
-function handleRoundCompletion({ room, broadcast, startRoundNumber, beginLiveSimulation }) {
+function handleRoundCompletion({ room, broadcast, startRoundNumber, beginLiveSimulation, resetToLobby }) {
   if (room.roundsTotal === 1) {
     finishEntireMatch(room, broadcast, {
       loser: room.engine.loser ? {
@@ -102,6 +102,7 @@ function handleRoundCompletion({ room, broadcast, startRoundNumber, beginLiveSim
     room.lastIntermission = payload;
     broadcast({ type: 'round_intermission', ...payload });
 
+    const intMs = (room.timing && room.timing.intermissionMs) || 1000;
     room.intermissionTimer = setInterval(() => {
       room.intermissionSec--;
       if (room.intermissionSec <= 0) {
@@ -111,7 +112,7 @@ function handleRoundCompletion({ room, broadcast, startRoundNumber, beginLiveSim
       } else {
         broadcast({ type: 'intermission_tick', left: room.intermissionSec });
       }
-    }, 1000);
+    }, intMs);
     return;
   }
 
@@ -128,6 +129,11 @@ function handleRoundCompletion({ room, broadcast, startRoundNumber, beginLiveSim
   }
 
   const standings = buildSeriesStandings(room);
+  if (!standings.length) {
+    if (resetToLobby) resetToLobby('Недостаточно игроков в комнате');
+    else { room.status = 'LOBBY'; broadcast({ type: 'reset_lobby', notice: 'Недостаточно игроков в комнате', players: [] }); }
+    return;
+  }
   const loserRow = standings[standings.length - 1];
   const suggestion = ORDER_SUGGESTIONS[Math.floor(Math.random() * ORDER_SUGGESTIONS.length)];
   finishEntireMatch(room, broadcast, {

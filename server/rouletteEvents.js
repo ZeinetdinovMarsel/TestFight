@@ -1,7 +1,7 @@
 'use strict';
 
 const Shared = require('../shared/constants');
-const { ROULETTE_CARDS } = Shared;
+const { ROULETTE_CARDS, shuffleArray } = Shared;
 const CARD_IDS = Object.keys(ROULETTE_CARDS);
 
 function randInt(n) { return Math.floor(Math.random() * n); }
@@ -121,7 +121,7 @@ function resolveRouletteEvent(eng, ev, mult) {
   }
 
   if (ev.id === 'robin_hood') {
-    const sorted = [...players].sort((a, b) => b.stars - a.stars);
+    const sorted = shuffleArray(players).sort((a, b) => b.stars - a.stars);
     const rich = sorted[0], poor = sorted[sorted.length - 1];
     if (rich && poor && rich.id !== poor.id) {
       const loot = Math.min(rich.stars, d(2));

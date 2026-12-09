@@ -90,7 +90,8 @@
 
   function drawPaperBackground() {
     const { w, h } = App.getMapDims();
-    const isAuto = state.gameMode === 'autobattle';
+    const meta = Shared.GAME_MODES_BY_ID && Shared.GAME_MODES_BY_ID[state.gameMode];
+    const isAuto = meta ? meta.paperStyle === 'lined' : state.gameMode === 'autobattle';
     if (!paperCache || paperCache.width !== w || paperCache.height !== h || paperCacheMode !== state.gameMode) {
       paperCache = document.createElement('canvas');
       paperCache.width = w;

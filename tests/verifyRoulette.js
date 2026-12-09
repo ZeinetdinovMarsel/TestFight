@@ -25,10 +25,11 @@ function runRouletteTests() {
   assert.strictEqual(eng.phase, 'PICK');
   assert.strictEqual(eng.players.length, 4);
 
-  // Tile click selection & WASD grid stepping
+  // Tile click selection + rapid heartbeat overwrite guard + WASD grid stepping
   eng.setInput('r1', { tileIdx: 5 });
+  eng.setInput('r1', { tileIdx: null, moveX: 0, moveY: 0, useCard: false });
   eng.step(0.033);
-  assert.strictEqual(eng.players[0].tileIdx, 5, 'Clicking tile #5 must move player directly to tile 5');
+  assert.strictEqual(eng.players[0].tileIdx, 5, 'Clicking tile #5 must latch safely across fast input heartbeats');
 
   eng.setInput('r1', { moveX: 1, moveY: 0 });
   eng.step(0.033);
@@ -97,6 +98,23 @@ function runRouletteTests() {
   for (let step = 0; step < 3000 && botEng.phase !== 'FINISHED'; step++) botEng.step(0.05);
   assert.strictEqual(botEng.phase, 'FINISHED', 'Full 5-round bot game must finish naturally');
 
+  // Verify human-first loser resolution & unique draw pool for 8 tied humans
+  const hfEng = new RouletteEngine({ roundsTotal: 3 });
+  hfEng.initMatch([
+    { id: 'h1', name: 'H1', color: '#111', isBot: false },
+    { id: 'h2', name: 'H2', color: '#222', isBot: false },
+    { id: 'b1', name: 'B1', color: '#333', isBot: true }
+  ]);
+  hfEng.players[0].stars = 12; hfEng.players[1].stars = 8; hfEng.players[2].stars = 0;
+  hfEng._finishOrTiebreak();
+  const hfRank = hfEng.getRankedStandings();
+  const { loser: hfLoser } = Shared.pickFinalChampionAndLoser(hfEng.players, hfRank, hfEng.tieLoserId);
+  assert.strictEqual(hfLoser.id, 'h2', 'Human must lose over bot when >=2 humans play');
+  assert.strictEqual(hfRank[hfRank.length - 1].id, 'b1', 'Disqualified bot must rank below human contenders');
+
+  const pool8 = Shared.pickUniqueDrawPool(8);
+  assert.strictEqual(new Set(pool8).size, 8, 'Tiebreak pool for 8 players must have zero duplicate draws');
+
   // 2.5D Canvas smoke render check for drawRoulette.js & rouletteUi.js
   const noop = () => {};
   const mockCtx = {
@@ -107,12 +125,13 @@ function runRouletteTests() {
   };
   const els = { hudMyStats: { textContent: '', innerHTML: '' }, hudPhaseBadge: { textContent: '', classList: { remove: noop, add: noop } } };
   const sbx = {
-    window: { PencilApp: { $: id => els[id] || null, ctx: mockCtx, state: { myId: 'b1', gameMode: 'roulette', roomStatus: 'PLAYING', rouletteHoverTile: 2 }, Shared } },
+    window: { PencilApp: { $: id => els[id] || null, escapeHtml: s => String(s || ''), ctx: mockCtx, state: { myId: 'b1', gameMode: 'roulette', roomStatus: 'PLAYING', rouletteHoverTile: 2 }, Shared } },
     performance: { now: () => 1200 }, Math, Date, Number, Array, Object, String, Boolean
   };
   sbx.window.window = sbx.window; sbx.self = sbx.window;
   vm.createContext(sbx);
   const root = path.resolve(__dirname, '..');
+  vm.runInContext(fs.readFileSync(path.join(root, 'public/js/modeRegistry.js'), 'utf8'), sbx);
   vm.runInContext(fs.readFileSync(path.join(root, 'public/js/drawRoulette.js'), 'utf8'), sbx);
   vm.runInContext(fs.readFileSync(path.join(root, 'public/js/rouletteUi.js'), 'utf8'), sbx);
   const snap = botEng.getSnapshot();

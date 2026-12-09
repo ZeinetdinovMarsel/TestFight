@@ -1,0 +1,137 @@
+'use strict';
+
+const Shared = require('../shared/constants');
+const { PLAYER_COLORS, WEAPONS, ORDER_SUGGESTIONS } = Shared;
+
+function buildParticipants(activeHumans, effectiveBots, botNames, opts = {}) {
+  const pickHuman = opts.pickHuman || (p => ({ weaponId: p.weaponId || WEAPONS[0].id }));
+  const pickBot = opts.pickBot || (b => ({ weaponId: WEAPONS[b % WEAPONS.length].id }));
+
+  const participants = activeHumans.map(p => ({
+    id: p.id, name: p.name, color: p.color, isBot: false,
+    ...pickHuman(p)
+  }));
+
+  for (let b = 0; b < effectiveBots; b++) {
+    const usedColors = new Set(participants.map(x => x.color));
+    const color = PLAYER_COLORS.find(c => !usedColors.has(c)) || PLAYER_COLORS[(participants.length + b) % PLAYER_COLORS.length];
+    participants.push({
+      id: `bot_${b + 1}`,
+      name: botNames[b % botNames.length],
+      color,
+      isBot: true,
+      ...pickBot(b, participants)
+    });
+  }
+  return participants;
+}
+
+function pickOrderSuggestion() {
+  return ORDER_SUGGESTIONS[Math.floor(Math.random() * ORDER_SUGGESTIONS.length)];
+}
+
+function finishMatch({ room, broadcast, result }) {
+  room.status = 'GAME_OVER';
+  room.lastResult = {
+    orderSuggestion: pickOrderSuggestion(),
+    ...result
+  };
+  broadcast({ type: 'game_over', result: room.lastResult });
+}
+
+function sendScoped(room, broadcast, payloadFn) {
+  let sentCount = 0;
+  for (const p of room.players.values()) {
+    if (p.ws && p.ws.readyState === 1) {
+      p.ws.send(JSON.stringify(payloadFn(p.id)));
+      sentCount++;
+    }
+  }
+  if (sentCount === 0) broadcast(payloadFn(null));
+}
+
+function runCountdownAndLoop({
+  room, broadcast, clearTimers, mode, round, roundsTotal, map,
+  participants, spectatorIds, extraPayload = {}, getSnapshot, getSnapshotFor, onStep, onFinished
+}) {
+  const timing = room.timing || {};
+  const cdMs = timing.countdownMs || 1000;
+  const tickMs = timing.tickMs || 33;
+
+  clearTimers();
+  room.status = 'COUNTDOWN';
+  room.countdownSec = 3;
+
+  broadcast({
+    type: 'match_countdown',
+    mode,
+    left: room.countdownSec,
+    duration: room.duration,
+    round,
+    roundsTotal,
+    map,
+    ...extraPayload,
+    participants: participants.map(p => ({ id: p.id, name: p.name, color: p.color, isBot: Boolean(p.isBot), roleId: p.roleId, kartId: p.kartId })),
+    spectatorIds: spectatorIds || Array.from(room.players.values()).filter(p => p.isSpectator).map(p => p.id)
+  });
+
+  function beginLoop() {
+    room.status = 'PLAYING';
+    room.lastTickAt = Date.now();
+    const emitSnap = (type, viewerId) => ({
+      type, mode, round, roundsTotal, map, ...extraPayload,
+      snapshot: getSnapshotFor ? getSnapshotFor(viewerId) : getSnapshot()
+    });
+    if (getSnapshotFor) sendScoped(room, broadcast, vid => emitSnap('match_started', vid));
+    else broadcast(emitSnap('match_started', null));
+
+    room.tickTimer = setInterval(() => {
+      const now = Date.now();
+      const dt = Math.min(0.05, (now - room.lastTickAt) / 1000);
+      room.lastTickAt = now;
+      const alive = onStep(dt);
+      if (getSnapshotFor) {
+        sendScoped(room, broadcast, vid => ({ type: 'tick', mode, snapshot: getSnapshotFor(vid) }));
+      } else {
+        broadcast({ type: 'tick', mode, snapshot: getSnapshot() });
+      }
+      if (!alive && onFinished) {
+        clearInterval(room.tickTimer);
+        room.tickTimer = null;
+        onFinished(getSnapshot());
+      }
+    }, tickMs);
+  }
+
+  room.countdownTimer = setInterval(() => {
+    room.countdownSec--;
+    if (room.countdownSec <= 0) {
+      clearInterval(room.countdownTimer);
+      room.countdownTimer = null;
+      beginLoop();
+    } else {
+      broadcast({ type: 'countdown_tick', left: room.countdownSec, round, roundsTotal });
+    }
+  }, cdMs);
+}
+
+function runIntermission({ room, broadcast, payload, sec, onComplete }) {
+  const intMs = (room.timing && room.timing.intermissionMs) || 1000;
+  room.status = 'INTERMISSION';
+  room.intermissionSec = sec;
+  room.lastIntermission = { ...payload, left: room.intermissionSec };
+  broadcast({ type: 'round_intermission', ...room.lastIntermission });
+
+  room.intermissionTimer = setInterval(() => {
+    room.intermissionSec--;
+    if (room.intermissionSec <= 0) {
+      clearInterval(room.intermissionTimer);
+      room.intermissionTimer = null;
+      onComplete();
+    } else {
+      broadcast({ type: 'intermission_tick', left: room.intermissionSec });
+    }
+  }, intMs);
+}
+
+module.exports = { buildParticipants, pickOrderSuggestion, finishMatch, runCountdownAndLoop, runIntermission };

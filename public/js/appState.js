@@ -42,6 +42,7 @@
       shakeAmt: 0, sketchFrame: 0, lastResult: null, lastIntermissionData: null,
       pendingDash: false, pendingSpecial: false, pendingReflect: false,
       rouletteHoverTile: -1, rouletteClickTile: null, rouletteUseCard: false,
+      modeState: {},
       lastInputSentAt: 0, prevInputSig: ''
     },
     remoteInterp: new Map(),
@@ -69,7 +70,8 @@
       }
       if (wrap) {
         wrap.style.aspectRatio = `${map.w} / ${map.h}`;
-        wrap.style.width = `min(100%, calc((100vh - 126px) * ${map.w} / ${map.h}))`;
+        wrap.style.width = '';
+        wrap.style.maxWidth = `calc((100vh - 140px) * ${map.w} / ${map.h})`;
       }
     },
     escapeHtml(s) {

@@ -30,43 +30,7 @@
           <h2 class="section-title">🎮 Режим игры</h2>
           <span class="mode-admin-hint" id="modeAdminHint">🔒 Режим и старт выбирает админ</span>
         </div>
-        <div class="mode-cards" id="modeCards">
-          <button type="button" class="mode-card active" data-mode="arena">
-            <span class="mode-icon">⚔️</span>
-            <span class="mode-body">
-              <span class="mode-name">Тетрадный Замес <small class="mode-tag">Экшен-шутер</small></span>
-              <span class="mode-desc">24 героя, управление WASD + [E]/[Q], прокачка [1–4] и звёзды. Кто последний — заказывает!</span>
-            </span>
-          </button>
-          <button type="button" class="mode-card" data-mode="autobattle">
-            <span class="mode-icon">🤖</span>
-            <span class="mode-body">
-              <span class="mode-name">Охота на Проигравшего <small class="mode-tag">Автобой</small></span>
-              <span class="mode-desc">15 ролей и 12 очков статов (STR/AGI/INT). Шарики бьются сами; худшие идут в Финал!</span>
-            </span>
-          </button>
-          <button type="button" class="mode-card" data-mode="race">
-            <span class="mode-icon">🏎️</span>
-            <span class="mode-body">
-              <span class="mode-name">Тетрадный Карт <small class="mode-tag">2.5D Гонка</small></span>
-              <span class="mode-desc">Трасса с дрифтом, нитро, коробками ❓ и 10 картами. Последний заказывает!</span>
-            </span>
-          </button>
-          <button type="button" class="mode-card" data-mode="fallguys">
-            <span class="mode-icon">🏃</span>
-            <span class="mode-body">
-              <span class="mode-name">Забег на Выбывание <small class="mode-tag">Fall Guys</small></span>
-              <span class="mode-desc">Молоты, двери и хрупкий мост! Проходит половина; в финале 2→1 и последний заказывает!</span>
-            </span>
-          </button>
-          <button type="button" class="mode-card" data-mode="roulette">
-            <span class="mode-icon">🎲</span>
-            <span class="mode-body">
-              <span class="mode-name">Рулетка Хаоса <small class="mode-tag">100% Рандом</small></span>
-              <span class="mode-desc">Колесо Судьбы, кубик d6, мимики, мины и карты! Скилл не решает — последний заказывает!</span>
-            </span>
-          </button>
-        </div>
+        <div class="mode-cards" id="modeCards"></div>
       </section>
 
       <div class="lobby-grid">
@@ -94,33 +58,7 @@
             </div>
           </div>
 
-          <div class="controls-hint" id="arenaControlsHint">
-            <div><b>WASD</b> — Бег · <b>ЛКМ</b> — Прицел и огонь</div>
-            <div><b>Пробел / ПКМ</b> — Рывок (уворот)</div>
-            <div><b>[E]</b> — Спецприём пушки · <b>[Q]</b> — Отразить пули</div>
-            <div><b>[1–4]</b> — Живая прокачка (+бонус на 5/5)</div>
-          </div>
-
-          <div class="controls-hint hidden" id="raceControlsHint">
-            <div><b>W/A/S/D</b> — Газ, тормоз и руль</div>
-            <div><b>Пробел</b> (в повороте) — Дрифт → Мини-Турбо!</div>
-            <div><b>Shift</b> — Нитро (запас из слипстрима и дрифта)</div>
-            <div><b>[E / ЛКМ]</b> — Предмет ❓ · <b>[Q]</b> — Скилл болида</div>
-          </div>
-
-          <div class="controls-hint hidden" id="fallControlsHint">
-            <div><b>WASD / Стрелки</b> — Бег через ловушки и препятствия</div>
-            <div><b>Пробел / ПКМ</b> — Прыжок-нырок через пропасти и балки</div>
-            <div><b>[E / ЛКМ]</b> — Толчок соперника в пропасть или дверь!</div>
-            <div><b>2–3 раунда</b> на отсев N/2 · Финал 2→1: отстающий заказывает</div>
-          </div>
-
-          <div class="controls-hint hidden" id="rouletteControlsHint">
-            <div><b>Клик по плитке / WASD</b> — Выбор плитки из 16</div>
-            <div><b>[Пробел / E]</b> — Применить случайную карту (🛡️ 🔀 🧲 🎲)</div>
-            <div><b>7 раундов хаоса</b> (Финал x2!) · В конце дуэль d6 при ничьей</div>
-            <div><b>Чистый рандом:</b> равные шансы для всех — последний заказывает!</div>
-          </div>
+          <div class="controls-hint" id="modeControlsHint"></div>
 
           <div class="stats-box hidden" id="autoStatsBox">
             <div class="stats-title-row">
@@ -300,6 +238,9 @@
           </button>
         </div>
       </div>
+
+      <!-- Dynamic Mode Bottom Action / Telemetry Bar -->
+      <div class="hud-bottom hidden" id="modeHudBar"></div>
     </main>
 
     <!-- Countdown / End-Game Stamp Modal -->
@@ -385,6 +326,11 @@
   <script src="/shared/fallguysGenerator.js"></script>
   <script src="/shared/fallguysCourses.js"></script>
   <script src="/shared/rouletteConfig.js"></script>
+  <script src="/shared/boardConfig.js"></script>
+  <script src="/shared/slotsConfig.js"></script>
+  <script src="/shared/derbyConfig.js"></script>
+  <script src="/shared/randomFairness.js"></script>
+  <script src="/shared/gameModes.js"></script>
   <script src="/shared/constants.js"></script>
   <script src="js/appState.js"></script>
   <script src="js/sound.js"></script>
@@ -407,12 +353,23 @@
   <script src="js/drawFallTraps.js"></script>
   <script src="js/drawFallActors.js"></script>
   <script src="js/drawRoulette.js"></script>
+  <script src="js/drawBoard.js"></script>
+  <script src="js/drawSlots.js"></script>
+  <script src="js/drawDerby.js"></script>
+  <script src="js/modeRegistry.js"></script>
+  <script src="js/weaponLobby.js"></script>
+  <script src="js/arenaUi.js"></script>
+  <script src="js/autobattleUi.js"></script>
+  <script src="js/raceUi.js"></script>
+  <script src="js/fallUi.js"></script>
   <script src="js/rouletteUi.js"></script>
+  <script src="js/boardUi.js"></script>
+  <script src="js/slotsUi.js"></script>
+  <script src="js/derbyUi.js"></script>
   <script src="js/autobattleLobby.js"></script>
   <script src="js/raceLobby.js"></script>
   <script src="js/colorPicker.js"></script>
   <script src="js/lobbyUi.js"></script>
-  <script src="js/modeOverlays.js"></script>
   <script src="js/hudOverlays.js"></script>
   <script src="js/eventsSync.js"></script>
   <script src="js/network.js"></script>

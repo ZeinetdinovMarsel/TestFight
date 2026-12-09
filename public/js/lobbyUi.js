@@ -3,49 +3,36 @@
 
   const App = window.PencilApp;
   const { $, state, escapeHtml, Shared } = App;
-  const { WEAPONS, AUTOBATTLE_ROLES, RACE_KARTS } = Shared;
+  const { WEAPONS, AUTOBATTLE_ROLES, RACE_KARTS, GAME_MODES, GAME_MODES_BY_ID } = Shared;
+
+  function renderModeCards() {
+    const wrap = $('modeCards');
+    if (!wrap || wrap.dataset.rendered) return;
+    wrap.dataset.rendered = '1';
+    wrap.innerHTML = (GAME_MODES || []).map(m => `
+      <button type="button" class="mode-card" data-mode="${m.id}">
+        <span class="mode-icon">${m.icon}</span>
+        <span class="mode-body">
+          <span class="mode-name">${escapeHtml(m.name)} <small class="mode-tag">${escapeHtml(m.tag)}</small></span>
+          <span class="mode-desc">${escapeHtml(m.desc)}</span>
+        </span>
+      </button>`).join('');
+  }
 
   function updateRoundHudBadge() {
     const badge = $('hudRoundBadge');
     if (!badge) return;
-    if (state.gameMode === 'roulette' && state.latestSnap) {
-      badge.textContent = `🎲 Раунд ${state.latestSnap.round}/${state.latestSnap.roundsTotal}`;
-      badge.classList.remove('hidden');
-      return;
-    }
-    if (state.gameMode === 'fallguys' && state.latestSnap) {
-      const n = (state.latestSnap.runners || []).length;
-      const ql = state.latestSnap.qualifyLimit || 1;
-      badge.textContent = n <= 2 ? '👑 ФИНАЛ · 1 место!' : `Раунд ${state.currentRound}/${state.currentRoundsTotal} · Пройдут ${ql}/${n}`;
-      badge.classList.remove('hidden');
-      return;
-    }
-    if (state.gameMode === 'autobattle' && state.latestSnap) {
-      const n = (state.latestSnap.fighters || []).length;
-      badge.textContent = n === 2 ? 'Финал' : n === 3 ? 'Полуфинал' : `Раунд ${state.currentRound}`;
-      badge.classList.remove('hidden');
-      return;
-    }
-    if (state.gameMode === 'race') {
-      badge.textContent = `Кругов: ${state.currentRoundsTotal || 2}`;
-      badge.classList.remove('hidden');
-      return;
-    }
-    if (state.currentRoundsTotal > 1) {
-      badge.textContent = `Раунд ${state.currentRound}/${state.currentRoundsTotal}`;
-      badge.classList.remove('hidden');
-    } else {
-      badge.classList.add('hidden');
-    }
+    const driver = App.getModeDriver && App.getModeDriver(state.gameMode);
+    const txt = (driver && driver.getRoundBadge) ? driver.getRoundBadge(state.latestSnap, state) : '';
+    badge.textContent = txt || '';
+    badge.classList.toggle('hidden', !txt);
   }
 
   function updateGameModeUI() {
+    renderModeCards();
     const mode = state.gameMode;
-    const isAuto = mode === 'autobattle';
-    const isRace = mode === 'race';
-    const isFall = mode === 'fallguys';
-    const isRoulette = mode === 'roulette';
-    const isArena = mode === 'arena';
+    const meta = (GAME_MODES_BY_ID && GAME_MODES_BY_ID[mode]) || GAME_MODES[0];
+
     document.querySelectorAll('.mode-card').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.mode === mode);
       btn.disabled = !state.isAdmin;
@@ -55,165 +42,94 @@
     const hint = $('modeAdminHint');
     if (hint) {
       hint.classList.toggle('is-admin', state.isAdmin);
-      hint.textContent = state.isAdmin
-        ? '🔑 Вы организатор — выбирайте режим и стартуйте!'
-        : '🔒 Режим и старт выбирает админ';
+      hint.textContent = state.isAdmin ? '🔑 Вы организатор — выбирайте режим и стартуйте!' : '🔒 Режим и старт выбирает админ';
     }
+    if ($('subTitle')) $('subTitle').innerHTML = meta.subTitleHtml || '';
 
-    if ($('subTitle')) {
-      $('subTitle').innerHTML = isAuto
-        ? 'Оригинальный автобой · Проигравший в Финале — <b>тот заказывает!</b>'
-        : isRace
-          ? '2D Гонка с дрифтом, нитро и коробками · Кто приехал последним — <b>тот заказывает!</b>'
-          : isFall
-            ? '2.5D Fall Guys · Быстрая половина спасается сразу, медленные бегут до Финала — <b>последний заказывает!</b>'
-            : isRoulette
-              ? '🎲 2.5D Рулетка Хаоса · Чистый рандом без скилла: плитки, колесо, d6, мимики — <b>последний заказывает!</b>'
-              : 'Быстрая катка ~90 сек · Кто последний по очкам — <b>тот заказывает!</b>';
+    const ch = $('modeControlsHint');
+    if (ch) {
+      ch.classList.toggle('hidden', !meta.controlsHint || meta.controlsHint.length === 0);
+      ch.innerHTML = (meta.controlsHint || []).map(line => `<div>${line}</div>`).join('');
     }
-    if ($('arenaControlsHint')) $('arenaControlsHint').classList.toggle('hidden', !isArena);
-    if ($('raceControlsHint')) $('raceControlsHint').classList.toggle('hidden', !isRace);
-    if ($('fallControlsHint')) $('fallControlsHint').classList.toggle('hidden', !isFall);
-    if ($('rouletteControlsHint')) $('rouletteControlsHint').classList.toggle('hidden', !isRoulette);
-    if ($('autoStatsBox')) $('autoStatsBox').classList.toggle('hidden', !isAuto);
-    if ($('weaponsContainer')) $('weaponsContainer').classList.toggle('hidden', !isArena && !isFall && !isRoulette);
-    if ($('autoRolesContainer')) $('autoRolesContainer').classList.toggle('hidden', !isAuto);
-    if ($('raceKartsContainer')) $('raceKartsContainer').classList.toggle('hidden', !isRace);
-    if ($('raceTrackPickerWrap')) $('raceTrackPickerWrap').classList.toggle('hidden', !isRace);
-    if ($('btnRandomTrack')) $('btnRandomTrack').classList.toggle('hidden', !isRace || !state.isAdmin);
+    if ($('autoStatsBox')) $('autoStatsBox').classList.toggle('hidden', mode !== 'autobattle');
+    if ($('weaponsContainer')) $('weaponsContainer').classList.toggle('hidden', meta.lobbySelector !== 'weapons');
+    if ($('autoRolesContainer')) $('autoRolesContainer').classList.toggle('hidden', meta.lobbySelector !== 'autoRoles');
+    if ($('raceKartsContainer')) $('raceKartsContainer').classList.toggle('hidden', meta.lobbySelector !== 'raceKarts');
+    if ($('raceTrackPickerWrap')) $('raceTrackPickerWrap').classList.toggle('hidden', mode !== 'race');
+    if ($('btnRandomTrack')) $('btnRandomTrack').classList.toggle('hidden', mode !== 'race' || !state.isAdmin);
     if ($('raceTrackAdminNote')) $('raceTrackAdminNote').textContent = state.isAdmin ? '— нажмите на карту' : '— выбирает админ';
-    if ($('lobbyRoundsGroup')) $('lobbyRoundsGroup').classList.toggle('hidden', isAuto || isFall || isRoulette);
-    if ($('roundsPillsLabel')) $('roundsPillsLabel').textContent = isRace ? 'Круги:' : 'Раунды:';
-    if ($('autoRaceLegend')) $('autoRaceLegend').classList.toggle('hidden', !isAuto);
-    if ($('selectorTitle')) $('selectorTitle').textContent = isAuto ? 'Выберите роль (Автобой · 15)' : isRace ? `Выберите болид (${(RACE_KARTS || []).length}) и трассу (10)` : isFall ? 'Выберите облик бегуна (24)' : isRoulette ? 'Выберите облик игрока (24)' : 'Выберите персонажа (24)';
-    if ($('btnRandomWeapon')) $('btnRandomWeapon').textContent = isAuto ? '🎲 Случайная роль' : isRace ? '🎲 Случайный болид' : '🎲 Случайный герой';
-    if (isRace && App.renderRaceTracks) App.renderRaceTracks();
+    if ($('lobbyRoundsGroup')) $('lobbyRoundsGroup').classList.toggle('hidden', !meta.roundsRange);
+    if ($('roundsPillsLabel')) $('roundsPillsLabel').textContent = meta.roundsLabel || 'Раунды:';
+    if ($('autoRaceLegend')) $('autoRaceLegend').classList.toggle('hidden', mode !== 'autobattle');
+    if ($('selectorTitle')) $('selectorTitle').textContent = meta.selectorTitle || '';
+    if ($('btnRandomWeapon')) $('btnRandomWeapon').textContent = meta.randomBtnText || '🎲 Случайный выбор';
+    if (mode === 'race' && App.renderRaceTracks) App.renderRaceTracks();
     if (App.updateAutoStatDisplays) App.updateAutoStatDisplays();
   }
 
   function updateRoundPills() {
+    const meta = (GAME_MODES_BY_ID && GAME_MODES_BY_ID[state.gameMode]) || GAME_MODES[0];
+    const rng = meta.roundsRange || [1, 3];
     document.querySelectorAll('.round-pill').forEach(btn => {
-      btn.classList.toggle('active', Number(btn.dataset.rounds) === state.currentRoundsTotal);
+      const r = Number(btn.dataset.rounds);
+      btn.classList.toggle('hidden', r < rng[0] || r > rng[1]);
+      btn.classList.toggle('active', r === state.currentRoundsTotal);
       btn.disabled = !state.isAdmin;
       btn.title = state.isAdmin ? 'Выбрать число раундов' : 'Менять число раундов может только админ';
     });
   }
 
   function updateReadyAndSoloButtons() {
-    const btnReady = $('btnReady');
-    const btnStart = $('btnStartGame');
-    const btnSolo = $('btnSoloPractice');
-    const waitNote = $('nonAdminWaitNote');
+    const btnReady = $('btnReady'), btnStart = $('btnStartGame'), btnSolo = $('btnSoloPractice'), waitNote = $('nonAdminWaitNote');
     const activeHumans = state.lobbyPlayers.filter(p => !p.isSpectator);
     const readyCount = activeHumans.filter(p => p.ready).length;
-
     if (state.isSpectator) {
-      btnReady.disabled = true;
-      btnReady.textContent = '👁 Вы в режиме зрителя';
-      btnReady.classList.remove('ready-active');
+      btnReady.disabled = true; btnReady.textContent = '👁 Вы в режиме зрителя'; btnReady.classList.remove('ready-active');
     } else {
-      btnReady.disabled = false;
-      btnReady.textContent = state.isReady ? '✓ ГОТОВ (ОТМЕНА)' : '⚔ ГОТОВ';
-      btnReady.classList.toggle('ready-active', state.isReady);
+      btnReady.disabled = false; btnReady.textContent = state.isReady ? '✓ ГОТОВ (ОТМЕНА)' : '⚔ ГОТОВ'; btnReady.classList.toggle('ready-active', state.isReady);
     }
-
     const canStartDirect = state.isAdmin && state.roomStatus === 'LOBBY' && (activeHumans.length + state.currentBotCount >= 2);
     const canStartBots = state.isAdmin && state.roomStatus === 'LOBBY' && activeHumans.length <= 1 && state.currentBotCount === 0;
-    if (btnStart) {
-      btnStart.classList.toggle('hidden', !canStartDirect);
-      btnStart.textContent = `▶ НАЧАТЬ ИГРУ (${readyCount}/${activeHumans.length} готовы)`;
-    }
+    if (btnStart) { btnStart.classList.toggle('hidden', !canStartDirect); btnStart.textContent = `▶ НАЧАТЬ ИГРУ (${readyCount}/${activeHumans.length} готовы)`; }
     if (btnSolo) btnSolo.classList.toggle('hidden', !canStartBots);
     if (waitNote) waitNote.classList.toggle('hidden', state.isAdmin);
   }
 
   function updateSpectatorButton() {
-    const btn = $('btnToggleSpectator');
-    const rndBtn = $('btnRandomWeapon');
+    const btn = $('btnToggleSpectator'), rndBtn = $('btnRandomWeapon');
     if (rndBtn) rndBtn.disabled = state.isSpectator;
-    if (state.isSpectator) {
-      btn.textContent = '⚔ Хочу участвовать в битве!';
-      btn.classList.add('ready-active');
-    } else {
-      btn.textContent = '👁️ Смотреть без участия';
-      btn.classList.remove('ready-active');
-    }
+    btn.textContent = state.isSpectator ? '⚔ Хочу участвовать в битве!' : '👁️ Смотреть без участия';
+    btn.classList.toggle('ready-active', state.isSpectator);
   }
 
   function sendProfile() {
     state.myName = $('inputName').value.trim();
     if (state.myName) localStorage.setItem('pencil_name', state.myName);
     App.send({
-      type: 'set_profile',
-      name: state.myName,
-      weaponId: state.myWeaponId,
-      kartId: state.myKartId,
-      color: state.myColor,
-      autoRoleId: state.myAutoRoleId,
-      stats: state.myAutoStats
+      type: 'set_profile', name: state.myName, weaponId: state.myWeaponId,
+      kartId: state.myKartId, color: state.myColor, autoRoleId: state.myAutoRoleId, stats: state.myAutoStats
     });
   }
 
-  function selectWeapon(weaponId, opts = {}) {
-    if (state.isSpectator) return false;
-    const w = WEAPONS.find(x => x.id === weaponId);
-    if (!w) return false;
-    state.myWeaponId = w.id;
-    localStorage.setItem('pencil_weapon', w.id);
-    renderWeaponCards();
-    sendProfile();
-    if (opts.scrollSelected) {
-      const box = $('weaponsContainer');
-      const activeCard = box && box.querySelector ? box.querySelector('.weapon-card.selected') : null;
-      if (activeCard && typeof activeCard.scrollIntoView === 'function') {
-        activeCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      }
-    }
-    return true;
-  }
-
   function selectRandomWeapon() {
-    if (state.gameMode === 'autobattle') {
-      return App.selectRandomAutoRole ? App.selectRandomAutoRole() : null;
-    }
-    if (state.gameMode === 'race') {
-      return App.selectRandomRaceKart ? App.selectRandomRaceKart() : null;
+    if (state.gameMode === 'autobattle') return App.selectRandomAutoRole ? App.selectRandomAutoRole() : null;
+    if (state.gameMode === 'race') return App.selectRandomRaceKart ? App.selectRandomRaceKart() : null;
+    const meta = GAME_MODES_BY_ID && GAME_MODES_BY_ID[state.gameMode];
+    if (meta && meta.lobbySelector === 'none') {
+      if (App.applySelectedColor && App.randomInkHex) App.applySelectedColor(App.randomInkHex(), { sendNow: true, syncInput: true });
+      return null;
     }
     if (state.isSpectator || WEAPONS.length === 0) return null;
     const pool = WEAPONS.length > 1 ? WEAPONS.filter(w => w.id !== state.myWeaponId) : WEAPONS;
     const pick = pool[Math.floor(Math.random() * pool.length)];
-    return selectWeapon(pick.id, { scrollSelected: true }) ? pick : null;
-  }
-
-  function renderWeaponCards() {
-    const container = $('weaponsContainer');
-    container.replaceChildren();
-    WEAPONS.forEach(w => {
-      const card = document.createElement('div');
-      card.className = 'weapon-card' + (w.id === state.myWeaponId ? ' selected' : '');
-      card.title = w.specialDesc || '';
-      card.innerHTML = `
-        <canvas width="60" height="60" class="weapon-preview"></canvas>
-        <div class="weapon-info">
-          <span class="weapon-badge">${w.icon} ${w.badge}</span>
-          <h4 class="weapon-name">${w.name}</h4>
-          <div class="weapon-desc">${w.desc}</div>
-          <div class="weapon-special">⚡ [E] ${w.specialName}: <span style="font-weight:normal; color:#555;">${w.specialDesc}</span></div>
-        </div>
-      `;
-      card.onclick = () => selectWeapon(w.id);
-      container.appendChild(card);
-      App.drawWeaponPreview(card.querySelector('canvas'), w.id, state.myColor);
-    });
+    return App.selectWeapon(pick.id, { scrollSelected: true }) ? pick : null;
   }
 
   function renderRoster() {
     const list = $('rosterList');
     list.replaceChildren();
-    const active = state.lobbyPlayers.filter(p => !p.isSpectator);
-    const specs = state.lobbyPlayers.filter(p => p.isSpectator);
+    const active = state.lobbyPlayers.filter(p => !p.isSpectator), specs = state.lobbyPlayers.filter(p => p.isSpectator);
     $('lobbyCount').textContent = specs.length > 0 ? `${active.length} игр. · 👁 ${specs.length}` : `${active.length} игр.`;
-
     state.lobbyPlayers.forEach(p => {
       const w = WEAPONS.find(x => x.id === p.weaponId) || WEAPONS[0];
       const ar = (AUTOBATTLE_ROLES || []).find(x => x.id === p.autoRoleId);
@@ -221,33 +137,28 @@
       const roleIcon = state.gameMode === 'autobattle' ? (ar ? ar.raceIcon : '❔') : state.gameMode === 'race' ? (rk ? rk.icon : '🏎️') : w.icon;
       const chip = document.createElement('div');
       chip.className = 'roster-chip' + (p.ready ? ' is-ready' : '');
-      const statusStr = p.isSpectator ? '👁 Смотрит' : p.ready ? '✓ Готов' : '⏳';
-      const adminStar = p.isAdmin ? '🔑 ' : '';
-      chip.innerHTML = `
-        <span class="roster-dot" style="background:${p.color};"></span>
-        <span>${adminStar}<b>${escapeHtml(p.name || 'Без имени')}</b> ${p.id === state.myId ? '(Вы)' : ''}</span>
-        <span style="color:#666;">${p.isSpectator ? '' : roleIcon} ${statusStr}</span>
-      `;
+      chip.innerHTML = `<span class="roster-dot" style="background:${p.color};"></span><span>${p.isAdmin ? '🔑 ' : ''}<b>${escapeHtml(p.name || 'Без имени')}</b> ${p.id === state.myId ? '(Вы)' : ''}</span><span style="color:#666;">${p.isSpectator ? '' : roleIcon} ${p.isSpectator ? '👁 Смотрит' : p.ready ? '✓ Готов' : '⏳'}</span>`;
       list.appendChild(chip);
     });
   }
 
   function syncAdminControls() {
     if (!state.isAdmin) return;
+    const meta = GAME_MODES_BY_ID && GAME_MODES_BY_ID[state.gameMode];
     $('adminDuration').value = String(state.currentDuration);
-    if ($('adminRounds')) $('adminRounds').value = String(state.currentRoundsTotal);
+    $('adminDuration').disabled = Boolean(meta && meta.defaultRounds && !meta.roundsRange);
+    if ($('adminRounds')) {
+      $('adminRounds').disabled = !(meta && meta.roundsRange);
+      if (meta && meta.roundsRange) $('adminRounds').value = String(state.currentRoundsTotal);
+    }
     $('adminBots').value = String(state.currentBotCount);
-
     const list = $('adminPlayerList');
     if (!list) return;
     list.replaceChildren();
     state.lobbyPlayers.forEach(p => {
       const row = document.createElement('div');
       row.className = 'admin-player-row';
-      row.innerHTML = `
-        <span><b>${escapeHtml(p.name || 'Аноним')}</b> ${p.id === state.myId ? '(Вы)' : ''}</span>
-        ${p.id !== state.myId ? `<button type="button" class="button danger btn-xs">Кик</button>` : ''}
-      `;
+      row.innerHTML = `<span><b>${escapeHtml(p.name || 'Аноним')}</b> ${p.id === state.myId ? '(Вы)' : ''}</span>${p.id !== state.myId ? '<button type="button" class="button danger btn-xs">Кик</button>' : ''}`;
       const kickBtn = row.querySelector('button');
       if (kickBtn) kickBtn.onclick = () => App.send({ type: 'admin_kick', targetId: p.id });
       list.appendChild(row);
@@ -258,34 +169,37 @@
     document.body.classList.remove('in-arena');
     $('lobbyView').classList.remove('hidden');
     $('arenaView').classList.add('hidden');
-    updateGameModeUI();
-    updateRoundPills();
-    updateReadyAndSoloButtons();
-    updateSpectatorButton();
+    updateGameModeUI(); updateRoundPills(); updateReadyAndSoloButtons(); updateSpectatorButton();
   }
 
   function enterArenaMode() {
-    const isArena = state.gameMode === 'arena';
-    const isRace = state.gameMode === 'race';
+    const meta = (GAME_MODES_BY_ID && GAME_MODES_BY_ID[state.gameMode]) || GAME_MODES[0];
+    const hudCfg = meta.hud || {};
+    const driver = App.getModeDriver && App.getModeDriver(state.gameMode);
     document.body.classList.add('in-arena');
     $('lobbyView').classList.add('hidden');
     $('arenaView').classList.remove('hidden');
     $('hudSpectatorBadge').classList.toggle('hidden', !state.isSpectator);
     $('btnArenaExitSpec').classList.toggle('hidden', !state.isSpectator && !state.isAdmin);
-    $('hudBottom').classList.toggle('hidden', state.isSpectator || !isArena);
-    if ($('raceHudBar')) $('raceHudBar').classList.toggle('hidden', state.isSpectator || !isRace);
-    if ($('miniBoard')) $('miniBoard').classList.toggle('hidden', !isArena);
-    if ($('hudLastWarning')) $('hudLastWarning').classList.toggle('hidden', !isArena);
+    $('hudBottom').classList.toggle('hidden', state.isSpectator || hudCfg.bottomBar !== 'hudBottom');
+    if ($('raceHudBar')) $('raceHudBar').classList.toggle('hidden', state.isSpectator || hudCfg.bottomBar !== 'raceHudBar');
+    if ($('modeHudBar')) {
+      const useDyn = !state.isSpectator && hudCfg.bottomBar === 'modeHudBar';
+      $('modeHudBar').classList.toggle('hidden', !useDyn);
+      if (useDyn && driver && driver.mountHud) driver.mountHud($('modeHudBar'));
+      else $('modeHudBar').replaceChildren();
+    }
+    if ($('miniBoard')) $('miniBoard').classList.toggle('hidden', !hudCfg.showMiniBoard);
+    if ($('hudLastWarning')) $('hudLastWarning').classList.toggle('hidden', !hudCfg.showLeaderBar);
     updateRoundHudBadge();
-    if (App.touchState.enabled && !state.isSpectator && isArena) $('touchLayer').classList.remove('hidden');
+    if (App.touchState.enabled && !state.isSpectator && hudCfg.allowTouchLayer) $('touchLayer').classList.remove('hidden');
     else $('touchLayer').classList.add('hidden');
-    if (isArena) App.buildUpgradeBar();
+    if (state.gameMode === 'arena' && App.buildUpgradeBar) App.buildUpgradeBar();
   }
 
   Object.assign(App, {
-    updateRoundHudBadge, updateGameModeUI, updateRoundPills, updateReadyAndSoloButtons, updateSpectatorButton,
-    sendProfile, selectWeapon, selectRandomWeapon,
-    renderWeaponCards, renderRoster, syncAdminControls,
-    enterLobbyMode, enterArenaMode
+    renderModeCards, updateRoundHudBadge, updateGameModeUI, updateRoundPills,
+    updateReadyAndSoloButtons, updateSpectatorButton, sendProfile, selectRandomWeapon,
+    renderRoster, syncAdminControls, enterLobbyMode, enterArenaMode
   });
 })();

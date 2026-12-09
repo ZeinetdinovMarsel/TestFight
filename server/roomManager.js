@@ -1,24 +1,30 @@
 'use strict';
 
 const Shared = require('../shared/constants');
-const { GameEngine } = require('./gameEngine');
-const { handleRoundCompletion } = require('./roomSeries');
-const { startAutobattleMatch } = require('./autoSeries');
-const { startRaceMatch } = require('./raceSeries');
-const { startFallMatch } = require('./fallguysSeries');
-const { startRouletteMatch } = require('./rouletteSeries');
+const { ARENA } = Shared;
+const { getServerMode } = require('./modeRegistry');
 
-const { ARENA, PLAYER_COLORS, WEAPONS } = Shared;
+// Register built-in server mode adapters
+require('./arenaSeries');
+require('./autoSeries');
+require('./raceSeries');
+require('./fallguysSeries');
+require('./rouletteSeries');
+require('./boardSeries');
+require('./slotsSeries');
+require('./derbySeries');
+
 const BOT_NAMES = ['[Бот] Шустрик', '[Бот] Снайпи', '[Бот] Карандаш', '[Бот] Бублик', '[Бот] Ластик'];
 
 function createRoomManager(broadcast) {
   const room = {
-    status: 'LOBBY', // 'LOBBY' | 'COUNTDOWN' | 'PLAYING' | 'INTERMISSION' | 'GAME_OVER'
-    gameMode: 'arena', // 'arena' | 'autobattle' | 'race'
+    status: 'LOBBY',
+    gameMode: 'arena',
     duration: ARENA.DEFAULT_DURATION,
-    roundsTotal: 1, // 1 | 2 | 3 (also lap count in race mode)
+    roundsTotal: 1,
     currentRound: 1,
     botCount: 0,
+    timing: { countdownMs: 1000, intermissionMs: 1000, tickMs: 33 },
     players: new Map(),
     participants: [],
     seriesStats: new Map(),
@@ -32,6 +38,8 @@ function createRoomManager(broadcast) {
     intermissionSec: 5,
     tickTimer: null,
     lastTickAt: 0,
+
+    activeEngine: null,
     engine: null,
     autoEngine: null,
     raceEngine: null,
@@ -47,6 +55,7 @@ function createRoomManager(broadcast) {
     autoActiveIds: [],
     autoTotalRounds: 1,
     autoBracket: [],
+    modeState: {},
     lastIntermission: null,
     lastResult: null
   };
@@ -82,84 +91,10 @@ function createRoomManager(broadcast) {
   }
 
   function checkAutoStart() {
-    // Match start is restricted strictly to the admin; keep readiness visible only.
     if (room.autoTimer) {
       clearInterval(room.autoTimer);
       room.autoTimer = null;
     }
-  }
-
-  function beginLiveSimulation() {
-    if (!room.engine) return;
-    room.status = 'PLAYING';
-    room.lastTickAt = Date.now();
-    broadcast({
-      type: 'match_started',
-      round: room.currentRound,
-      roundsTotal: room.roundsTotal,
-      map: room.engine.map,
-      snapshot: room.engine.getSnapshot()
-    });
-
-    room.tickTimer = setInterval(() => {
-      const now = Date.now();
-      const dt = Math.min(0.05, (now - room.lastTickAt) / 1000);
-      room.lastTickAt = now;
-
-      room.engine.step(dt);
-      const snap = room.engine.getSnapshot();
-      snap.round = room.currentRound;
-      snap.roundsTotal = room.roundsTotal;
-      broadcast({ type: 'tick', snapshot: snap });
-
-      if (room.engine.phase === 'FINISHED') {
-        clearInterval(room.tickTimer);
-        room.tickTimer = null;
-        handleRoundCompletion({ room, broadcast, startRoundNumber, beginLiveSimulation });
-      }
-    }, 33);
-  }
-
-  function startRoundNumber(roundNum) {
-    clearTimers();
-    room.currentRound = roundNum;
-    room.inSeriesOvertime = false;
-
-    const activeRoundParts = room.participants.filter(p => p.isBot || room.players.has(p.id));
-    if (activeRoundParts.length < 2) {
-      resetToLobby('Недостаточно игроков для продолжения');
-      return;
-    }
-
-    room.engine = new GameEngine({
-      duration: room.duration,
-      skipOvertime: room.roundsTotal > 1
-    });
-    room.engine.initMatch(activeRoundParts);
-    room.status = 'COUNTDOWN';
-    room.countdownSec = 3;
-
-    broadcast({
-      type: 'match_countdown',
-      left: room.countdownSec,
-      duration: room.duration,
-      round: room.currentRound,
-      roundsTotal: room.roundsTotal,
-      map: room.engine.map,
-      participants: activeRoundParts.map(p => ({ id: p.id, name: p.name, color: p.color, weaponId: p.weaponId, isBot: p.isBot })),
-      spectatorIds: Array.from(room.players.values()).filter(p => p.isSpectator).map(p => p.id)
-    });
-
-    room.countdownTimer = setInterval(() => {
-      room.countdownSec--;
-      if (room.countdownSec <= 0) {
-        clearInterval(room.countdownTimer);
-        room.countdownTimer = null;
-        beginLiveSimulation();
-      } else {
-        broadcast({ type: 'countdown_tick', left: room.countdownSec, round: room.currentRound, roundsTotal: room.roundsTotal });
-      }
-    }, 1000);
   }
 
   function startMatch(soloPractice = false) {
@@ -177,62 +112,16 @@ function createRoomManager(broadcast) {
     const humanIds = new Set(activeHumans.map(p => p.id));
     room.players.forEach(p => { if (!humanIds.has(p.id)) p.isSpectator = true; });
 
-    if (room.gameMode === 'autobattle') {
-      startAutobattleMatch({ room, broadcast, clearTimers, resetToLobby, botNames: BOT_NAMES }, activeHumans, effectiveBots);
-      return;
+    const adapter = getServerMode(room.gameMode);
+    if (adapter) {
+      adapter.startMatch({ room, broadcast, clearTimers, resetToLobby, botNames: BOT_NAMES }, activeHumans, effectiveBots);
     }
-    if (room.gameMode === 'race') {
-      startRaceMatch({ room, broadcast, clearTimers, botNames: BOT_NAMES }, activeHumans, effectiveBots);
-      return;
-    }
-    if (room.gameMode === 'fallguys') {
-      startFallMatch({ room, broadcast, clearTimers, resetToLobby, botNames: BOT_NAMES }, activeHumans, effectiveBots);
-      return;
-    }
-    if (room.gameMode === 'roulette') {
-      startRouletteMatch({ room, broadcast, clearTimers, botNames: BOT_NAMES }, activeHumans, effectiveBots);
-      return;
-    }
-
-    const participants = activeHumans.map(p => ({
-      id: p.id, name: p.name, color: p.color, weaponId: p.weaponId, isBot: false
-    }));
-
-    const builds = ['balanced', 'dmg', 'rate', 'spd', 'hp'];
-    for (let b = 0; b < effectiveBots; b++) {
-      const usedWeapons = participants.map(x => x.weaponId);
-      const botWeapon = WEAPONS.find(w => !usedWeapons.includes(w.id)) || WEAPONS[b % WEAPONS.length];
-      const usedColors = new Set(participants.map(x => x.color));
-      const botColor = PLAYER_COLORS.find(c => !usedColors.has(c)) || PLAYER_COLORS[(participants.length + b) % PLAYER_COLORS.length];
-      participants.push({
-        id: `bot_${b + 1}`,
-        name: BOT_NAMES[b % BOT_NAMES.length],
-        color: botColor,
-        weaponId: botWeapon.id,
-        isBot: true,
-        botBuild: builds[b % builds.length]
-      });
-    }
-
-    room.participants = participants;
-    room.currentRound = 1;
-    room.inSeriesOvertime = false;
-    room.lastResult = null;
-    room.lastIntermission = null;
-    room.seriesStats.clear();
-    participants.forEach(p => {
-      room.seriesStats.set(p.id, {
-        id: p.id, name: p.name, color: p.color, weaponId: p.weaponId, isBot: p.isBot,
-        score: 0, kills: 0, deaths: 0, damageDealt: 0, starsCollected: 0
-      });
-    });
-
-    startRoundNumber(1);
   }
 
   function resetToLobby(notice = null) {
     clearTimers();
     room.status = 'LOBBY';
+    room.activeEngine = null;
     room.engine = null;
     room.autoEngine = null;
     room.raceEngine = null;
@@ -242,6 +131,7 @@ function createRoomManager(broadcast) {
     room.fallBracket = [];
     room.rouletteEngine = null;
     room.autoBracket = [];
+    room.modeState = {};
     room.lastResult = null;
     room.lastIntermission = null;
     room.inSeriesOvertime = false;
@@ -255,22 +145,9 @@ function createRoomManager(broadcast) {
 
   function handleDisconnect(player) {
     room.players.delete(player.id);
-    if (room.engine && (room.status === 'PLAYING' || room.status === 'COUNTDOWN')) {
-      const f = room.engine.fighterById.get(player.id);
-      if (f) { f.alive = false; f.hp = 0; f.respawnTimer = 99999; }
-    }
-    if (room.autoEngine && (room.status === 'PLAYING' || room.status === 'COUNTDOWN')) {
-      room.autoEngine.markDisconnected(player.id);
-    }
-    if (room.raceEngine && (room.status === 'PLAYING' || room.status === 'COUNTDOWN')) {
-      const rr = room.raceEngine.racers.find(x => x.id === player.id);
-      if (rr) rr.isBot = true;
-    }
-    if (room.fallEngine && (room.status === 'PLAYING' || room.status === 'COUNTDOWN')) {
-      room.fallEngine.markDisconnected(player.id);
-    }
-    if (room.rouletteEngine && (room.status === 'PLAYING' || room.status === 'COUNTDOWN')) {
-      room.rouletteEngine.markDisconnected(player.id);
+    if (room.status === 'PLAYING' || room.status === 'COUNTDOWN') {
+      const adapter = getServerMode(room.gameMode);
+      if (adapter && adapter.onDisconnect) adapter.onDisconnect(room, player.id);
     }
     if (room.players.size === 0 && room.status !== 'LOBBY') {
       resetToLobby();

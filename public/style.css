@@ -610,8 +610,10 @@ body.in-arena .top {
 
 .canvas-wrap {
   position: relative;
-  width: min(100%, calc((100vh - 126px) * 1120 / 680));
+  width: 100%;
+  max-width: calc((100vh - 140px) * 1120 / 680);
   max-height: 100%;
+  height: auto;
   aspect-ratio: 1120 / 680;
   border: 2.5px solid #595560;
   border-radius: 10px;
@@ -906,9 +908,10 @@ body.in-arena .top {
 @media (max-width: 720px) {
   .hud-center { display: none; }
   .mini-board { font-size: 10px; min-width: 115px; }
-  .abilities-bar { display: none; }
+  #hudBottom .abilities-bar { display: none; }
   .xp-block { min-width: 85px; }
   .up-btn { padding: 4px 6px; font-size: 11px; }
+  .hud-bottom { gap: 5px; padding: 4px 6px; }
 }
 
 /* Overlays & Modals */
@@ -1077,11 +1080,15 @@ body.in-arena .top {
 
 .mode-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(188px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
   gap: 10px;
 }
 
 @media (max-width: 920px) {
+  .mode-cards { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 520px) {
   .mode-cards { grid-template-columns: 1fr; }
 }
 

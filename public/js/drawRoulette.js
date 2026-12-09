@@ -29,7 +29,7 @@
   App.rouletteHitTestTile = function rouletteHitTestTile(cx, cy) {
     for (let i = 0; i < 16; i++) {
       const t = tileRect(i);
-      if (cx >= t.x && cx <= t.x + t.w && cy >= t.y - 14 && cy <= t.y + t.h + 14) return i;
+      if (cx >= t.x && cx <= t.x + t.w && cy >= t.y && cy <= t.y + t.h) return i;
     }
     return -1;
   };
@@ -53,7 +53,7 @@
 
     ctx.font = 'bold 16px "Comic Sans MS", sans-serif';
     ctx.fillStyle = '#475569';
-    ctx.fillText(snap.eventSummary || '', 42, 84);
+    ctx.fillText(snap.eventSummary || '', 42, 84, 885);
 
     // Timer pill on right side of banner
     const left = Math.max(0, snap.phaseLeft || 0);
@@ -68,7 +68,7 @@
     ctx.font = 'bold 22px "Comic Sans MS", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillStyle = left <= 1.5 ? '#b91c1c' : '#0369a1';
-    ctx.fillText(`${left.toFixed(1)}s`, 0, 8);
+    ctx.fillText(`${left.toFixed(1)}с`, 0, 8);
     ctx.restore();
     ctx.restore();
   }
@@ -209,29 +209,39 @@
   }
 
   function drawScoreboard(snap) {
-    const ranked = [...(snap.players || [])].sort((a, b) => b.stars - a.stars || a.name.localeCompare(b.name));
+    const ranked = [...(snap.players || [])].sort((a, b) => {
+      if (Boolean(a.inContention) !== Boolean(b.inContention)) return a.inContention ? -1 : 1;
+      return (b.stars - a.stars);
+    });
+    const contList = ranked.filter(p => p.inContention !== false);
+    const dangerId = contList.length > 1 ? contList[contList.length - 1].id : (ranked.length > 1 ? ranked[ranked.length - 1].id : null);
+    const show = ranked.length > 10 ? [...ranked.slice(0, 5), ...ranked.slice(-5)] : ranked;
+    const rowStep = show.length > 8 ? 33 : 40;
+    const rowH = show.length > 8 ? 27 : 32;
+
     ctx.save();
     ctx.fillStyle = 'rgba(255, 253, 244, 0.94)'; ctx.strokeStyle = '#3f3848'; ctx.lineWidth = 2.4;
     ctx.beginPath(); ctx.roundRect(872, 146, 226, 408, 14); ctx.fill(); ctx.stroke();
     ctx.font = 'bold 16px "Comic Sans MS", cursive'; ctx.textAlign = 'center'; ctx.fillStyle = '#1e293b';
-    ctx.fillText('📊 ТАБЛО УДАЧИ', 985, 176);
+    ctx.fillText('📊 ТАБЛО УДАЧИ', 985, 174);
 
-    ranked.forEach((p, idx) => {
-      const ry = 198 + idx * 42;
-      const isLast = idx === ranked.length - 1 && ranked.length > 1;
+    show.forEach((p, idx) => {
+      const rankNum = ranked.indexOf(p) + 1;
+      const ry = 188 + idx * rowStep;
+      const isLast = p.id === dangerId;
       ctx.fillStyle = isLast ? 'rgba(254, 202, 202, 0.72)' : (p.id === state.myId ? 'rgba(186, 230, 253, 0.65)' : 'rgba(241, 245, 249, 0.85)');
       ctx.strokeStyle = isLast ? '#dc2626' : '#94a3b8'; ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.roundRect(884, ry, 202, 34, 8); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(884, ry, 202, rowH, 8); ctx.fill(); ctx.stroke();
 
-      ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(900, ry + 17, 7, 0, Math.PI * 2); ctx.fill();
-      ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = '#0f172a';
-      ctx.fillText(`${idx + 1}. ${p.name.slice(0, 9)}`, 913, ry + 21);
+      ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(900, ry + rowH * 0.5, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = '#0f172a';
+      ctx.fillText(`${rankNum}. ${p.name.slice(0, 9)}`, 912, ry + rowH * 0.64, 108);
       ctx.textAlign = 'right'; ctx.fillStyle = isLast ? '#b91c1c' : '#b45309';
-      ctx.fillText(`${isLast ? '🍕 ' : ''}${p.stars}★`, 1076, ry + 21);
+      ctx.fillText(`${isLast ? '🍕 ' : ''}${p.stars}★`, 1076, ry + rowH * 0.64);
     });
 
     ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#64748b';
-    ctx.fillText('Кто на дне в конце — заказывает!', 985, 536);
+    ctx.fillText('Кто на дне в конце — заказывает!', 985, 540);
     ctx.restore();
   }
 

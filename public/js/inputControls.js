@@ -3,7 +3,6 @@
 
   const App = window.PencilApp;
   const { $, state, keys, mouse, touchState, canvas, SoundFX, Shared } = App;
-  const { ARENA } = Shared;
 
   function updateMouseCoords(clientX, clientY) {
     const rect = canvas.getBoundingClientRect();
@@ -19,12 +18,10 @@
       const t = e.changedTouches[0];
       stateObj.tid = t.identifier; stateObj.active = true; updateStick(t);
     }, { passive: false });
-
     zone.addEventListener('touchmove', e => {
       e.preventDefault();
       for (const t of e.changedTouches) if (t.identifier === stateObj.tid) updateStick(t);
     }, { passive: false });
-
     const endTouch = e => {
       for (const t of e.changedTouches) {
         if (t.identifier === stateObj.tid) {
@@ -35,12 +32,9 @@
     };
     zone.addEventListener('touchend', endTouch);
     zone.addEventListener('touchcancel', endTouch);
-
     function updateStick(t) {
-      const rect = zone.getBoundingClientRect();
-      const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
-      const dx = t.clientX - cx, dy = t.clientY - cy;
-      const maxR = 42, d = Math.hypot(dx, dy), clamped = Math.min(maxR, d), ang = Math.atan2(dy, dx);
+      const rect = zone.getBoundingClientRect(), cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+      const dx = t.clientX - cx, dy = t.clientY - cy, maxR = 42, d = Math.hypot(dx, dy), clamped = Math.min(maxR, d), ang = Math.atan2(dy, dx);
       const kx = Math.cos(ang) * clamped, ky = Math.sin(ang) * clamped;
       knobEl.style.transform = `translate(${kx}px, ${ky}px)`;
       stateObj.x = kx / maxR; stateObj.y = ky / maxR;
@@ -51,109 +45,62 @@
   function bindInputs() {
     $('inputName').value = state.myName;
     $('inputName').addEventListener('input', App.sendProfile);
-    const customColor = $('inputCustomColor');
-    if (customColor) {
-      customColor.addEventListener('input', e => App.applySelectedColor(e.target.value, { sendNow: false, syncInput: false }));
-      customColor.addEventListener('change', e => App.applySelectedColor(e.target.value, { sendNow: true, syncInput: true }));
+    if ($('inputCustomColor')) {
+      $('inputCustomColor').addEventListener('input', e => App.applySelectedColor(e.target.value, { sendNow: false, syncInput: false }));
+      $('inputCustomColor').addEventListener('change', e => App.applySelectedColor(e.target.value, { sendNow: true, syncInput: true }));
     }
-    const btnRandColor = $('btnRandomColor');
-    if (btnRandColor) {
-      btnRandColor.onclick = () => App.applySelectedColor(App.randomInkHex(), { sendNow: true, syncInput: true });
-    }
-    const btnRandWeapon = $('btnRandomWeapon');
-    if (btnRandWeapon) {
-      btnRandWeapon.onclick = () => App.selectRandomWeapon();
-    }
-    const btnRandTrack = $('btnRandomTrack');
-    if (btnRandTrack) {
-      btnRandTrack.onclick = () => App.selectRandomRaceTrack && App.selectRandomRaceTrack();
-    }
+    if ($('btnRandomColor')) $('btnRandomColor').onclick = () => App.applySelectedColor(App.randomInkHex(), { sendNow: true, syncInput: true });
+    if ($('btnRandomWeapon')) $('btnRandomWeapon').onclick = () => App.selectRandomWeapon();
+    if ($('btnRandomTrack')) $('btnRandomTrack').onclick = () => App.selectRandomRaceTrack && App.selectRandomRaceTrack();
     $('btnSound').onclick = () => SoundFX.toggleMute();
     App.updateSoundButton();
 
-    document.querySelectorAll('.mode-card').forEach(btn => {
-      btn.onclick = () => {
-        if (!state.isAdmin) return;
-        App.send({ type: 'set_game_mode', mode: btn.dataset.mode });
-      };
-    });
-    document.querySelectorAll('.round-pill').forEach(btn => {
-      btn.onclick = () => {
-        if (!state.isAdmin) return;
-        App.send({ type: 'set_rounds', rounds: Number(btn.dataset.rounds) || 1 });
-      };
-    });
-
-    const statMap = [['btnStrMinus', 'str', -1], ['btnStrPlus', 'str', 1], ['btnAgiMinus', 'agi', -1], ['btnAgiPlus', 'agi', 1], ['btnIntMinus', 'int', -1], ['btnIntPlus', 'int', 1]];
-    statMap.forEach(([id, key, d]) => {
-      if ($(id)) $(id).onclick = () => App.changeAutoStat(key, d);
-    });
-    document.querySelectorAll('.btn-preset').forEach(btn => {
-      btn.onclick = () => {
-        const [s, a, i] = (btn.dataset.preset || '4,4,4').split(',').map(Number);
-        App.applyAutoPreset(s, a, i);
-      };
-    });
-
-    if ($('btnStartGame')) {
-      $('btnStartGame').onclick = () => {
-        if (!state.isAdmin) return;
-        SoundFX.unlock();
-        App.send({ type: 'admin_start' });
-      };
+    if (App.renderModeCards) App.renderModeCards();
+    if ($('modeCards')) {
+      $('modeCards').addEventListener('click', e => {
+        const btn = e.target.closest && e.target.closest('.mode-card');
+        if (btn && state.isAdmin) App.send({ type: 'set_game_mode', mode: btn.dataset.mode });
+      });
     }
+    document.querySelectorAll('.round-pill').forEach(btn => {
+      btn.onclick = () => { if (state.isAdmin) App.send({ type: 'set_rounds', rounds: Number(btn.dataset.rounds) || 1 }); };
+    });
+    [['btnStrMinus', 'str', -1], ['btnStrPlus', 'str', 1], ['btnAgiMinus', 'agi', -1], ['btnAgiPlus', 'agi', 1], ['btnIntMinus', 'int', -1], ['btnIntPlus', 'int', 1]]
+      .forEach(([id, key, d]) => { if ($(id)) $(id).onclick = () => App.changeAutoStat(key, d); });
+    document.querySelectorAll('.btn-preset').forEach(btn => {
+      btn.onclick = () => { const [s, a, i] = (btn.dataset.preset || '4,4,4').split(',').map(Number); App.applyAutoPreset(s, a, i); };
+    });
 
+    if ($('btnStartGame')) $('btnStartGame').onclick = () => { if (state.isAdmin) { SoundFX.unlock(); App.send({ type: 'admin_start' }); } };
     $('btnReady').onclick = () => {
-      SoundFX.unlock();
-      state.myName = $('inputName').value.trim();
+      SoundFX.unlock(); state.myName = $('inputName').value.trim();
       if (!state.myName) { alert('Сначала введите ваше имя!'); $('inputName').focus(); return; }
-      App.sendProfile();
-      App.send({ type: 'toggle_ready' });
+      App.sendProfile(); App.send({ type: 'toggle_ready' });
     };
-
     $('btnSoloPractice').onclick = () => {
       if (!state.isAdmin) return;
-      SoundFX.unlock();
-      state.myName = $('inputName').value.trim() || 'Админ';
-      $('inputName').value = state.myName;
-      App.sendProfile();
-      App.send({ type: 'start_solo_practice' });
+      SoundFX.unlock(); state.myName = $('inputName').value.trim() || 'Админ'; $('inputName').value = state.myName;
+      App.sendProfile(); App.send({ type: 'start_solo_practice' });
     };
-
     $('btnToggleSpectator').onclick = () => {
       state.isSpectator = !state.isSpectator;
       App.send({ type: 'toggle_spectator', isSpectator: state.isSpectator });
-      App.updateSpectatorButton();
-      App.updateReadyAndSoloButtons();
+      App.updateSpectatorButton(); App.updateReadyAndSoloButtons();
     };
-
-    $('btnArenaExitSpec').onclick = () => {
-      if (state.isAdmin) App.send({ type: 'admin_reset' });
-      else App.enterLobbyMode();
-    };
-
+    $('btnArenaExitSpec').onclick = () => { if (state.isAdmin) App.send({ type: 'admin_reset' }); else App.enterLobbyMode(); };
     $('btnServerConfig').onclick = () => {
       const cur = localStorage.getItem('pencil_server_url') || `${window.location.protocol}//${window.location.host}`;
       const next = prompt('Адрес сервера (пусто = текущий хост):', cur);
-      if (next !== null) {
-        if (next.trim()) localStorage.setItem('pencil_server_url', next.trim());
-        else localStorage.removeItem('pencil_server_url');
-        window.location.reload();
-      }
+      if (next !== null) { if (next.trim()) localStorage.setItem('pencil_server_url', next.trim()); else localStorage.removeItem('pencil_server_url'); window.location.reload(); }
     };
 
     $('btnOpenAdmin').onclick = () => $('adminModal').classList.remove('hidden');
     $('btnCloseAdmin').onclick = () => $('adminModal').classList.add('hidden');
-    $('adminLoginForm').onsubmit = () => {
-      App.send({ type: 'admin_login', user: $('adminUser').value.trim(), pass: $('adminPass').value.trim() });
-      return false;
-    };
+    $('adminLoginForm').onsubmit = () => { App.send({ type: 'admin_login', user: $('adminUser').value.trim(), pass: $('adminPass').value.trim() }); return false; };
     $('btnAdminStart').onclick = () => { App.send({ type: 'admin_start' }); $('adminModal').classList.add('hidden'); };
     $('btnAdminReset').onclick = () => { App.send({ type: 'admin_reset' }); $('adminModal').classList.add('hidden'); };
     $('adminDuration').onchange = () => App.send({ type: 'admin_settings', duration: Number($('adminDuration').value) });
-    if ($('adminRounds')) {
-      $('adminRounds').onchange = () => App.send({ type: 'admin_settings', roundsTotal: Number($('adminRounds').value) });
-    }
+    if ($('adminRounds')) $('adminRounds').onchange = () => App.send({ type: 'admin_settings', roundsTotal: Number($('adminRounds').value) });
     $('adminBots').onchange = () => App.send({ type: 'admin_settings', botCount: Number($('adminBots').value) });
 
     $('hudDashChip').onclick = () => { if (state.roomStatus === 'PLAYING') state.pendingDash = true; };
@@ -165,51 +112,35 @@
     window.addEventListener('keydown', e => {
       SoundFX.unlock();
       if (document.activeElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
-
       keys.add(e.code);
-      if (state.roomStatus === 'PLAYING') {
-        if (state.gameMode === 'roulette') {
-          if (e.code === 'Space' || e.code === 'KeyE') { e.preventDefault(); state.rouletteUseCard = true; }
-          return;
-        }
-        if (state.gameMode === 'race') {
-          if (e.code === 'Space') e.preventDefault();
-          else if (e.code === 'KeyE') { e.preventDefault(); state.pendingItem = true; }
-          else if (e.code === 'KeyQ') { e.preventDefault(); state.pendingKartSkill = true; }
-          return;
-        }
-        if (e.code === 'Space' || e.code === 'ShiftLeft') { e.preventDefault(); state.pendingDash = true; }
-        else if (e.code === 'KeyE') { e.preventDefault(); state.pendingSpecial = true; }
-        else if (e.code === 'KeyQ') { e.preventDefault(); state.pendingReflect = true; }
-        else if (e.code === 'Digit1' || e.code === 'Numpad1') App.sendUpgrade('dmg');
-        else if (e.code === 'Digit2' || e.code === 'Numpad2') App.sendUpgrade('rate');
-        else if (e.code === 'Digit3' || e.code === 'Numpad3') App.sendUpgrade('spd');
-        else if (e.code === 'Digit4' || e.code === 'Numpad4') App.sendUpgrade('hp');
+      if (state.roomStatus === 'PLAYING' && !state.isSpectator) {
+        const driver = App.getModeDriver && App.getModeDriver(state.gameMode);
+        if (driver && driver.onKeyDown) driver.onKeyDown(e, state);
       }
     });
-
     window.addEventListener('keyup', e => keys.delete(e.code));
     window.addEventListener('blur', () => { keys.clear(); mouse.down = false; });
 
+    let lastTouchTapAt = 0;
     canvas.addEventListener('mousemove', e => {
       updateMouseCoords(e.clientX, e.clientY);
-      if (state.gameMode === 'roulette' && App.rouletteHitTestTile) {
-        state.rouletteHoverTile = App.rouletteHitTestTile(mouse.x, mouse.y);
-      }
+      if (state.isSpectator) return;
+      const driver = App.getModeDriver && App.getModeDriver(state.gameMode);
+      if (driver && driver.onCanvasMove) driver.onCanvasMove(mouse.x, mouse.y, state);
     });
     canvas.addEventListener('mouseenter', e => updateMouseCoords(e.clientX, e.clientY));
-    canvas.addEventListener('mouseleave', () => { mouse.inside = false; mouse.down = false; state.rouletteHoverTile = -1; });
+    canvas.addEventListener('mouseleave', () => { mouse.inside = false; mouse.down = false; state.rouletteHoverTile = -1; state.modeState.hoverTarget = -1; });
     canvas.addEventListener('mousedown', e => {
       SoundFX.unlock();
+      if (Date.now() - lastTouchTapAt < 450) return;
       updateMouseCoords(e.clientX, e.clientY);
       if (e.button === 0) {
         mouse.down = true;
-        if (state.roomStatus === 'PLAYING' && state.gameMode === 'roulette' && App.rouletteHitTestTile) {
-          const hit = App.rouletteHitTestTile(mouse.x, mouse.y);
-          if (hit >= 0) state.rouletteClickTile = hit;
-        } else if (state.roomStatus === 'PLAYING' && state.gameMode === 'race') state.pendingItem = true;
-        else if (state.roomStatus === 'PLAYING' && state.gameMode === 'fallguys') state.pendingSpecial = true;
-      } else if (e.button === 2 && state.roomStatus === 'PLAYING') state.pendingDash = true;
+        if (state.roomStatus === 'PLAYING' && !state.isSpectator) {
+          const driver = App.getModeDriver && App.getModeDriver(state.gameMode);
+          if (driver && driver.onCanvasClick) driver.onCanvasClick(mouse.x, mouse.y, e, state);
+        }
+      } else if (e.button === 2 && state.roomStatus === 'PLAYING' && !state.isSpectator) state.pendingDash = true;
     });
     window.addEventListener('mouseup', e => { if (e.button === 0) mouse.down = false; });
     canvas.addEventListener('contextmenu', e => e.preventDefault());
@@ -217,17 +148,20 @@
     window.addEventListener('touchstart', () => {
       if (!touchState.enabled) {
         touchState.enabled = true;
-        if (state.roomStatus === 'PLAYING' && !state.isSpectator && state.gameMode === 'arena') $('touchLayer').classList.remove('hidden');
+        const meta = Shared.GAME_MODES_BY_ID && Shared.GAME_MODES_BY_ID[state.gameMode];
+        if (state.roomStatus === 'PLAYING' && !state.isSpectator && meta && meta.hud && meta.hud.allowTouchLayer) $('touchLayer').classList.remove('hidden');
       }
     }, { once: true, passive: true });
     canvas.addEventListener('touchstart', e => {
-      if (state.roomStatus === 'PLAYING' && state.gameMode === 'roulette' && App.rouletteHitTestTile && e.changedTouches[0]) {
+      if (state.roomStatus !== 'PLAYING' || state.isSpectator || !e.changedTouches[0]) return;
+      lastTouchTapAt = Date.now();
+      const driver = App.getModeDriver && App.getModeDriver(state.gameMode);
+      if (driver && driver.onCanvasClick) {
         const t = e.changedTouches[0];
         updateMouseCoords(t.clientX, t.clientY);
-        const hit = App.rouletteHitTestTile(mouse.x, mouse.y);
-        if (hit >= 0) { state.rouletteClickTile = hit; e.preventDefault(); }
+        driver.onCanvasClick(mouse.x, mouse.y, e, state);
       }
-    }, { passive: false });
+    }, { passive: true });
 
     bindVirtualStick($('touchMoveZone'), $('moveKnob'), touchState.moveVec, false);
     bindVirtualStick($('touchAimZone'), $('aimKnob'), touchState.aimVec, true);
