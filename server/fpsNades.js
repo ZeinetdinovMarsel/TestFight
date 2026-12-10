@@ -1,7 +1,7 @@
 'use strict';
 
 const Shared = require('../shared/constants');
-const { FPS_CONST, FPS_GRENADES, tileAt, isTileBlocking, castGridRay } = Shared;
+const { FPS_CONST, FPS_GRENADES, tileAt, tileHeight, isTileBlocking, castGridRay } = Shared;
 const { dropOnDeath } = require('./fpsDrops');
 
 function throwGrenade(engine, p, typeIdx) {
@@ -122,7 +122,9 @@ function stepGrenades(engine, dt) {
     else g.y = ny;
 
     const floorTile = tileAt(engine.map, Math.floor(g.x / T), Math.floor(g.y / T));
-    const floorZ = (floorTile === 'X' && g.z >= FPS_CONST.CRATE_H - 3) ? FPS_CONST.CRATE_H + 3 : 4;
+    const th = tileHeight(floorTile);
+    const minZ = floorTile === 'H' ? (FPS_CONST.RAMP_H || 14) - 2 : Math.max(0, th - 6);
+    const floorZ = (th > 0 && th < FPS_CONST.WALL_H && g.z >= minZ) ? th + 3 : 4;
     g.vz -= FPS_CONST.NADE_GRAVITY * dt;
     g.z += g.vz * dt;
     if (g.z <= floorZ) {

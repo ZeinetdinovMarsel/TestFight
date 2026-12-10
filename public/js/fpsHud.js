@@ -54,8 +54,14 @@
     for (let gy = 0; gy < map.rows; gy++) {
       for (let gx = 0; gx < map.cols; gx++) {
         const ch = tileAt(map, gx, gy);
-        if (ch === '#' || ch === 'C') { ctx.fillStyle = ch === 'C' ? '#475569' : '#1e293b'; ctx.fillRect(gx * sc, gy * sc, sc, sc); }
-        else if (ch === 'X') { ctx.fillStyle = '#d97706'; ctx.fillRect(gx * sc + 1, gy * sc + 1, sc - 2, sc - 2); }
+        if (ch === '#' || ch === '^') { ctx.fillStyle = ch === '^' ? '#0f172a' : '#334155'; ctx.fillRect(gx * sc, gy * sc, sc, sc); }
+        else if (ch === 'C') { ctx.fillStyle = (map.palette && map.palette.pillarBg) || '#475569'; ctx.fillRect(gx * sc, gy * sc, sc, sc); }
+        else if (ch === 'D') { ctx.fillStyle = (map.palette && map.palette.doorBg) || '#7c4a21'; ctx.fillRect(gx * sc + 1, gy * sc, sc - 2, sc); }
+        else if (ch === 'A') { ctx.fillStyle = 'rgba(100,116,139,0.34)'; ctx.fillRect(gx * sc, gy * sc, sc, sc); }
+        else if (ch === 'B' || ch === 'X') { ctx.fillStyle = ch === 'B' ? '#b45309' : '#d97706'; ctx.fillRect(gx * sc + 1, gy * sc + 1, sc - 2, sc - 2); }
+        else if (ch === 'W') { ctx.fillStyle = '#64748b'; ctx.fillRect(gx * sc + 1, gy * sc + 1, sc - 2, sc - 2); }
+        else if (ch === 'H') { ctx.fillStyle = 'rgba(148,163,184,0.52)'; ctx.fillRect(gx * sc, gy * sc, sc, sc); }
+        else if (ch === '=') { ctx.fillStyle = 'rgba(217,119,6,0.44)'; ctx.fillRect(gx * sc, gy * sc, sc, sc); }
         else if (net.modeId === 'fps' && (ch === '1' || ch === '2')) { ctx.fillStyle = 'rgba(239,68,68,0.22)'; ctx.fillRect(gx * sc, gy * sc, sc, sc); }
       }
     }

@@ -54,9 +54,22 @@
     return map.grid[gy][gx];
   }
 
+  function tileHeight(ch) {
+    if (ch === '^') return FPS_CONST.TOWER_H || 120;
+    if (ch === '#' || ch === 'C' || ch === 'D') return FPS_CONST.WALL_H;
+    if (ch === 'B') return FPS_CONST.TALL_BOX_H || 48;
+    if (ch === 'W') return FPS_CONST.LOW_WALL_H || 30;
+    if (ch === 'X' || ch === 'H') return FPS_CONST.PLAT_H || FPS_CONST.CRATE_H;
+    if (ch === '=') return FPS_CONST.RAMP_H || 14;
+    return 0;
+  }
+
   function isTileBlocking(ch, z) {
-    if (ch === '#' || ch === 'C') return true;
-    if (ch === 'X') return (z || 0) < FPS_CONST.CRATE_H - 3;
+    if (ch === '#' || ch === '^' || ch === 'C' || ch === 'D') return true;
+    if (ch === 'B') return (z || 0) < (FPS_CONST.TALL_BOX_H || 48) - 4;
+    if (ch === 'W') return (z || 0) < (FPS_CONST.LOW_WALL_H || 30) - 4;
+    if (ch === 'X') return (z || 0) < FPS_CONST.CRATE_H - 4;
+    if (ch === 'H') return (z || 0) < (FPS_CONST.RAMP_H || 14) - 2;
     return false;
   }
 
@@ -98,15 +111,19 @@
 
   function getFloorZ(map, x, y, r, z) {
     const T = map.tile;
-    const minX = Math.floor((x - r * 0.6) / T);
-    const maxX = Math.floor((x + r * 0.6) / T);
-    const minY = Math.floor((y - r * 0.6) / T);
-    const maxY = Math.floor((y + r * 0.6) / T);
+    const minX = Math.floor((x - r * 0.6) / T), maxX = Math.floor((x + r * 0.6) / T);
+    const minY = Math.floor((y - r * 0.6) / T), maxY = Math.floor((y + r * 0.6) / T);
     let floorZ = 0;
-    if (z < FPS_CONST.CRATE_H - 4) return 0;
+    const rampH = FPS_CONST.RAMP_H || 14, platH = FPS_CONST.PLAT_H || FPS_CONST.CRATE_H;
     for (let gy = minY; gy <= maxY; gy++) {
       for (let gx = minX; gx <= maxX; gx++) {
-        if (tileAt(map, gx, gy) === 'X') floorZ = FPS_CONST.CRATE_H;
+        const ch = tileAt(map, gx, gy);
+        if (ch === '=') floorZ = Math.max(floorZ, rampH);
+        else if (ch === 'H' && z >= rampH - 2) floorZ = Math.max(floorZ, platH);
+        else if (ch === 'X' || ch === 'W' || ch === 'B') {
+          const th = tileHeight(ch);
+          if (z >= th - 4) floorZ = Math.max(floorZ, th);
+        }
       }
     }
     return floorZ;
@@ -170,9 +187,10 @@
   function castGridRay(map, ox, oy, oz, ux, uy, uz, maxDist) {
     const T = map.tile;
     const horiz = Math.hypot(ux, uy);
-    let limit = maxDist || 2200;
+    let limit = maxDist || 2400;
+    const maxWallH = FPS_CONST.TOWER_H || 120;
     if (uz < -1e-4 && oz > 0) limit = Math.min(limit, -oz / uz);
-    if (uz > 1e-4 && oz < FPS_CONST.WALL_H) limit = Math.min(limit, (FPS_CONST.WALL_H - oz) / uz);
+    if (uz > 1e-4 && oz < maxWallH) limit = Math.min(limit, (maxWallH - oz) / uz);
     if (horiz < 1e-5) return { dist: limit, hitType: null, hitX: ox, hitY: oy, hitZ: oz + uz * limit };
 
     const dx = ux / horiz;
@@ -181,13 +199,17 @@
     let gx = Math.floor(ox / T);
     let gy = Math.floor(oy / T);
 
-    // Check crate top hit if ray starts above crate inside its cell
-    if (tileAt(map, gx, gy) === 'X' && oz >= FPS_CONST.CRATE_H && uz < -1e-4) {
-      const tTop0 = (FPS_CONST.CRATE_H - oz) / uz;
-      const hx0 = ox + ux * tTop0;
-      const hy0 = oy + uy * tTop0;
-      if (tTop0 >= 0 && tTop0 <= limit && Math.floor(hx0 / T) === gx && Math.floor(hy0 / T) === gy) {
-        return { dist: tTop0, hitType: 'X', side: 2, gx, gy, hitX: hx0, hitY: hy0, hitZ: FPS_CONST.CRATE_H };
+    // Check start-cell horizontal face (standing above platform/crate/stairs or under arch A)
+    const ch0 = tileAt(map, gx, gy);
+    const t0Max = ch0 === 'A' ? (FPS_CONST.ARCH_TOP || 92) : tileHeight(ch0);
+    if (t0Max > 0) {
+      const t0Min = ch0 === 'A' ? (FPS_CONST.ARCH_BOT || 48) : 0;
+      const pZ0 = (uz < -1e-4 && oz >= t0Max) ? t0Max : ((ch0 === 'A' && uz > 1e-4 && oz <= t0Min) ? t0Min : -1);
+      if (pZ0 >= 0) {
+        const tTop0 = (pZ0 - oz) / uz, hx0 = ox + ux * tTop0, hy0 = oy + uy * tTop0;
+        if (tTop0 >= 0 && tTop0 <= limit && Math.floor(hx0 / T) === gx && Math.floor(hy0 / T) === gy) {
+          return { dist: tTop0, hitType: ch0, side: 2, gx, gy, hitX: hx0, hitY: hy0, hitZ: pZ0 };
+        }
       }
     }
 
@@ -207,19 +229,18 @@
       const ch = tileAt(map, gx, gy);
       const dist3d = hDist / horiz;
       const zAt = oz + uz * dist3d;
-      if (ch === '#' || ch === 'C') {
-        return { dist: dist3d, hitType: ch, side, gx, gy, hitX: ox + ux * dist3d, hitY: oy + uy * dist3d, hitZ: zAt };
-      }
-      if (ch === 'X') {
-        if (zAt >= 0 && zAt <= FPS_CONST.CRATE_H) {
-          return { dist: dist3d, hitType: 'X', side, gx, gy, hitX: ox + ux * dist3d, hitY: oy + uy * dist3d, hitZ: zAt };
+      const isArch = ch === 'A';
+      const topZ = isArch ? (FPS_CONST.ARCH_TOP || 92) : tileHeight(ch);
+      const botZ = isArch ? (FPS_CONST.ARCH_BOT || 48) : 0;
+      if (topZ > 0) {
+        if (zAt >= botZ && zAt <= topZ) {
+          return { dist: dist3d, hitType: ch, side, gx, gy, hitX: ox + ux * dist3d, hitY: oy + uy * dist3d, hitZ: zAt };
         }
-        if (zAt > FPS_CONST.CRATE_H && uz < -1e-4) {
-          const tTop = (FPS_CONST.CRATE_H - oz) / uz;
-          const hxTop = ox + ux * tTop;
-          const hyTop = oy + uy * tTop;
-          if (tTop > dist3d && tTop <= limit && Math.floor(hxTop / T) === gx && Math.floor(hyTop / T) === gy) {
-            return { dist: tTop, hitType: 'X', side: 2, gx, gy, hitX: hxTop, hitY: hyTop, hitZ: FPS_CONST.CRATE_H };
+        const planeZ = (uz < -1e-4 && zAt > topZ) ? topZ : ((isArch && uz > 1e-4 && zAt < botZ) ? botZ : -1);
+        if (planeZ >= 0) {
+          const tTop = (planeZ - oz) / uz, hxTop = ox + ux * tTop, hyTop = oy + uy * tTop;
+          if (tTop >= dist3d && tTop <= limit && Math.floor(hxTop / T) === gx && Math.floor(hyTop / T) === gy) {
+            return { dist: tTop, hitType: ch, side: 2, gx, gy, hitX: hxTop, hitY: hyTop, hitZ: planeZ };
           }
         }
       }
@@ -270,7 +291,7 @@
   }
 
   return {
-    parseFpsMap, tileAt, isTileBlocking, stepFpsPlayer,
+    parseFpsMap, tileAt, tileHeight, isTileBlocking, stepFpsPlayer,
     castGridRay, intersectRayHitbox, quantizeAngle
   };
 });

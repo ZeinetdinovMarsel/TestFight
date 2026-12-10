@@ -1,7 +1,7 @@
 'use strict';
 
 const Shared = require('../shared/constants');
-const { FPS_CONST, FPS_WEAPONS, FPS_SKINS_BY_ID, tileAt, isTileBlocking, castGridRay } = Shared;
+const { FPS_CONST, FPS_WEAPONS, FPS_SKINS_BY_ID, tileAt, tileHeight, isTileBlocking, castGridRay } = Shared;
 
 function pickBestHeldSlot(p) {
   if (p.slots.primary !== null) return p.slots.primary;
@@ -120,12 +120,21 @@ function spawnLootSet(engine, fullReset) {
   }
 }
 
+function itemFloorZ(map, x, y, z) {
+  const T = map.tile;
+  const ft = tileAt(map, Math.floor(x / T), Math.floor(y / T));
+  const th = tileHeight(ft);
+  const minZ = ft === 'H' ? (FPS_CONST.RAMP_H || 14) - 2 : Math.max(0, th - 6);
+  return (th > 0 && th < FPS_CONST.WALL_H && z >= minZ) ? th + 4 : 4;
+}
+
 function stepGroundItems(engine, dt) {
   const T = engine.map.tile;
   let dirty = false;
   for (let i = 0; i < engine.groundItems.length; i++) {
     const g = engine.groundItems[i];
-    if (Math.abs(g.vx) > 2 || Math.abs(g.vy) > 2 || g.z > 5 || Math.abs(g.vz) > 2) {
+    const fl0 = itemFloorZ(engine.map, g.x, g.y, g.z);
+    if (Math.abs(g.vx) > 2 || Math.abs(g.vy) > 2 || Math.abs(g.vz) > 2 || Math.abs(g.z - fl0) > 0.5) {
       dirty = true;
       const nx = g.x + g.vx * dt;
       if (isTileBlocking(tileAt(engine.map, Math.floor(nx / T), Math.floor(g.y / T)), g.z)) g.vx = -g.vx * 0.45;
@@ -133,7 +142,7 @@ function stepGroundItems(engine, dt) {
       const ny = g.y + g.vy * dt;
       if (isTileBlocking(tileAt(engine.map, Math.floor(g.x / T), Math.floor(ny / T)), g.z)) g.vy = -g.vy * 0.45;
       else g.y = ny;
-      const fl = tileAt(engine.map, Math.floor(g.x / T), Math.floor(g.y / T)) === 'X' && g.z >= FPS_CONST.CRATE_H - 3 ? FPS_CONST.CRATE_H + 4 : 4;
+      const fl = itemFloorZ(engine.map, g.x, g.y, g.z);
       g.vz -= 540 * dt; g.z += g.vz * dt;
       if (g.z <= fl) { g.z = fl; g.vz = 0; g.vx *= 0.65; g.vy *= 0.65; }
     }
@@ -144,7 +153,7 @@ function stepGroundItems(engine, dt) {
     for (let i = engine.groundItems.length - 1; i >= 0; i--) {
       const it = engine.groundItems[i];
       if (it.ownerId === p.id && engine.elapsedMs < (it.lockUntil || 0)) continue;
-      if (Math.hypot(p.x - it.x, p.y - it.y) <= FPS_CONST.DROP_PICKUP_R) {
+      if (Math.hypot(p.x - it.x, p.y - it.y) <= FPS_CONST.DROP_PICKUP_R && Math.abs((p.z || 0) - Math.max(0, (it.z || 0) - 4)) <= 24) {
         if (tryPickupItem(engine, p, it, false)) {
           engine.groundItems.splice(i, 1);
           dirty = true;

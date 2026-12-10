@@ -74,7 +74,8 @@ function findNearestLoot(engine, bot) {
     else if (it.kindCode === 2 && bot.hp >= 90) continue;
     const dx = it.x - bot.x, dy = it.y - bot.y, d = Math.hypot(dx, dy);
     if (d >= bestD) continue;
-    if (d > 18 && castGridRay(engine.map, bot.x, bot.y, 22, dx / d, dy / d, 0, d).dist < d - 16) continue;
+    const dz = (it.z || 0) - (bot.z || 0) - 14, d3 = Math.hypot(d, dz) || 1;
+    if (d > 18 && castGridRay(engine.map, bot.x, bot.y, (bot.z || 0) + 18, dx / d3, dy / d3, dz / d3, d3).dist < d3 - 16) continue;
     bestD = d; best = it;
   }
   return best;
@@ -143,7 +144,7 @@ function buildBotInput(bot, engine, dt) {
     }
   } else {
     bot.botReaction = 0;
-    const probe = castGridRay(map, bot.x, bot.y, 16, Math.cos(targetYaw), Math.sin(targetYaw), 0, 44);
+    const probe = castGridRay(map, bot.x, bot.y, (bot.z || 0) + 16, Math.cos(targetYaw), Math.sin(targetYaw), 0, 44);
     if (probe.hitType) { if (bot.botStrafeDir > 0) right = 1; else left = 1; }
   }
 

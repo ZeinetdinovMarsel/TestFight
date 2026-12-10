@@ -102,12 +102,18 @@
     ctx.restore();
   }
 
-  function drawSmall3DOverlays(ctx, cam, horizon, projDist, wallDistBuf, STRIP) {
+  function overlayVisible(bufs, ci, py, fwd, tol) {
+    if (App.isFpsPointVisible) return App.isFpsPointVisible(bufs, ci, py, fwd, tol);
+    const w = bufs.wallDistBuf || bufs;
+    return ci >= 0 && ci < w.length && fwd <= w[ci] + tol;
+  }
+
+  function drawSmall3DOverlays(ctx, cam, horizon, projDist, bufs, legacyStrip) {
+    const strip = (bufs && bufs.STRIP) || legacyStrip || 2;
+    const b = bufs && bufs.wallDistBuf ? bufs : { wallDistBuf: bufs, STRIP: strip, RAYS: (bufs && bufs.length) || 0 };
     for (const im of fx.impacts) {
       const p = projectWorld(im.x, im.y, im.z, cam, horizon, projDist);
-      if (!p) continue;
-      const ci = Math.floor(p.x / STRIP);
-      if (ci < 0 || ci >= wallDistBuf.length || p.fwd > wallDistBuf[ci] + 10) continue;
+      if (!p || !overlayVisible(b, Math.floor(p.x / strip), p.y, p.fwd, 10)) continue;
       const sz = Math.max(4, Math.min(18, (2200 / p.fwd)));
       ctx.save();
       ctx.globalAlpha = im.life / im.maxLife;
@@ -119,19 +125,15 @@
       ctx.stroke();
       ctx.restore();
     }
-    for (const b of fx.bursts) {
-      const p = projectWorld(b.x, b.y, b.z, cam, horizon, projDist);
-      if (!p) continue;
-      const ci = Math.floor(p.x / STRIP);
-      if (ci < 0 || ci >= wallDistBuf.length || p.fwd >= wallDistBuf[ci]) continue;
-      ctx.fillStyle = b.col;
+    for (const br of fx.bursts) {
+      const p = projectWorld(br.x, br.y, br.z, cam, horizon, projDist);
+      if (!p || !overlayVisible(b, Math.floor(p.x / strip), p.y, p.fwd, 0)) continue;
+      ctx.fillStyle = br.col;
       ctx.fillRect(p.x - 2.5, p.y - 2.5, 5, 5);
     }
     for (const bl of fx.blasts) {
       const p = projectWorld(bl.x, bl.y, bl.z + 18, cam, horizon, projDist);
-      if (!p) continue;
-      const ci = Math.floor(p.x / STRIP);
-      if (ci < 0 || ci >= wallDistBuf.length || p.fwd >= wallDistBuf[ci] + 16) continue;
+      if (!p || !overlayVisible(b, Math.floor(p.x / strip), p.y, p.fwd, 16)) continue;
       const pr = 1 - bl.life / bl.maxLife;
       const rad = Math.max(16, ((60 + pr * 170) / p.fwd) * projDist);
       ctx.save(); ctx.globalAlpha = bl.life / bl.maxLife;
@@ -142,9 +144,7 @@
     }
     for (const hn of fx.hitNumbers) {
       const p = projectWorld(hn.x, hn.y, hn.z, cam, horizon, projDist);
-      if (!p) continue;
-      const ci = Math.floor(p.x / STRIP);
-      if (ci < 0 || ci >= wallDistBuf.length || p.fwd > wallDistBuf[ci] + 12) continue;
+      if (!p || !overlayVisible(b, Math.floor(p.x / strip), p.y, p.fwd, 12)) continue;
       ctx.save();
       ctx.globalAlpha = Math.min(1, hn.life * 1.6);
       ctx.font = hn.hs ? 'bold 18px sans-serif' : 'bold 14px sans-serif';
@@ -170,49 +170,83 @@
   function drawGroundItem3D(ctx, it, cam, sx, fwd, horizon, projDist, nowPerf) {
     const eyeZ = (cam.z || 0) + (cam.crouch ? FPS_CONST.CROUCH_EYE_H : FPS_CONST.EYE_H);
     const bob = Math.sin(nowPerf * 0.005 + it.id) * 2.5;
-    const yBot = horizon + (eyeZ / fwd) * projDist;
+    const groundZ = Math.max(0, (it.z || 0) - 4);
+    const yBot = horizon + ((eyeZ - groundZ) / fwd) * projDist;
     const py = horizon - ((it.z + bob - eyeZ) / fwd) * projDist;
     const sz = Math.max(8, (20 / fwd) * projDist);
 
-    ctx.fillStyle = 'rgba(15,23,42,0.22)';
-    ctx.beginPath(); ctx.ellipse(sx, yBot, sz * 0.65, Math.max(2, sz * 0.2), 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(15,23,42,0.28)';
+    ctx.beginPath(); ctx.ellipse(sx, yBot, sz * 0.72, Math.max(2.5, sz * 0.22), 0, 0, Math.PI * 2); ctx.fill();
     ctx.lineWidth = 1.8; ctx.strokeStyle = '#0f172a';
     let label = '';
     if (it.kindCode === 0) {
       const sp = (FPS_WEAPONS && FPS_WEAPONS[it.itemIdx]) || FPS_WEAPONS[1];
       if (App.drawFpsGun2D) {
-        const gSc = Math.max(0.16, sz / 42);
-        ctx.save(); ctx.translate(sx, py); ctx.scale(gSc, gSc);
-        App.drawFpsGun2D(ctx, it.itemIdx, it.skinIdx || 0, false);
+        const gSc = Math.max(0.18, sz / 34);
+        ctx.save();
+        ctx.translate(sx, py - sz * 0.12);
+        ctx.rotate(Math.sin(nowPerf * 0.002 + it.id) * 0.14 - 0.12);
+        ctx.scale(gSc, gSc);
+        App.drawFpsGun2D(ctx, it.itemIdx, it.skinIdx || 0, true);
         ctx.restore();
       } else {
-        ctx.fillStyle = sp.color;
-        ctx.fillRect(sx - sz * 0.85, py - sz * 0.24, sz * 1.7, sz * 0.42);
-        ctx.strokeRect(sx - sz * 0.85, py - sz * 0.24, sz * 1.7, sz * 0.42);
+        ctx.fillStyle = sp.color || '#475569';
+        ctx.beginPath();
+        ctx.moveTo(sx - sz * 0.9, py - sz * 0.08); ctx.lineTo(sx - sz * 0.25, py - sz * 0.26);
+        ctx.lineTo(sx + sz * 0.92, py - sz * 0.26); ctx.lineTo(sx + sz * 0.92, py - sz * 0.12);
+        ctx.lineTo(sx + sz * 0.24, py - sz * 0.08); ctx.lineTo(sx + sz * 0.34, py + sz * 0.26);
+        ctx.lineTo(sx + sz * 0.14, py + sz * 0.28); ctx.lineTo(sx - sz * 0.2, py + sz * 0.04);
+        ctx.lineTo(sx - sz * 0.48, py + sz * 0.24); ctx.lineTo(sx - sz * 0.9, py + sz * 0.14);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
       }
       label = `${sp.short} [${it.ammo}]`;
     } else if (it.kindCode === 1) {
-      ctx.fillStyle = '#38bdf8';
-      ctx.fillRect(sx - sz * 0.45, py - sz * 0.48, sz * 0.9, sz * 0.72);
-      ctx.strokeRect(sx - sz * 0.45, py - sz * 0.48, sz * 0.9, sz * 0.72);
+      ctx.fillStyle = '#2563eb';
+      ctx.beginPath();
+      ctx.moveTo(sx - sz * 0.38, py - sz * 0.56); ctx.lineTo(sx - sz * 0.16, py - sz * 0.56);
+      ctx.quadraticCurveTo(sx, py - sz * 0.32, sx + sz * 0.16, py - sz * 0.56);
+      ctx.lineTo(sx + sz * 0.38, py - sz * 0.56); ctx.lineTo(sx + sz * 0.52, py - sz * 0.18);
+      ctx.lineTo(sx + sz * 0.42, py + sz * 0.24); ctx.lineTo(sx - sz * 0.42, py + sz * 0.24);
+      ctx.lineTo(sx - sz * 0.52, py - sz * 0.18); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.moveTo(sx - sz * 0.22, py - sz * 0.22); ctx.lineTo(sx + sz * 0.22, py - sz * 0.22);
+      ctx.lineTo(sx + sz * 0.18, py + sz * 0.1); ctx.lineTo(sx - sz * 0.18, py + sz * 0.1);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
       label = `🛡️ +${it.ammo}`;
     } else if (it.kindCode === 2) {
+      ctx.beginPath(); ctx.arc(sx, py - sz * 0.46, sz * 0.16, Math.PI, 0); ctx.stroke();
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.moveTo(sx - sz * 0.46, py - sz * 0.36); ctx.lineTo(sx - sz * 0.26, py - sz * 0.48);
+      ctx.lineTo(sx + sz * 0.5, py - sz * 0.48); ctx.lineTo(sx + sz * 0.34, py - sz * 0.36);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#94a3b8';
+      ctx.beginPath();
+      ctx.moveTo(sx + sz * 0.34, py - sz * 0.36); ctx.lineTo(sx + sz * 0.5, py - sz * 0.48);
+      ctx.lineTo(sx + sz * 0.5, py + sz * 0.08); ctx.lineTo(sx + sz * 0.34, py + sz * 0.22);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#f8fafc';
-      ctx.fillRect(sx - sz * 0.45, py - sz * 0.45, sz * 0.9, sz * 0.72);
-      ctx.strokeRect(sx - sz * 0.45, py - sz * 0.45, sz * 0.9, sz * 0.72);
+      ctx.fillRect(sx - sz * 0.46, py - sz * 0.36, sz * 0.8, sz * 0.58);
+      ctx.strokeRect(sx - sz * 0.46, py - sz * 0.36, sz * 0.8, sz * 0.58);
       ctx.fillStyle = '#dc2626';
-      ctx.fillRect(sx - sz * 0.26, py - sz * 0.14, sz * 0.52, sz * 0.14);
-      ctx.fillRect(sx - sz * 0.08, py - sz * 0.32, sz * 0.16, sz * 0.5);
+      ctx.fillRect(sx - sz * 0.24, py - sz * 0.14, sz * 0.36, sz * 0.12);
+      ctx.fillRect(sx - sz * 0.12, py - sz * 0.26, sz * 0.12, sz * 0.36);
       label = `❤️ +${it.ammo}`;
     } else {
       const gSpec = FPS_GRENADES[it.itemIdx] || FPS_GRENADES[0];
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(sx - sz * 0.08, py - sz * 0.56, sz * 0.16, sz * 0.14);
+      ctx.strokeRect(sx - sz * 0.08, py - sz * 0.56, sz * 0.16, sz * 0.14);
+      ctx.beginPath(); ctx.arc(sx + sz * 0.16, py - sz * 0.52, sz * 0.11, 0, Math.PI * 2); ctx.stroke();
       ctx.fillStyle = gSpec.color;
-      ctx.beginPath(); ctx.arc(sx, py - sz * 0.2, sz * 0.32, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(sx, py - sz * 0.16, sz * 0.26, sz * 0.32, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       label = gSpec.icon;
     }
     if (fwd < 220 && label) {
       ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillStyle = '#0f172a'; ctx.fillText(label, sx, py - sz * 0.65);
+      ctx.fillStyle = '#0f172a'; ctx.fillText(label, sx, py - sz * 0.72);
     }
   }
 

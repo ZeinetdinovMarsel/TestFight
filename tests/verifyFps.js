@@ -8,7 +8,7 @@ const path = require('path');
 const Shared = require('../shared/constants');
 const {
   FPS_CONST, FPS_WEAPONS, FPS_WEAPON_SKINS, FPS_GG_LADDER, FPS_MAPS, pickFpsMap, splitFpsTeams, parseFpsMap,
-  stepFpsPlayer, castGridRay, intersectRayHitbox, tileAt
+  stepFpsPlayer, castGridRay, intersectRayHitbox, tileAt, isTileBlocking, tileHeight
 } = Shared;
 const { FpsEngine } = require('../server/fpsEngine');
 const { FpsLagComp } = require('../server/fpsLagComp');
@@ -24,24 +24,52 @@ function runFpsTests() {
     const pm = parseFpsMap(mDef);
     assert(pm.tSpawns.length >= 6 && pm.ctSpawns.length >= 6 && pm.dmSpawns.length >= 10, `${mDef.id} spawns`);
     for (const [k, pts] of Object.entries(mDef.routes)) {
+      let curZ = 0;
       pts.forEach((pt, idx) => {
-        const ch = tileAt(pm, Math.floor(pt.x / pm.tile), Math.floor(pt.y / pm.tile));
-        assert(!['#', 'C', 'X'].includes(ch), `${mDef.id} route ${k}[${idx}] hits blocking cell ${ch}`);
+        if (idx === 0) {
+          const ch = tileAt(pm, Math.floor(pt.x / pm.tile), Math.floor(pt.y / pm.tile));
+          assert(!['#', '^', 'C', 'D', 'B', 'W', 'X'].includes(ch) && !isTileBlocking(ch, curZ), `${mDef.id} route ${k}[0] hits blocking cell ${ch}`);
+          curZ = ch === 'H' ? FPS_CONST.PLAT_H : (ch === '=' ? FPS_CONST.RAMP_H : 0);
+          return;
+        }
+        const prev = pts[idx - 1], n = Math.ceil(Math.hypot(pt.x - prev.x, pt.y - prev.y) / 8);
+        for (let s = 1; s <= n; s++) {
+          const sc = tileAt(pm, Math.floor((prev.x + (pt.x - prev.x) * (s / n)) / pm.tile), Math.floor((prev.y + (pt.y - prev.y) * (s / n)) / pm.tile));
+          assert(!isTileBlocking(sc, curZ), `${mDef.id} route ${k}[${idx - 1}->${idx}] LOS blocked by ${sc} at z=${curZ}`);
+          curZ = sc === 'H' ? FPS_CONST.PLAT_H : (sc === '=' ? FPS_CONST.RAMP_H : 0);
+        }
       });
     }
+    const T = pm.tile; const q = [[Math.floor(pm.tSpawns[0].x / T), Math.floor(pm.tSpawns[0].y / T), 0]];
+    const reach = new Set([`${q[0][0]},${q[0][1]}`]);
+    while (q.length) {
+      const [cx, cy, cz] = q.shift();
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = cx + dx, ny = cy + dy; if (nx < 0 || ny < 0 || nx >= pm.cols || ny >= pm.rows) continue;
+        const ch = pm.grid[ny][nx]; if (isTileBlocking(ch, cz)) continue;
+        const nz = ch === 'H' ? FPS_CONST.PLAT_H : (ch === '=' ? FPS_CONST.RAMP_H : 0);
+        if (!reach.has(`${nx},${ny}`)) { reach.add(`${nx},${ny}`); q.push([nx, ny, nz]); }
+      }
+    }
+    [...pm.tSpawns, ...pm.ctSpawns, pm.sites.A, pm.sites.B].forEach(p => assert(reach.has(`${Math.floor(p.x / T)},${Math.floor(p.y / T)}`), `${mDef.id} unreachable point`));
   }
   const map = parseFpsMap(FPS_MAPS[0]);
 
-  // Crate ray vs head ray test + crate top + point-blank hitbox
-  const crateX = 8.5 * FPS_CONST.TILE;
-  const crateY = 2.5 * FPS_CONST.TILE;
-  const lowRay = castGridRay(map, crateX - 96, crateY, 12, 1, 0, 0, 400);
-  assert.strictEqual(lowRay.hitType, 'X', 'Low shot must be blocked by half-crate X');
-  const highRay = castGridRay(map, crateX - 96, crateY, FPS_CONST.EYE_H, 1, 0, 0, 400);
-  assert.notStrictEqual(highRay.hitType, 'X', 'Standing eye ray must clear half-crate X');
-  const downLen = Math.hypot(0.75, -0.66);
-  const topCrate = castGridRay(map, crateX - 60, crateY, 64, 0.75 / downLen, 0, -0.66 / downLen, 400);
-  assert(topCrate.hitType === 'X' && topCrate.side === 2, 'Downward ray onto crate must hit top face');
+  // Multi-height raycast & ramp->platform elevation checks
+  assert(tileHeight('^') > tileHeight('#') && tileHeight('B') > tileHeight('W') && tileHeight('W') > tileHeight('X') && tileHeight('=') === FPS_CONST.RAMP_H, 'Height tiers ordered');
+  const crateX = 24.5 * FPS_CONST.TILE, crateY = 4.5 * FPS_CONST.TILE;
+  assert.strictEqual(tileAt(map, 24, 4), 'X', 'dust2 crate fixture cell');
+  assert.strictEqual(castGridRay(map, crateX - 96, crateY, 12, 1, 0, 0, 400).hitType, 'X', 'Low shot blocked by X');
+  assert.notStrictEqual(castGridRay(map, crateX - 96, crateY, FPS_CONST.EYE_H, 1, 0, 0, 400).hitType, 'X', 'Eye ray clears X');
+  const dl = Math.hypot(0.75, -0.66);
+  const topCrate = castGridRay(map, crateX - 60, crateY, 64, 0.75 / dl, 0, -0.66 / dl, 400);
+  assert(topCrate.hitType === 'X' && topCrate.side === 2, 'Downward ray onto crate hits top face');
+  assert.strictEqual(castGridRay(map, 13.5 * FPS_CONST.TILE, 15.5 * FPS_CONST.TILE, 42, 0.2, 0, -0.98, 120).hitType, 'H', 'Downward shot hits platform H underfoot');
+  assert.notStrictEqual(castGridRay(map, 4.5 * FPS_CONST.TILE, 5.2 * FPS_CONST.TILE, 24, 0, 1, 0, 220).hitType, 'A', 'Low ray passes under arch A');
+  assert.strictEqual(castGridRay(map, 4.5 * FPS_CONST.TILE, 5.2 * FPS_CONST.TILE, 64, 0, 1, 0, 220).hitType, 'A', 'High ray hits arch A');
+  const sRamp = { x: 16.5 * FPS_CONST.TILE, y: 15.5 * FPS_CONST.TILE, z: 0, vz: 0, yaw: Math.PI, pitch: 0, crouch: false, onGround: true };
+  for (let i = 0; i < 45; i++) stepFpsPlayer(sRamp, { fwd: 1, yaw: Math.PI }, map, FPS_CONST.STEP_DT);
+  assert(sRamp.z >= FPS_CONST.PLAT_H - 1, `Ramp must elevate player onto H platform (z=${sRamp.z})`);
 
   const hitHead = intersectRayHitbox(crateX - 96, crateY, 43, 1, 0, 0, { x: crateX + 64, y: crateY, z: 0, crouch: false }, 300);
   assert(hitHead && hitHead.headshot, 'Standing target head over half-crate must be hittable');
@@ -153,22 +181,22 @@ function runFpsTests() {
   assert.strictEqual(dmEng.mapDef.id, 'mirage');
   const d1 = dmEng.playersById.get('d1'), d2 = dmEng.playersById.get('d2');
   assert(d1.spawnShield > 0 && dmEng.handleAction('d1', { action: 'buy', itemId: 'awp' }) && d1.slots.primary === 7, 'DM free buy swap works');
-  d1.spawnShield = 0; d2.spawnShield = 0; d1.x = dmEng.map.sites.A.x - 90; d1.y = dmEng.map.sites.A.y; d1.yaw = 0; d1.pitch = 0;
-  d2.x = dmEng.map.sites.A.x + 15; d2.y = dmEng.map.sites.A.y; d2.yaw = Math.PI; d2.hp = 20; d2.armor = 0; d2.flashLeft = 2.5;
-  dmEng.setInput('d1', { cmds: [{ seq: 1, yaw: 0, pitch: 0, wIdx: 8, nade: 1 }] });
+  d1.spawnShield = 0; d2.spawnShield = 0; d1.x = dmEng.map.sites.A.x + 115; d1.y = dmEng.map.sites.A.y; d1.yaw = Math.PI; d1.pitch = 0;
+  d2.x = dmEng.map.sites.A.x + 15; d2.y = dmEng.map.sites.A.y; d2.yaw = 0; d2.hp = 20; d2.armor = 0; d2.flashLeft = 2.5;
+  dmEng.setInput('d1', { cmds: [{ seq: 1, yaw: Math.PI, pitch: 0, wIdx: 8, nade: 1 }] });
   for (let s = 0; s < 50; s++) dmEng.step(1 / 30);
   assert(d1.wIdx === 7, 'Quick-throw [G] emptying held nade slot must restore gun');
   assert(!d2.alive && d2.flashLeft === 0 && d2.respawnLeft > 1.0, 'HE kill in DM must clear flashLeft & trigger respawn delay');
   d2.alive = true; d2.hp = 100; d2.respawnLeft = 0;
   d1.alive = false; d1.respawnLeft = 0.2;
-  dmEng.setInput('d1', { cmds: [{ seq: 2, yaw: 0, pitch: 0, nade: 2 }] });
+  dmEng.setInput('d1', { cmds: [{ seq: 2, yaw: Math.PI, pitch: 0, nade: 2 }] });
   for (let s = 0; s < 40; s++) dmEng.step(1 / 30);
   assert(d1.alive && d1.slots.primary === 7, 'DM respawn must preserve bought AWP primary');
-  d1.x = dmEng.map.sites.A.x - 90; d1.y = dmEng.map.sites.A.y; d1.spawnShield = 0;
-  dmEng.setInput('d1', { cmds: [{ seq: 3, yaw: 0, pitch: 0, nade: 2 }] });
+  d1.x = dmEng.map.sites.A.x + 115; d1.y = dmEng.map.sites.A.y; d1.yaw = Math.PI; d1.spawnShield = 0;
+  dmEng.setInput('d1', { cmds: [{ seq: 3, yaw: Math.PI, pitch: 0, nade: 2 }] });
   for (let s = 0; s < 40; s++) dmEng.step(1 / 30);
   assert(dmEng.smokes.length >= 1, 'Smoke grenade deploys');
-  dmEng.setInput('d1', { cmds: [{ seq: 4, yaw: 0, pitch: 0, nade: 3 }] });
+  dmEng.setInput('d1', { cmds: [{ seq: 4, yaw: Math.PI, pitch: 0, nade: 3 }] });
   for (let s = 0; s < 35; s++) dmEng.step(1 / 30);
   assert(d2.flashLeft > 0, 'Flashbang blinds target');
   d2.alive = false; d2.respawnLeft = 0.2;
@@ -243,7 +271,10 @@ function runFpsTests() {
   win.PencilApp.drawFpsViewmodel(ctxStub, { idx: 0, wIdx: 5, recoil: 0.5, team: 'CT', scoped: false, isSpec: false }, win.PencilApp.fpsNet);
   win.PencilApp.fpsNet.canBuy = false;
   assert.strictEqual(win.PencilApp.toggleFpsBuyMenu(), false, 'Shop must refuse opening when !canBuy');
-  win.PencilApp.fpsFx.drawGroundItem3D(ctxStub, { id: 1, kindCode: 0, itemIdx: 5, ammo: 30, z: 4, skinIdx: 2 }, { x: 200, y: 200, z: 0, yaw: 0, pitch: 0 }, 400, 120, 270, 500, 100);
+  for (const kc of [0, 1, 2, 3]) win.PencilApp.fpsFx.drawGroundItem3D(ctxStub, { id: kc + 1, kindCode: kc, itemIdx: 5, ammo: 30, z: 4, skinIdx: 2 }, { x: 200, y: 200, z: 26, yaw: 0, pitch: 0 }, 400, 120, 270, 500, 100);
+  const savedGun = win.PencilApp.drawFpsGun2D; win.PencilApp.drawFpsGun2D = null;
+  win.PencilApp.fpsFx.drawGroundItem3D(ctxStub, { id: 9, kindCode: 0, itemIdx: 5, ammo: 30, z: 4 }, { x: 200, y: 200, z: 0, yaw: 0, pitch: 0 }, 400, 120, 270, 500, 100);
+  win.PencilApp.drawFpsGun2D = savedGun;
   win.PencilApp.fpsFx.addImpact(300, 300, 32, 3, 86);
   win.PencilApp.fpsFx.addKillDeathFx({ x: 300, y: 300, z: 0, yaw: 0 }, { team: 'T', color: '#dc2626' }, true);
   win.PencilApp.fpsNet.latched.nade = 1;

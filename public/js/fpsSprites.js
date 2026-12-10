@@ -7,8 +7,22 @@
   const W = FPS_CONST.RENDER_W;
   const H = FPS_CONST.RENDER_H;
 
+  function isPointVisible(bufs, ci, y, fwd, tol = 0) {
+    if (ci < 0 || ci >= bufs.RAYS || fwd >= bufs.wallDistBuf[ci] + tol) return false;
+    const occs = bufs.colOccs && bufs.colOccs[ci];
+    if (occs) {
+      for (let k = 0; k < occs.length; k++) {
+        const sp = occs[k];
+        if (fwd > sp.dist + tol && y >= sp.topY && y <= sp.botY) return false;
+      }
+    } else if (bufs.crateDistBuf && fwd >= bufs.crateDistBuf[ci] + tol && y >= bufs.crateTopBuf[ci]) {
+      return false;
+    }
+    return true;
+  }
+
   function clipAndDrawSprite(ctx, cam, horizon, projDist, obj, bufs, drawFn) {
-    const { STRIP, RAYS, wallDistBuf, crateDistBuf, crateTopBuf } = bufs;
+    const { STRIP, RAYS, wallDistBuf, crateDistBuf, crateTopBuf, colOccs } = bufs;
     const dx = obj.x - cam.x, dy = obj.y - cam.y;
     const fwd = dx * Math.cos(cam.yaw) + dy * Math.sin(cam.yaw);
     if (fwd < 14) return;
@@ -22,9 +36,30 @@
     ctx.beginPath();
     let anyVis = false;
     for (let i = i0; i <= i1; i++) {
-      if (fwd < wallDistBuf[i]) {
-        const maxY = fwd >= crateDistBuf[i] ? crateTopBuf[i] : H;
-        if (maxY > 0) { ctx.rect(i * STRIP, 0, STRIP + 0.5, maxY); anyVis = true; }
+      if (fwd >= wallDistBuf[i]) continue;
+      let segs = [0, H];
+      const occs = colOccs && colOccs[i];
+      if (occs) {
+        for (let k = 0; k < occs.length && segs.length; k++) {
+          const sp = occs[k];
+          if (fwd <= sp.dist) continue;
+          const next = [];
+          for (let s = 0; s < segs.length; s += 2) {
+            const a = segs[s], b = segs[s + 1];
+            if (sp.botY <= a || sp.topY >= b) { next.push(a, b); continue; }
+            if (sp.topY > a) next.push(a, sp.topY);
+            if (sp.botY < b) next.push(sp.botY, b);
+          }
+          segs = next;
+        }
+      } else if (fwd >= crateDistBuf[i]) {
+        segs = crateTopBuf[i] > 0 ? [0, crateTopBuf[i]] : [];
+      }
+      for (let s = 0; s < segs.length; s += 2) {
+        if (segs[s + 1] - segs[s] > 0.5) {
+          ctx.rect(i * STRIP, segs[s], STRIP + 0.5, segs[s + 1] - segs[s]);
+          anyVis = true;
+        }
       }
     }
     if (anyVis) { ctx.clip(); drawFn(ctx, sx, fwd, horizon, projDist); }
@@ -73,7 +108,9 @@
       let vis = false;
       for (let i = s0; i <= s1; i++) {
         const u = Math.max(0, Math.min(1, Math.abs(i * STRIP - p1.x) / spanX));
-        if (a.fwd + (b.fwd - a.fwd) * u < wallDistBuf[i]) { ctx.rect(i * STRIP, 0, STRIP + 0.5, H); vis = true; }
+        const tf = a.fwd + (b.fwd - a.fwd) * u;
+        const ty = p1.y + (p2.y - p1.y) * u;
+        if (isPointVisible(bufs, i, ty, tf, 0)) { ctx.rect(i * STRIP, 0, STRIP + 0.5, H); vis = true; }
       }
       if (vis) {
         ctx.clip();
@@ -143,8 +180,9 @@
       });
     }
     drawTracers(ctx, net.tracers, cam, horizon, projDist, bufs);
-    if (App.fpsFx) App.fpsFx.drawSmall3DOverlays(ctx, cam, horizon, projDist, bufs.wallDistBuf, bufs.STRIP);
+    if (App.fpsFx) App.fpsFx.drawSmall3DOverlays(ctx, cam, horizon, projDist, bufs);
   }
 
+  App.isFpsPointVisible = isPointVisible;
   App.drawFpsEntities = drawFpsEntities;
 })();

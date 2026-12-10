@@ -3,7 +3,7 @@
 
   const App = window.PencilApp;
   const { Shared } = App;
-  const { FPS_CONST, tileAt } = Shared;
+  const { FPS_CONST, tileAt, tileHeight } = Shared;
 
   const W = FPS_CONST.RENDER_W;
   const H = FPS_CONST.RENDER_H;
@@ -12,6 +12,7 @@
   const wallDistBuf = new Float32Array(RAYS);
   const crateDistBuf = new Float32Array(RAYS);
   const crateTopBuf = new Float32Array(RAYS);
+  const colOccs = Array.from({ length: RAYS }, () => []);
 
   function getCameraPose(net, remoteList) {
     const auth = net.lastAuthByIdx.get(net.myIdx);
@@ -84,6 +85,15 @@
     ctx.beginPath(); ctx.moveTo(0, hY); ctx.lineTo(W, hY); ctx.stroke();
   }
 
+  function getTopColor(ch, map) {
+    const pal = (map && map.palette) || {};
+    if (ch === 'H') return pal.flrTop || '#d6c5a3';
+    if (ch === '=') return pal.flrBot || '#cbb792';
+    if (ch === 'W') return map && map.id === 'office' ? '#94a3b8' : (pal.wallBg || '#e5dec9');
+    if (ch === 'B') return map && map.id === 'office' ? '#475569' : (pal.crateBg || '#c28b4e');
+    return pal.crateBg || '#d4a36a';
+  }
+
   function drawWallColumn(ctx, ch, side, u, sx, topY, botY, dist, map) {
     const h = Math.max(1, botY - topY);
     const tex = App.getFpsTexture && App.getFpsTexture(ch, map);
@@ -94,7 +104,7 @@
       ctx.fillStyle = ch === 'C' ? '#334155' : (ch === 'X' ? '#d4b483' : '#f1ede4');
       ctx.fillRect(sx, topY, STRIP, h);
     }
-    const shade = (side ? 0.14 : 0) + Math.min(0.45, dist / 1450);
+    const shade = (side ? 0.14 : 0) + Math.min(0.45, dist / 1650);
     if (shade > 0.02) {
       ctx.fillStyle = `rgba(30,41,59,${shade.toFixed(2)})`;
       ctx.fillRect(sx, topY, STRIP, h);
@@ -120,6 +130,7 @@
 
       let gx = Math.floor(cam.x / T);
       let gy = Math.floor(cam.y / T);
+      let prevCh = tileAt(map, gx, gy);
       const stX = dx >= 0 ? 1 : -1;
       const stY = dy >= 0 ? 1 : -1;
       const tDX = Math.abs(dx) > 1e-6 ? T / Math.abs(dx) : 1e9;
@@ -127,54 +138,95 @@
       let tMX = Math.abs(dx) > 1e-6 ? ((stX > 0 ? (gx + 1) * T - cam.x : cam.x - gx * T) / Math.abs(dx)) : 1e9;
       let tMY = Math.abs(dy) > 1e-6 ? ((stY > 0 ? (gy + 1) * T - cam.y : cam.y - gy * T) / Math.abs(dy)) : 1e9;
 
-      let wallDist = 1600, wallType = '#', wallSide = 0, wallU = 0;
-      const crateHits = [];
+      let wallDist = 2200, wallType = '#', wallSide = 0, wallU = 0, wallH = FPS_CONST.WALL_H;
+      const feats = [];
+      const occs = colOccs[i];
+      occs.length = 0;
+      crateDistBuf[i] = 9999;
+      crateTopBuf[i] = H;
 
-      for (let s = 0; s < 42; s++) {
-        let side = 0, dist = 0;
-        if (tMX < tMY) { dist = tMX; tMX += tDX; gx += stX; side = 0; }
-        else { dist = tMY; tMY += tDY; gy += stY; side = 1; }
+      if (prevCh === 'A' || prevCh === 'H' || prevCh === '=' || prevCh === 'X' || prevCh === 'B' || prevCh === 'W') {
+        const e0 = Math.max(4.5, Math.min(tMX, tMY) * perp);
+        feats.push({ ch: prevCh, dist: 4, exitDist: e0, side: 0, u: 0.5, botZ: prevCh === 'A' ? (FPS_CONST.ARCH_BOT || 48) : 0, topZ: prevCh === 'A' ? (FPS_CONST.ARCH_TOP || 92) : tileHeight(prevCh), solidFace: false });
+      }
+
+      for (let s = 0; s < 54; s++) {
+        let side = 0, rawDist = 0;
+        if (tMX < tMY) { rawDist = tMX; tMX += tDX; gx += stX; side = 0; }
+        else { rawDist = tMY; tMY += tDY; gy += stY; side = 1; }
+        const rawExit = Math.min(tMX, tMY);
         const ch = tileAt(map, gx, gy);
-        if (ch === 'X' && crateHits.length < 3) {
-          const hitCoord = side === 0 ? (cam.y + dy * dist) : (cam.x + dx * dist);
-          crateHits.push({ dist, side, u: ((hitCoord % T) + T) % T / T });
-        } else if (ch === '#' || ch === 'C') {
-          wallDist = dist; wallType = ch; wallSide = side;
-          const hitCoord = side === 0 ? (cam.y + dy * dist) : (cam.x + dx * dist);
-          wallU = ((hitCoord % T) + T) % T / T;
+        const hitCoord = side === 0 ? (cam.y + dy * rawDist) : (cam.x + dx * rawDist);
+        const u = ((hitCoord % T) + T) % T / T;
+
+        if (ch === '^' || ch === '#' || ch === 'C' || ch === 'D') {
+          wallDist = rawDist; wallType = ch; wallSide = side; wallU = u; wallH = tileHeight(ch);
           break;
         }
+        if (feats.length < 26 && (ch === 'A' || ch === 'B' || ch === 'W' || ch === 'X' || ch === 'H' || ch === '=')) {
+          const dist = Math.max(4, rawDist * perp);
+          const exitDist = Math.max(dist + 1, rawExit * perp);
+          const botZ = ch === 'A' ? FPS_CONST.ARCH_BOT : 0;
+          const topZ = ch === 'A' ? FPS_CONST.ARCH_TOP : tileHeight(ch);
+          const solidFace = ch === 'A' || !(prevCh === ch && (ch === 'H' || ch === '='));
+          feats.push({ ch, dist, exitDist, side, u, botZ, topZ, solidFace });
+
+          if (ch !== 'A' && ch !== '=') {
+            const yMin = horizon - ((topZ - eyeZ) / (eyeZ > topZ ? exitDist : dist)) * projDist;
+            if (crateDistBuf[i] > 2100 || yMin < crateTopBuf[i]) {
+              crateDistBuf[i] = dist;
+              crateTopBuf[i] = yMin;
+            }
+          }
+        }
+        prevCh = ch;
       }
 
       const sx = i * STRIP;
       const pWall = Math.max(8, wallDist * perp);
-      const wTop = horizon - ((FPS_CONST.WALL_H - eyeZ) / pWall) * projDist;
+      const wTop = horizon - ((wallH - eyeZ) / pWall) * projDist;
       const wBot = horizon + (eyeZ / pWall) * projDist;
       drawWallColumn(ctx, wallType, wallSide, wallU, sx, wTop, wBot, pWall, map);
       wallDistBuf[i] = pWall;
 
-      if (i > 0 && (Math.abs(pWall - prevWallD) > 22 || (wallSide !== prevSide && Math.min(pWall, prevWallD) < 380))) {
+      if (i > 0 && (Math.abs(pWall - prevWallD) > 22 || (wallSide !== prevSide && Math.min(pWall, prevWallD) < 420))) {
         ctx.fillStyle = '#0f172a';
         ctx.fillRect(sx, Math.min(wTop, horizon), 1.5, Math.max(4, wBot - wTop));
       }
       prevWallD = pWall;
       prevSide = wallSide;
 
-      crateDistBuf[i] = 9999;
-      crateTopBuf[i] = H;
-      for (let k = crateHits.length - 1; k >= 0; k--) {
-        const ch = crateHits[k];
-        if (ch.dist >= wallDist) continue;
-        const pCrate = Math.max(8, ch.dist * perp);
-        const cTop = horizon - ((FPS_CONST.CRATE_H - eyeZ) / pCrate) * projDist;
-        const cBot = horizon + (eyeZ / pCrate) * projDist;
-        drawWallColumn(ctx, 'X', ch.side, ch.u, sx, cTop, cBot, pCrate, map);
-        if (k === 0) { crateDistBuf[i] = pCrate; crateTopBuf[i] = cTop; }
+      for (let k = feats.length - 1; k >= 0; k--) {
+        const ft = feats[k];
+        const yTopF = horizon - ((ft.topZ - eyeZ) / ft.dist) * projDist;
+        const yBotF = horizon - ((ft.botZ - eyeZ) / ft.dist) * projDist;
+        if (ft.solidFace && yBotF > yTopF) {
+          drawWallColumn(ctx, ft.ch, ft.side, ft.u, sx, yTopF, yBotF, ft.dist, map);
+          occs.push({ dist: ft.dist, topY: yTopF, botY: yBotF });
+        }
+        if (ft.botZ === 0 && eyeZ > ft.topZ) {
+          const yTopB = horizon - ((ft.topZ - eyeZ) / ft.exitDist) * projDist;
+          const cy0 = Math.max(-2, yTopB), cy1 = Math.min(H + 2, yTopF);
+          if (cy1 > cy0 + 0.2) {
+            ctx.fillStyle = getTopColor(ft.ch, map);
+            ctx.fillRect(sx, cy0, STRIP, cy1 - cy0 + 0.6);
+            if (ft.solidFace) { ctx.fillStyle = '#1e293b'; ctx.fillRect(sx, yTopF - 1, STRIP, 1.3); }
+            occs.push({ dist: ft.exitDist, topY: yTopB, botY: yTopF });
+          }
+        } else if (ft.botZ > 0 && eyeZ < ft.botZ) {
+          const yBotB = horizon - ((ft.botZ - eyeZ) / ft.exitDist) * projDist;
+          const cy0 = Math.max(-2, yBotF), cy1 = Math.min(H + 2, yBotB);
+          if (cy1 > cy0 + 0.2) {
+            ctx.fillStyle = 'rgba(15,23,42,0.56)';
+            ctx.fillRect(sx, cy0, STRIP, cy1 - cy0 + 0.6);
+            occs.push({ dist: ft.exitDist, topY: yBotF, botY: yBotB });
+          }
+        }
       }
     }
   }
 
-  const bufs = { STRIP, RAYS, wallDistBuf, crateDistBuf, crateTopBuf };
+  const bufs = { STRIP, RAYS, wallDistBuf, crateDistBuf, crateTopBuf, colOccs };
 
   function renderFpsScene(ctx, nowPerf) {
     const net = App.fpsNet;
