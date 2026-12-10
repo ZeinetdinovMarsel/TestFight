@@ -1,9 +1,9 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="ru">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <title>РўРµС‚СЂР°РґРЅС‹Р№ Р—Р°РјРµСЃ вЂ” РљС‚Рѕ Р·Р°РєР°Р·С‹РІР°РµС‚?</title>
+  <title>Тетрадный Замес — Кто заказывает?</title>
   <link rel="stylesheet" href="style.css?v=fix8">
 </head>
 <body>
@@ -11,13 +11,13 @@
     <!-- Top Header -->
     <header class="top" id="topHeader">
       <div class="top-left">
-        <h1 class="title">вњЏпёЏ РўРµС‚СЂР°РґРЅС‹Р№ <span>Р—Р°РјРµСЃ</span></h1>
-        <p class="sub" id="subTitle">Р‘С‹СЃС‚СЂР°СЏ РєР°С‚РєР° ~90 СЃРµРє В· РљС‚Рѕ РїРѕСЃР»РµРґРЅРёР№ РїРѕ РѕС‡РєР°Рј вЂ” <b>С‚РѕС‚ Р·Р°РєР°Р·С‹РІР°РµС‚!</b></p>
+        <h1 class="title">✏️ Тетрадный <span>Замес</span></h1>
+        <p class="sub" id="subTitle">Быстрая катка ~90 сек · Кто последний по очкам — <b>тот заказывает!</b></p>
       </div>
       <div class="top-right">
-        <button type="button" id="btnSound" class="button secondary btn-sm" title="Р’РєР»СЋС‡РёС‚СЊ/РІС‹РєР»СЋС‡РёС‚СЊ Р·РІСѓРє">рџ”Љ Р—РІСѓРє</button>
-        <button type="button" id="btnServerConfig" class="button secondary btn-sm" title="РђРґСЂРµСЃ СЃРµСЂРІРµСЂР°">вљ™ РЎРµСЂРІРµСЂ</button>
-        <button type="button" id="btnOpenAdmin" class="button secondary btn-sm" title="РџР°РЅРµР»СЊ РѕСЂРіР°РЅРёР·Р°С‚РѕСЂР°">рџ”‘ РђРґРјРёРЅ</button>
+        <button type="button" id="btnSound" class="button secondary btn-sm" title="Включить/выключить звук">🔊 Звук</button>
+        <button type="button" id="btnServerConfig" class="button secondary btn-sm" title="Адрес сервера">⚙ Сервер</button>
+        <button type="button" id="btnOpenAdmin" class="button secondary btn-sm" title="Панель организатора">🔑 Админ</button>
       </div>
     </header>
 
@@ -26,32 +26,32 @@
     <!-- Screen 1: Unified Gartic-Style Lobby -->
     <main id="lobbyView" class="lobby-view">
       <section class="card p2p-gate hidden" id="p2pGate">
-        <h2 class="section-title" style="margin-bottom:6px;">рџЊђ РРіСЂРѕРІР°СЏ РєРѕРјРЅР°С‚Р° P2P (Beget)</h2>
-        <p class="p2p-gate-sub">РҐРѕСЃС‚ Р·Р°РїСѓСЃРєР°РµС‚ РёРіСЂСѓ РїСЂСЏРјРѕ РІ Р±СЂР°СѓР·РµСЂРµ, РґСЂСѓР·СЊСЏ Р·Р°С…РѕРґСЏС‚ РїРѕ 4-Р·РЅР°С‡РЅРѕРјСѓ РєРѕРґСѓ РёР»Рё СЃСЃС‹Р»РєРµ.</p>
+        <h2 class="section-title" style="margin-bottom:6px;">🌐 Игровая комната P2P (Beget)</h2>
+        <p class="p2p-gate-sub">Хост запускает игру прямо в браузере, друзья заходят по 4-значному коду или ссылке.</p>
         <div class="p2p-gate-row">
-          <input type="text" id="p2pGateName" class="input-text" maxlength="18" placeholder="Р’Р°С€ РЅРёРєРЅРµР№Рј...">
-          <button type="button" id="btnP2pCreate" class="button btn-primary-lg" style="margin:0;">рџЏ  РЎРѕР·РґР°С‚СЊ РєРѕРјРЅР°С‚Сѓ</button>
+          <input type="text" id="p2pGateName" class="input-text" maxlength="18" placeholder="Ваш никнейм...">
+          <button type="button" id="btnP2pCreate" class="button btn-primary-lg" style="margin:0;">🏠 Создать комнату</button>
         </div>
         <div class="p2p-gate-join">
-          <input type="text" id="p2pRoomInput" class="input-text p2p-code-input" maxlength="4" placeholder="РљРћР”">
-          <button type="button" id="btnP2pJoin" class="button secondary">рџљЂ Р’РѕР№С‚Рё РїРѕ РєРѕРґСѓ</button>
+          <input type="text" id="p2pRoomInput" class="input-text p2p-code-input" maxlength="4" placeholder="КОД">
+          <button type="button" id="btnP2pJoin" class="button secondary">🚀 Войти по коду</button>
         </div>
         <div id="p2pGateStatus" class="p2p-gate-status hidden"></div>
       </section>
 
       <div class="p2p-banner hidden" id="p2pBanner">
         <div class="p2p-banner-left">
-          <span>РљРѕРјРЅР°С‚Р°: <strong id="p2pRoomCode" class="p2p-code-tag">----</strong></span>
-          <button type="button" id="btnP2pCopy" class="button secondary btn-xs">рџ“‹ РЎСЃС‹Р»РєР°</button>
-          <span id="p2pHostWarn" class="p2p-host-warn hidden">вљ  Р’С‹ С…РѕСЃС‚ вЂ” РЅРµ Р·Р°РєСЂС‹РІР°Р№С‚Рµ Рё РЅРµ СЃРІРѕСЂР°С‡РёРІР°Р№С‚Рµ РІРєР»Р°РґРєСѓ</span>
+          <span>Комната: <strong id="p2pRoomCode" class="p2p-code-tag">----</strong></span>
+          <button type="button" id="btnP2pCopy" class="button secondary btn-xs">📋 Ссылка</button>
+          <span id="p2pHostWarn" class="p2p-host-warn hidden">⚠ Вы хост — не закрывайте и не сворачивайте вкладку</span>
         </div>
-        <button type="button" id="btnP2pLeave" class="button danger btn-xs">вњ– Р’С‹Р№С‚Рё</button>
+        <button type="button" id="btnP2pLeave" class="button danger btn-xs">✖ Выйти</button>
       </div>
 
       <section class="card mode-bar" id="modeBar">
         <div class="mode-bar-head">
-          <h2 class="section-title">рџЋ® Р РµР¶РёРј РёРіСЂС‹</h2>
-          <span class="mode-admin-hint" id="modeAdminHint">рџ”’ Р РµР¶РёРј Рё СЃС‚Р°СЂС‚ РІС‹Р±РёСЂР°РµС‚ Р°РґРјРёРЅ</span>
+          <h2 class="section-title">🎮 Режим игры</h2>
+          <span class="mode-admin-hint" id="modeAdminHint">🔒 Режим и старт выбирает админ</span>
         </div>
         <div class="mode-cards" id="modeCards"></div>
       </section>
@@ -60,23 +60,23 @@
         <!-- Profile & Action -->
         <section class="card profile-card">
           <div class="form-group">
-            <label for="inputName">Р’Р°С€Рµ РёРјСЏ</label>
-            <input type="text" id="inputName" class="input-text" maxlength="18" placeholder="Р’РІРµРґРёС‚Рµ РЅРёРє..." autocomplete="off">
+            <label for="inputName">Ваше имя</label>
+            <input type="text" id="inputName" class="input-text" maxlength="18" placeholder="Введите ник..." autocomplete="off">
           </div>
 
           <div class="form-group">
             <div class="color-label-row">
-              <label for="inputCustomColor">Р¦РІРµС‚ С‡РµСЂРЅРёР»</label>
+              <label for="inputCustomColor">Цвет чернил</label>
               <div class="color-tools">
                 <span id="colorCurrentTag" class="color-hex-tag">#e11d48</span>
-                <button type="button" id="btnRandomColor" class="button secondary btn-xs" title="РЎР»СѓС‡Р°Р№РЅС‹Р№ С†РІРµС‚ С‡РµСЂРЅРёР»">рџЋІ</button>
+                <button type="button" id="btnRandomColor" class="button secondary btn-xs" title="Случайный цвет чернил">🎲</button>
               </div>
             </div>
             <div class="color-picker-wrap">
               <div id="colorSwatches" class="color-swatches"></div>
-              <label class="color-picker-btn" id="customColorBtn" title="Р’С‹Р±СЂР°С‚СЊ Р»СЋР±РѕР№ С†РІРµС‚ РІ РїР°Р»РёС‚СЂРµ">
-                <span class="color-picker-inner" id="customColorPreview">рџЋЁ</span>
-                <input type="color" id="inputCustomColor" value="#e11d48" aria-label="РЎРІРѕР№ С†РІРµС‚ С‡РµСЂРЅРёР»">
+              <label class="color-picker-btn" id="customColorBtn" title="Выбрать любой цвет в палитре">
+                <span class="color-picker-inner" id="customColorPreview">🎨</span>
+                <input type="color" id="inputCustomColor" value="#e11d48" aria-label="Свой цвет чернил">
               </label>
             </div>
           </div>
@@ -85,47 +85,47 @@
 
           <div class="stats-box hidden" id="autoStatsBox">
             <div class="stats-title-row">
-              <span>РҐР°СЂР°РєС‚РµСЂРёСЃС‚РёРєРё Р°РІС‚РѕР±РѕСЏ</span>
-              <span>РћС‡РєРѕРІ: <strong id="autoPointsLeft" style="color:#dc2626;">0</strong></span>
+              <span>Характеристики автобоя</span>
+              <span>Очков: <strong id="autoPointsLeft" style="color:#dc2626;">0</strong></span>
             </div>
             <div class="stat-row">
-              <div class="stat-meta"><b>РЎРёР»Р° (STR)</b><span id="autoDescStr" class="stat-desc">HP, СЂР°Р·РјРµСЂ, РѕС‚Р±СЂРѕСЃ</span></div>
+              <div class="stat-meta"><b>Сила (STR)</b><span id="autoDescStr" class="stat-desc">HP, размер, отброс</span></div>
               <div class="stat-controls">
-                <button type="button" id="btnStrMinus" class="btn-step">в€’</button>
+                <button type="button" id="btnStrMinus" class="btn-step">−</button>
                 <span id="statStr" class="stat-value">4</span>
                 <button type="button" id="btnStrPlus" class="btn-step">+</button>
               </div>
             </div>
             <div class="stat-row">
-              <div class="stat-meta"><b>Р›РѕРІРєРѕСЃС‚СЊ (AGI)</b><span id="autoDescAgi" class="stat-desc">РЎРєРѕСЂРѕСЃС‚СЊ, С‚РµРјРї, СѓРІРѕСЂРѕС‚</span></div>
+              <div class="stat-meta"><b>Ловкость (AGI)</b><span id="autoDescAgi" class="stat-desc">Скорость, темп, уворот</span></div>
               <div class="stat-controls">
-                <button type="button" id="btnAgiMinus" class="btn-step">в€’</button>
+                <button type="button" id="btnAgiMinus" class="btn-step">−</button>
                 <span id="statAgi" class="stat-value">4</span>
                 <button type="button" id="btnAgiPlus" class="btn-step">+</button>
               </div>
             </div>
             <div class="stat-row">
-              <div class="stat-meta"><b>РРЅС‚РµР»Р»РµРєС‚ (INT)</b><span id="autoDescInt" class="stat-desc">РЈСЂРѕРЅ, СЃРєРёР»С‹, СѓР»СЊС‚Р°</span></div>
+              <div class="stat-meta"><b>Интеллект (INT)</b><span id="autoDescInt" class="stat-desc">Урон, скилы, ульта</span></div>
               <div class="stat-controls">
-                <button type="button" id="btnIntMinus" class="btn-step">в€’</button>
+                <button type="button" id="btnIntMinus" class="btn-step">−</button>
                 <span id="statInt" class="stat-value">4</span>
                 <button type="button" id="btnIntPlus" class="btn-step">+</button>
               </div>
             </div>
             <div class="auto-presets">
-              <button type="button" class="btn-preset" data-preset="4,4,4">Р‘Р°Р»Р°РЅСЃ</button>
-              <button type="button" class="btn-preset" data-preset="8,2,2">РўР°РЅРє</button>
-              <button type="button" class="btn-preset" data-preset="2,8,2">Р›РѕРІРєР°С‡</button>
-              <button type="button" class="btn-preset" data-preset="2,2,8">РњР°Рі</button>
+              <button type="button" class="btn-preset" data-preset="4,4,4">Баланс</button>
+              <button type="button" class="btn-preset" data-preset="8,2,2">Танк</button>
+              <button type="button" class="btn-preset" data-preset="2,8,2">Ловкач</button>
+              <button type="button" class="btn-preset" data-preset="2,2,8">Маг</button>
             </div>
           </div>
 
           <div class="lobby-actions">
-            <button type="button" id="btnReady" class="button btn-primary-lg">вљ” Р“РћРўРћР’</button>
-            <button type="button" id="btnStartGame" class="button btn-start-admin hidden">в–¶ РќРђР§РђРўР¬ РР“Р РЈ</button>
-            <button type="button" id="btnSoloPractice" class="button secondary hidden">рџ¤– РќР°С‡Р°С‚СЊ СЃ Р±РѕС‚Р°РјРё</button>
-            <div id="nonAdminWaitNote" class="wait-admin-note">вЏі РРіСЂСѓ Р·Р°РїСѓСЃРєР°РµС‚ РѕСЂРіР°РЅРёР·Р°С‚РѕСЂ (РєРЅРѕРїРєР° рџ”‘ РђРґРјРёРЅ)</div>
-            <button type="button" id="btnToggleSpectator" class="button ghost">рџ‘ЃпёЏ РЎРјРѕС‚СЂРµС‚СЊ Р±РµР· СѓС‡Р°СЃС‚РёСЏ</button>
+            <button type="button" id="btnReady" class="button btn-primary-lg">⚔ ГОТОВ</button>
+            <button type="button" id="btnStartGame" class="button btn-start-admin hidden">▶ НАЧАТЬ ИГРУ</button>
+            <button type="button" id="btnSoloPractice" class="button secondary hidden">🤖 Начать с ботами</button>
+            <div id="nonAdminWaitNote" class="wait-admin-note">⏳ Игру запускает организатор (кнопка 🔑 Админ)</div>
+            <button type="button" id="btnToggleSpectator" class="button ghost">👁️ Смотреть без участия</button>
           </div>
         </section>
 
@@ -133,39 +133,39 @@
         <section class="card weapons-card">
           <div class="section-head" style="flex-wrap:wrap; gap:8px;">
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-              <h2 class="section-title" id="selectorTitle">Р’С‹Р±РµСЂРёС‚Рµ РїРµСЂСЃРѕРЅР°Р¶Р°</h2>
-              <button type="button" id="btnRandomWeapon" class="button secondary btn-xs" title="Р’С‹Р±СЂР°С‚СЊ СЃР»СѓС‡Р°Р№РЅРѕРіРѕ РїРµСЂСЃРѕРЅР°Р¶Р°">рџЋІ РЎР»СѓС‡Р°Р№РЅР°СЏ СЂРѕР»СЊ</button>
+              <h2 class="section-title" id="selectorTitle">Выберите персонажа</h2>
+              <button type="button" id="btnRandomWeapon" class="button secondary btn-xs" title="Выбрать случайного персонажа">🎲 Случайная роль</button>
             </div>
             <div style="display:flex; align-items:center; gap:8px;">
-              <div class="rounds-pills" id="lobbyRoundsGroup" title="РљРѕР»РёС‡РµСЃС‚РІРѕ СЂР°СѓРЅРґРѕРІ/РєСЂСѓРіРѕРІ (РјРµРЅСЏРµС‚ С‚РѕР»СЊРєРѕ Р°РґРјРёРЅ)">
-                <span id="roundsPillsLabel" style="font-size:12px; color:#555; margin-right:2px;">Р Р°СѓРЅРґС‹:</span>
+              <div class="rounds-pills" id="lobbyRoundsGroup" title="Количество раундов/кругов (меняет только админ)">
+                <span id="roundsPillsLabel" style="font-size:12px; color:#555; margin-right:2px;">Раунды:</span>
                 <button type="button" class="round-pill active" data-rounds="1" disabled>1</button>
                 <button type="button" class="round-pill" data-rounds="2" disabled>2</button>
                 <button type="button" class="round-pill" data-rounds="3" disabled>3</button>
               </div>
-              <span class="race-legend hidden" id="autoRaceLegend">рџ›ЎпёЏ РўРёС‚Р°РЅС‹ В· вљЎ РўРµРЅРё В· рџ”® РњРёСЃС‚РёРєРё</span>
-              <span class="pill-info" id="durationPill">вЏ± 1:30</span>
+              <span class="race-legend hidden" id="autoRaceLegend">🛡️ Титаны · ⚡ Тени · 🔮 Мистики</span>
+              <span class="pill-info" id="durationPill">⏱ 1:30</span>
             </div>
           </div>
           <div id="raceTrackPickerWrap" class="race-tracks-wrap hidden">
             <div class="race-tracks-head">
-              <span>рџ—єпёЏ РўСЂР°СЃСЃР° РіРѕРЅРєРё (РїСѓР» 10 РєР°СЂС‚) <small id="raceTrackAdminNote" style="color:#64748b;">вЂ” РІС‹Р±РёСЂР°РµС‚ Р°РґРјРёРЅ</small></span>
-              <button type="button" id="btnRandomTrack" class="button secondary btn-xs hidden" title="Р’С‹Р±СЂР°С‚СЊ СЃР»СѓС‡Р°Р№РЅСѓСЋ РёР· 10 С‚СЂР°СЃСЃ">рџЋІ Р’С‹Р±СЂР°С‚СЊ СЃР»СѓС‡Р°Р№РЅРѕ</button>
+              <span>🗺️ Трасса гонки (пул 10 карт) <small id="raceTrackAdminNote" style="color:#64748b;">— выбирает админ</small></span>
+              <button type="button" id="btnRandomTrack" class="button secondary btn-xs hidden" title="Выбрать случайную из 10 трасс">🎲 Выбрать случайно</button>
             </div>
             <div id="raceTracksContainer" class="race-tracks-grid"></div>
           </div>
           <div id="fpsMapPickerWrap" class="race-tracks-wrap hidden">
             <div class="race-tracks-head">
-              <span>рџ—єпёЏ РљР°СЂС‚Р° Р±РѕСЏ (Р”Р°СЃС‚ 2 В· РћС„РёСЃ В· РњРёСЂР°Р¶ В· РљРµС€) <small id="fpsMapAdminNote" style="color:#64748b;">вЂ” РІС‹Р±РёСЂР°РµС‚ Р°РґРјРёРЅ</small></span>
+              <span>🗺️ Карта боя (Даст 2 · Офис · Мираж · Кеш) <small id="fpsMapAdminNote" style="color:#64748b;">— выбирает админ</small></span>
               <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;">
-                <span>рџЋЇ РЎРµРЅСЃР° РјС‹С€Рё:</span>
+                <span>🎯 Сенса мыши:</span>
                 <input type="range" id="fpsSensLobby" min="0.3" max="3.0" step="0.1" value="1.0" style="width:95px;accent-color:#1e293b;" />
                 <span id="fpsSensLobbyVal" style="min-width:34px;">1.0x</span>
               </label>
             </div>
             <div id="fpsMapsContainer" class="race-tracks-grid"></div>
             <div class="race-tracks-head" style="margin-top:8px;">
-              <span>рџЋЁ РЎРєРёРЅ РѕСЂСѓР¶РёСЏ <small id="fpsSkinSelectedName" style="color:#0284c7;"></small></span>
+              <span>🎨 Скин оружия <small id="fpsSkinSelectedName" style="color:#0284c7;"></small></span>
             </div>
             <div id="fpsSkinsContainer" class="race-tracks-grid"></div>
           </div>
@@ -178,8 +178,8 @@
       <!-- Roster -->
       <section class="card roster-card">
         <div class="section-head">
-          <h2 class="section-title">РРіСЂРѕРєРё РІ РєРѕРјРЅР°С‚Рµ</h2>
-          <span class="stat-chip" id="lobbyCount">0 РёРіСЂРѕРєРѕРІ</span>
+          <h2 class="section-title">Игроки в комнате</h2>
+          <span class="stat-chip" id="lobbyCount">0 игроков</span>
         </div>
         <div id="rosterList" class="roster-list"></div>
       </section>
@@ -189,19 +189,19 @@
     <main id="arenaView" class="arena-view hidden">
       <div class="hud-top">
         <div class="hud-left">
-          <div id="hudRoundBadge" class="hud-pill round-badge hidden">Р Р°СѓРЅРґ 1/3</div>
-          <div id="hudTimer" class="hud-pill timer-pill">вЏ± 1:30</div>
-          <div id="hudPhaseBadge" class="hud-pill phase-pill hidden">вљЎ Р–РђР Рђ x2!</div>
-          <div id="hudSpectatorBadge" class="hud-pill spec-pill hidden">рџ‘ЃпёЏ Р—СЂРёС‚РµР»СЊ</div>
+          <div id="hudRoundBadge" class="hud-pill round-badge hidden">Раунд 1/3</div>
+          <div id="hudTimer" class="hud-pill timer-pill">⏱ 1:30</div>
+          <div id="hudPhaseBadge" class="hud-pill phase-pill hidden">⚡ ЖАРА x2!</div>
+          <div id="hudSpectatorBadge" class="hud-pill spec-pill hidden">👁️ Зритель</div>
         </div>
 
         <div class="hud-center" id="hudLastWarning">
-          рџ‘‘ РљРѕСЂРѕР»СЊ Р°СЂРµРЅС‹: <strong id="hudLeaderName">вЂ”</strong>
+          👑 Король арены: <strong id="hudLeaderName">—</strong>
         </div>
 
         <div class="hud-right">
-          <div class="hud-pill" id="hudMyStats">рџЏ† вЂ” В· в… 0</div>
-          <button type="button" id="btnArenaExitSpec" class="button secondary btn-xs hidden">Р’ Р»РѕР±Р±Рё</button>
+          <div class="hud-pill" id="hudMyStats">🏆 — · ★ 0</div>
+          <button type="button" id="btnArenaExitSpec" class="button secondary btn-xs hidden">В лобби</button>
         </div>
       </div>
 
@@ -220,11 +220,11 @@
             <div class="touch-base" id="moveBase"><div class="touch-knob" id="moveKnob"></div></div>
           </div>
           <div id="touchAimZone" class="touch-stick-zone right">
-            <div class="touch-base aim-base" id="aimBase"><div class="touch-knob aim-knob" id="aimKnob">рџ”Ґ</div></div>
+            <div class="touch-base aim-base" id="aimBase"><div class="touch-knob aim-knob" id="aimKnob">🔥</div></div>
           </div>
-          <button type="button" id="btnTouchSpecial" class="touch-skill-btn touch-e">вљЎ E</button>
-          <button type="button" id="btnTouchReflect" class="touch-skill-btn touch-q">рџ›ЎпёЏ Q</button>
-          <button type="button" id="btnTouchDash" class="touch-dash-btn">рџ’Ё Р Р«Р’РћРљ</button>
+          <button type="button" id="btnTouchSpecial" class="touch-skill-btn touch-e">⚡ E</button>
+          <button type="button" id="btnTouchReflect" class="touch-skill-btn touch-q">🛡️ Q</button>
+          <button type="button" id="btnTouchDash" class="touch-dash-btn">💨 РЫВОК</button>
         </div>
       </div>
 
@@ -232,8 +232,8 @@
       <div class="hud-bottom" id="hudBottom">
         <div class="xp-block">
           <div class="xp-head">
-            <span id="hudLevel">РЈР . 1</span>
-            <span id="hudPointsBadge" class="points-badge hidden">+1 РћР§РљРћ</span>
+            <span id="hudLevel">УР. 1</span>
+            <span id="hudPointsBadge" class="points-badge hidden">+1 ОЧКО</span>
           </div>
           <div class="xp-bar-track"><div id="hudXpFill" class="xp-bar-fill"></div></div>
         </div>
@@ -241,16 +241,16 @@
         <div id="upgradeBar" class="upgrade-bar"></div>
 
         <div class="abilities-bar">
-          <button type="button" class="ab-chip" id="hudDashChip" title="РџСЂРѕР±РµР» / РџРљРњ вЂ” Р С‹РІРѕРє">
-            <span>[РџСЂРѕР±РµР»] <b id="hudDashLabel">рџ’Ё</b></span>
+          <button type="button" class="ab-chip" id="hudDashChip" title="Пробел / ПКМ — Рывок">
+            <span>[Пробел] <b id="hudDashLabel">💨</b></span>
             <div class="dash-bar-track"><div id="hudDashFill" class="dash-bar-fill"></div></div>
           </button>
-          <button type="button" class="ab-chip ab-e" id="hudSpecialChip" title="E вЂ” РЎРїРµС†РїСЂРёС‘Рј РѕСЂСѓР¶РёСЏ">
-            <span>[E] <b id="hudSpecialLabel">вљЎ</b></span>
+          <button type="button" class="ab-chip ab-e" id="hudSpecialChip" title="E — Спецприём оружия">
+            <span>[E] <b id="hudSpecialLabel">⚡</b></span>
             <div class="dash-bar-track"><div id="hudSpecialFill" class="dash-bar-fill spec-fill"></div></div>
           </button>
-          <button type="button" class="ab-chip ab-q" id="hudReflectChip" title="Q вЂ” РћС‚СЂР°Р·РёС‚СЊ РІСЂР°Р¶РµСЃРєРёРµ РїСѓР»Рё">
-            <span>[Q] <b id="hudReflectLabel">рџ›ЎпёЏ</b></span>
+          <button type="button" class="ab-chip ab-q" id="hudReflectChip" title="Q — Отразить вражеские пули">
+            <span>[Q] <b id="hudReflectLabel">🛡️</b></span>
             <div class="dash-bar-track"><div id="hudReflectFill" class="dash-bar-fill ref-fill"></div></div>
           </button>
         </div>
@@ -259,21 +259,21 @@
       <!-- Slim Race Telemetry & Skills Bar -->
       <div class="hud-bottom hidden" id="raceHudBar">
         <div class="race-stats-strip">
-          <div class="hud-pill" id="racePlacePill">рџЏ† #1 / 4</div>
-          <div class="hud-pill" id="raceLapPill">рџЏЃ РљСЂСѓРі 1/2</div>
-          <div class="hud-pill" id="raceSpeedPill">0 РєРј/С‡</div>
+          <div class="hud-pill" id="racePlacePill">🏆 #1 / 4</div>
+          <div class="hud-pill" id="raceLapPill">🏁 Круг 1/2</div>
+          <div class="hud-pill" id="raceSpeedPill">0 км/ч</div>
           <div class="hud-pill hidden" id="raceEventPill"></div>
         </div>
         <div class="nitro-block">
-          <div class="xp-head"><span>рџ”Ґ РќРРўР Рћ [Shift]</span><span id="raceDriftTag" style="color:#0284c7;"></span></div>
+          <div class="xp-head"><span>🔥 НИТРО [Shift]</span><span id="raceDriftTag" style="color:#0284c7;"></span></div>
           <div class="xp-bar-track"><div id="raceNitroFill" class="nitro-bar-fill"></div></div>
         </div>
         <div class="abilities-bar">
-          <button type="button" class="ab-chip ab-e" id="raceItemChip" title="[E / Р›РљРњ] РџСЂРµРґРјРµС‚ РёР· РєРѕСЂРѕР±РєРё">
-            <span>[E] РџСЂРµРґРјРµС‚: <b id="raceItemLabel">вќ“ вЂ”</b></span>
+          <button type="button" class="ab-chip ab-e" id="raceItemChip" title="[E / ЛКМ] Предмет из коробки">
+            <span>[E] Предмет: <b id="raceItemLabel">❓ —</b></span>
           </button>
-          <button type="button" class="ab-chip ab-q" id="raceSkillChip" title="[Q] РЈРЅРёРєР°Р»СЊРЅС‹Р№ СЃРєРёР»Р» РєР°СЂС‚Р°">
-            <span>[Q] <b id="raceSkillLabel">вљЎ вњ“</b></span>
+          <button type="button" class="ab-chip ab-q" id="raceSkillChip" title="[Q] Уникальный скилл карта">
+            <span>[Q] <b id="raceSkillLabel">⚡ ✓</b></span>
             <div class="dash-bar-track"><div id="raceSkillFill" class="dash-bar-fill ref-fill"></div></div>
           </button>
         </div>
@@ -293,57 +293,57 @@
   <div id="adminModal" class="modal-bg hidden">
     <div class="admin-panel-box">
       <div class="section-head">
-        <h3 style="margin:0;">РџР°РЅРµР»СЊ РћСЂРіР°РЅРёР·Р°С‚РѕСЂР°</h3>
-        <button type="button" id="btnCloseAdmin" class="btn-step">вњ•</button>
+        <h3 style="margin:0;">Панель Организатора</h3>
+        <button type="button" id="btnCloseAdmin" class="btn-step">✕</button>
       </div>
 
       <form id="adminLoginForm" onsubmit="return false;" style="margin-top:12px;">
         <div class="form-group">
-          <label for="adminUser">Р›РѕРіРёРЅ</label>
+          <label for="adminUser">Логин</label>
           <input type="text" id="adminUser" class="input-text" autocomplete="username">
         </div>
         <div class="form-group" style="margin-top:8px;">
-          <label for="adminPass">РџР°СЂРѕР»СЊ</label>
+          <label for="adminPass">Пароль</label>
           <input type="password" id="adminPass" class="input-text" autocomplete="current-password">
         </div>
-        <button type="submit" id="btnAdminLogin" class="button" style="width:100%; margin-top:12px;">Р’РѕР№С‚Рё</button>
+        <button type="submit" id="btnAdminLogin" class="button" style="width:100%; margin-top:12px;">Войти</button>
       </form>
 
       <div id="adminControls" class="admin-actions hidden">
-        <button type="button" id="btnAdminStart" class="button">в–¶ Р—Р°РїСѓСЃС‚РёС‚СЊ РјР°С‚С‡ СЃРµР№С‡Р°СЃ</button>
-        <button type="button" id="btnAdminReset" class="button danger">в†є Р’РµСЂРЅСѓС‚СЊ РІСЃРµС… РІ Р»РѕР±Р±Рё</button>
+        <button type="button" id="btnAdminStart" class="button">▶ Запустить матч сейчас</button>
+        <button type="button" id="btnAdminReset" class="button danger">↺ Вернуть всех в лобби</button>
 
         <div class="admin-settings-grid">
           <div>
-            <label>Р”Р»РёС‚РµР»СЊРЅРѕСЃС‚СЊ СЂР°СѓРЅРґР°</label>
+            <label>Длительность раунда</label>
             <select id="adminDuration" class="input-text">
-              <option value="45">45 СЃРµРє (Р‘Р»РёС†)</option>
-              <option value="60">60 СЃРµРє (Р‘С‹СЃС‚СЂС‹Р№)</option>
-              <option value="90" selected>90 СЃРµРє (РЎС‚Р°РЅРґР°СЂС‚)</option>
-              <option value="120">120 СЃРµРє (РњР°РєСЃ)</option>
+              <option value="45">45 сек (Блиц)</option>
+              <option value="60">60 сек (Быстрый)</option>
+              <option value="90" selected>90 сек (Стандарт)</option>
+              <option value="120">120 сек (Макс)</option>
             </select>
           </div>
           <div>
-            <label>Р Р°СѓРЅРґС‹ (СЃРµСЂРёСЏ)</label>
+            <label>Раунды (серия)</label>
             <select id="adminRounds" class="input-text">
-              <option value="1" selected>1 СЂР°СѓРЅРґ</option>
-              <option value="2">2 СЂР°СѓРЅРґР°</option>
-              <option value="3">3 СЂР°СѓРЅРґР°</option>
+              <option value="1" selected>1 раунд</option>
+              <option value="2">2 раунда</option>
+              <option value="3">3 раунда</option>
             </select>
           </div>
           <div>
-            <label>Р‘РѕС‚С‹ (РґР»СЏ РјР°СЃСЃРѕРІРєРё)</label>
+            <label>Боты (для массовки)</label>
             <select id="adminBots" class="input-text">
-              <option value="0" selected>0 (РўРѕР»СЊРєРѕ РґСЂСѓР·СЊСЏ)</option>
-              <option value="2">+2 Р±РѕС‚Р°</option>
-              <option value="3">+3 Р±РѕС‚Р°</option>
-              <option value="4">+4 Р±РѕС‚Р°</option>
+              <option value="0" selected>0 (Только друзья)</option>
+              <option value="2">+2 бота</option>
+              <option value="3">+3 бота</option>
+              <option value="4">+4 бота</option>
             </select>
           </div>
         </div>
 
         <div>
-          <label style="font-size:12px; font-weight:bold;">РРіСЂРѕРєРё РІ РєРѕРјРЅР°С‚Рµ:</label>
+          <label style="font-size:12px; font-weight:bold;">Игроки в комнате:</label>
           <div id="adminPlayerList" class="admin-player-list"></div>
         </div>
       </div>
