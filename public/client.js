@@ -8,6 +8,11 @@
   let lastFrame = performance.now();
 
   function frameLoop(now) {
+    if (document.hidden) {
+      lastFrame = now;
+      requestAnimationFrame(frameLoop);
+      return;
+    }
     const dt = Math.min(0.05, (now - lastFrame) / 1000);
     lastFrame = now;
     state.sketchFrame = Math.floor((now / 1000) * 8);
@@ -26,12 +31,6 @@
     }
 
     const snap = state.latestSnap;
-    if (App.pixiArena && App.pixiArena.canRender(state) && App.pixiArena.render(state, snap, now / 1000)) {
-      if (App.threeFps) App.threeFps.hide();
-      ctx.clearRect(0, 0, mapW, mapH);
-      requestAnimationFrame(frameLoop);
-      return;
-    }
     ctx.clearRect(0, 0, mapW, mapH);
     ctx.save();
     if (state.shakeAmt > 0.2) {

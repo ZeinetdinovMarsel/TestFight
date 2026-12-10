@@ -622,16 +622,6 @@ body.in-arena .top {
   background: #fffdf5;
 }
 
-#pixiCanvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-  pointer-events: none;
-  z-index: 0;
-}
-
 #threeCanvas {
   position: absolute;
   inset: 0;
@@ -643,14 +633,11 @@ body.in-arena .top {
 }
 
 #canvas {
-  position: relative;
-  z-index: 1;
   width: 100%;
   height: 100%;
   display: block;
   cursor: crosshair;
   touch-action: none;
-  background: transparent;
 }
 
 .mini-board {
