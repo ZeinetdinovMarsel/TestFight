@@ -219,7 +219,7 @@
 
   App.drawFpsViewmodel = function (ctx, cam, net) {
     if (cam.scoped || cam.isSpec) return;
-    const W = FPS_CONST.RENDER_W, H = FPS_CONST.RENDER_H;
+    const W = ctx.canvas.width || FPS_CONST.RENDER_W, H = ctx.canvas.height || FPS_CONST.RENDER_H;
     const bobX = Math.sin(net.bobPhase) * 6, bobY = Math.abs(Math.cos(net.bobPhase)) * 5;
     const kick = (cam.recoil || 0) * 28;
     const reloadDrop = net.meHud.reloadLeft > 0 ? Math.sin(net.meHud.reloadLeft * 5) * 18 + 26 : 0;
@@ -230,8 +230,8 @@
     const armCol = net.isFfa ? ((meMeta && meMeta.color) || '#334155') : (cam.team === 'CT' ? '#1e3a8a' : '#7f1d1d');
 
     ctx.save();
-    ctx.translate(W - 195 + bobX + kick * 0.45, H - 96 + bobY + kick + reloadDrop + drawDrop);
-    ctx.rotate(0.18 + (cam.recoil || 0) * 0.14 + insp);
+    ctx.translate(W - 250 + bobX + kick * 0.45, H - 118 + bobY + kick + reloadDrop + drawDrop);
+    ctx.rotate(0.08 + (cam.recoil || 0) * 0.14 + insp);
     ctx.scale(-1.9, 1.9);
     drawWeaponGeometry(ctx, cam.wIdx, skinId, true);
     ctx.scale(-1, 1);
