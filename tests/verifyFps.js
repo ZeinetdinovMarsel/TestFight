@@ -7,25 +7,29 @@ const path = require('path');
 
 const Shared = require('../shared/constants');
 const {
-  FPS_CONST, FPS_MAP_LAYOUT, splitFpsTeams, parseFpsMap,
+  FPS_CONST, FPS_MAPS, FPS_MAP_LAYOUT, pickFpsMap, splitFpsTeams, parseFpsMap,
   stepFpsPlayer, castGridRay, intersectRayHitbox, tileAt
 } = Shared;
 const { FpsEngine } = require('../server/fpsEngine');
 const { FpsLagComp } = require('../server/fpsLagComp');
-const { BOT_ROUTES } = require('../server/fpsBotAi');
 
 function runFpsTests() {
-  // 1. Map integrity, bot route walkability & half-crate vs full wall raycast
-  assert.strictEqual(FPS_MAP_LAYOUT.length, FPS_CONST.MAP_ROWS);
-  FPS_MAP_LAYOUT.forEach((row, idx) => assert.strictEqual(row.length, FPS_CONST.MAP_COLS, `Row ${idx} len mismatch`));
-  const map = parseFpsMap();
-  assert(map.tSpawns.length >= 6 && map.ctSpawns.length >= 6, 'Need >= 6 spawns per side');
-  for (const [k, pts] of Object.entries(BOT_ROUTES)) {
-    pts.forEach((pt, idx) => {
-      const ch = tileAt(map, Math.floor(pt.x / map.tile), Math.floor(pt.y / map.tile));
-      assert(!['#', 'C', 'X'].includes(ch), `Bot route ${k}[${idx}] hits blocking cell ${ch}`);
-    });
+  // 1. All 4 CS maps integrity, route walkability & random rotation
+  assert.strictEqual(FPS_MAPS.length, 4, 'Expected 4 CS maps (dust2, office, mirage, cache)');
+  assert.notStrictEqual(pickFpsMap('random', 'dust2').id, 'dust2', 'Random picker must rotate away from prevMapId');
+  for (const mDef of FPS_MAPS) {
+    assert.strictEqual(mDef.layout.length, FPS_CONST.MAP_ROWS, `${mDef.id} rows`);
+    mDef.layout.forEach((row, r) => assert.strictEqual(row.length, FPS_CONST.MAP_COLS, `${mDef.id}[${r}] cols`));
+    const pm = parseFpsMap(mDef);
+    assert(pm.tSpawns.length >= 6 && pm.ctSpawns.length >= 6 && pm.dmSpawns.length >= 10, `${mDef.id} spawns`);
+    for (const [k, pts] of Object.entries(mDef.routes)) {
+      pts.forEach((pt, idx) => {
+        const ch = tileAt(pm, Math.floor(pt.x / pm.tile), Math.floor(pt.y / pm.tile));
+        assert(!['#', 'C', 'X'].includes(ch), `${mDef.id} route ${k}[${idx}] hits blocking cell ${ch}`);
+      });
+    }
   }
+  const map = parseFpsMap(FPS_MAPS[0]);
 
   // Crate ray vs head ray test + crate top + point-blank hitbox
   const crateX = 8.5 * FPS_CONST.TILE;
@@ -123,8 +127,50 @@ function runFpsTests() {
   const deltaBytes = Buffer.byteLength(JSON.stringify(eng.getSnapshotFor('p1')));
   assert(deltaBytes < 450 && eng.getSnapshotFor('p1').fpsMap === undefined, `Delta snapshot must stay compact without map (${deltaBytes}B)`);
 
-  // 6. Bot simulation runs cleanly to FINISHED
-  const botEng = new FpsEngine({ roundsToWin: 2 });
+  // 6. Grenades (HE blast damage, Smoke vision block, Flash blindness) + Deathmatch FFA respawn
+  const dmEng = new FpsEngine({ isDm: true, duration: 90, mapId: 'mirage' });
+  dmEng.initMatch([
+    { id: 'd1', name: 'D1', color: '#2563eb', isBot: false },
+    { id: 'd2', name: 'D2', color: '#dc2626', isBot: false }
+  ]);
+  assert.strictEqual(dmEng.mapDef.id, 'mirage', 'DM must honor selected Mirage map');
+  const d1 = dmEng.playersById.get('d1'), d2 = dmEng.playersById.get('d2');
+  assert(d1.spawnShield > 0, 'DM must spawn with protective spawn shield');
+  d1.spawnShield = 0; d2.spawnShield = 0;
+  d1.x = dmEng.map.sites.A.x - 90; d1.y = dmEng.map.sites.A.y; d1.yaw = 0; d1.pitch = 0;
+  d2.x = dmEng.map.sites.A.x + 15; d2.y = dmEng.map.sites.A.y; d2.yaw = Math.PI;
+  d2.hp = 20; d2.armor = 0;
+  dmEng.setInput('d1', { cmds: [{ seq: 1, yaw: 0, pitch: 0, nade: 1 }] });
+  for (let s = 0; s < 50; s++) dmEng.step(1 / 30);
+  assert(!d2.alive && d2.respawnLeft > 1.0, `HE kill in DM must trigger respawn delay, got alive=${d2.alive}, left=${d2.respawnLeft}`);
+  d2.alive = true; d2.hp = 100; d2.respawnLeft = 0;
+
+  dmEng.setInput('d1', { cmds: [{ seq: 2, yaw: 0, pitch: 0, nade: 2 }] });
+  for (let s = 0; s < 40; s++) dmEng.step(1 / 30);
+  assert(dmEng.smokes.length >= 1, 'Smoke grenade must deploy smoke cloud');
+
+  dmEng.setInput('d1', { cmds: [{ seq: 3, yaw: 0, pitch: 0, nade: 3 }] });
+  for (let s = 0; s < 35; s++) dmEng.step(1 / 30);
+  assert(d2.flashLeft > 0, 'Flashbang must blind exposed target');
+
+  d2.alive = false; d2.respawnLeft = 0.2;
+  for (let s = 0; s < 12; s++) dmEng.step(1 / 30);
+  assert(d2.alive && d2.hp === 100 && d2.spawnShield > 0, 'DM dead player must respawn with full HP and shield');
+
+  // Run DM bot FFA simulation too
+  const dmBotEng = new FpsEngine({ isDm: true, duration: 30, mapId: 'cache' });
+  dmBotEng.initMatch([
+    { id: 'x1', name: 'X1', color: '#111', isBot: true },
+    { id: 'x2', name: 'X2', color: '#222', isBot: true },
+    { id: 'x3', name: 'X3', color: '#333', isBot: true },
+    { id: 'x4', name: 'X4', color: '#444', isBot: true }
+  ]);
+  for (let s = 0; s < 930 && dmBotEng.phase !== 'FINISHED'; s++) dmBotEng.step(1 / 30);
+  assert.strictEqual(dmBotEng.phase, 'FINISHED', 'DM timer match must finish cleanly');
+  assert.strictEqual(dmBotEng.getFinalOutcome().winnerTeam, 'FFA');
+
+  // 7. Full CS & DM bot simulations finish cleanly
+  const botEng = new FpsEngine({ roundsToWin: 2, mapId: 'office' });
   botEng.initMatch([
     { id: 'b1', name: 'B1', color: '#111', isBot: true },
     { id: 'b2', name: 'B2', color: '#222', isBot: true },
@@ -134,20 +180,28 @@ function runFpsTests() {
   for (let s = 0; s < 4000 && botEng.phase !== 'FINISHED'; s++) botEng.step(1 / 30);
   assert(botEng.players.every(p => Number.isFinite(p.x) && Number.isFinite(p.y)), 'Bot match positions finite');
 
-  // 7. Headless VM client module syntax & registration check
+  // 8. Headless VM client modules + sensitivity + death/impact FX check
   const noop = () => {};
   const ctxStub = new Proxy({}, { get: (_t, k) => (k === 'createLinearGradient' ? () => ({ addColorStop: noop }) : noop) });
   const win = { PencilApp: { $: () => null, ctx: ctxStub, state: { modeState: {}, myId: 'p1', gameMode: 'fps', roomStatus: 'PLAYING' }, remoteInterp: new Map(), particles: [], keys: new Set(), mouse: {}, touchState: { aimVec: {}, moveVec: {} }, SoundFX: {}, Shared, escapeHtml: s => s, renderVerdictShell: () => '', buildStandingsTable: () => '', send: noop, registerMode: (id, drv) => { win.PencilApp._drv = win.PencilApp._drv || {}; win.PencilApp._drv[id] = drv; }, getModeDriver: id => win.PencilApp._drv && win.PencilApp._drv[id] }, performance: { now: () => 100 }, document: { pointerLockElement: null, createElement: () => ({ width: 64, height: 64, getContext: () => ctxStub }) } };
   win.window = win;
-  for (const rel of ['fpsNetcode.js', 'fpsTextures.js', 'fpsSprites.js', 'fpsRaycast.js', 'fpsHud.js', 'fpsUi.js']) {
+  for (const rel of ['fpsNetcode.js', 'fpsTextures.js', 'fpsSoldiers.js', 'fpsFx.js', 'fpsSprites.js', 'fpsRaycast.js', 'fpsHud.js', 'fpsLobby.js', 'fpsUi.js']) {
     vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../public/js', rel), 'utf8'), win, { filename: rel });
   }
-  assert(win.PencilApp._drv && win.PencilApp._drv.fps, 'FPS client driver must register in modeRegistry');
+  assert(win.PencilApp._drv && win.PencilApp._drv.fps && win.PencilApp._drv.fps_dm, 'Both fps and fps_dm drivers must register');
+  assert.strictEqual(win.PencilApp.fpsNet.setSens(1.8), 1.8, 'Sensitivity setter must update multiplier');
   win.PencilApp._drv.fps.onMessage(initPayload);
   win.PencilApp._drv.fps.onTickSnap(eng.getSnapshotFor('p1'));
-  win.PencilApp._drv.fps.drawScene(0.016, 1.0);
+  win.PencilApp.fpsFx.addImpact(300, 300, 32, 3, 86);
+  win.PencilApp.fpsFx.addKillDeathFx({ x: 300, y: 300, z: 0, yaw: 0 }, { team: 'T', color: '#dc2626' }, true);
+  // Assert 240Hz latched actions survive sub-15.6ms frames & spectator drawScene steps FX
+  win.PencilApp.fpsNet.latched.nade = 1;
+  win.PencilApp.fpsNet.stepLocal(0.004, { yaw: 0, pitch: 0 }, 104);
+  assert.strictEqual(win.PencilApp.fpsNet.latched.nade, 1, 'Latched nade must survive sub-STEP_DT frames');
+  win.PencilApp._drv.fps.drawScene(1.0, 2.0);
+  assert.strictEqual(win.PencilApp.fpsFx.impacts.length, 0, 'drawScene must step and expire FX for spectators too');
 
-  console.log(`FPS tests passed! Delta tick=${deltaBytes}B, bot match phase=${botEng.phase}`);
+  console.log(`FPS tests passed! Maps=4, DM+Nades OK, Delta tick=${deltaBytes}B`);
 }
 
 module.exports = { runFpsTests };

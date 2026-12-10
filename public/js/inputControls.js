@@ -112,6 +112,7 @@
     window.addEventListener('keydown', e => {
       SoundFX.unlock();
       if (document.activeElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+      if (e.code === 'Space' && (state.gameMode === 'fps' || state.gameMode === 'fps_dm') && state.roomStatus === 'PLAYING') e.preventDefault();
       keys.add(e.code);
       if (state.roomStatus === 'PLAYING' && !state.isSpectator) {
         const driver = App.getModeDriver && App.getModeDriver(state.gameMode);

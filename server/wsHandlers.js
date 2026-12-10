@@ -2,7 +2,7 @@
 
 const Shared = require('../shared/constants');
 const {
-  ARENA, AUTOBATTLE_ROLES, RACE_KARTS, RACE_TRACKS, PLAYER_COLORS,
+  ARENA, AUTOBATTLE_ROLES, RACE_KARTS, RACE_TRACKS, FPS_MAPS, PLAYER_COLORS,
   WEAPONS, UPGRADES, GAME_MODES_BY_ID, clamp, normalizeHexColor
 } = Shared;
 const { getServerMode } = require('./modeRegistry');
@@ -92,6 +92,16 @@ function attachWebSocketHandlers({ wss, roomMgr, sendTo }) {
         const tid = typeof msg.trackId === 'string' ? msg.trackId : 'random';
         if (tid === 'random' || (RACE_TRACKS || []).some(t => t.id === tid)) {
           room.raceTrackId = tid;
+          broadcastLobby();
+        }
+        break;
+      }
+
+      case 'set_fps_map': {
+        if (!player.isAdmin || room.status !== 'LOBBY') return;
+        const mid = typeof msg.mapId === 'string' ? msg.mapId : 'random';
+        if (mid === 'random' || (FPS_MAPS || []).some(m => m.id === mid)) {
+          room.fpsMapId = mid;
           broadcastLobby();
         }
         break;
@@ -241,6 +251,7 @@ function attachWebSocketHandlers({ wss, roomMgr, sendTo }) {
       status: room.status,
       gameMode: room.gameMode,
       raceTrackId: room.raceTrackId,
+      fpsMapId: room.fpsMapId,
       duration: room.duration,
       roundsTotal: extra.roundsTotal || room.roundsTotal,
       currentRound: room.currentRound,

@@ -1,7 +1,7 @@
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory();
-  else root.PencilFpsConfig = factory();
-})(typeof self !== 'undefined' ? self : this, function () {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./fpsMaps'));
+  else root.PencilFpsConfig = factory(root.PencilFpsMaps);
+})(typeof self !== 'undefined' ? self : this, function (fpsMaps) {
   'use strict';
 
   const FPS_CONST = {
@@ -9,6 +9,9 @@
     TICK_RATE: 30,
     ROUND_PREP_SEC: 1.5,
     ROUND_SEC: 30,
+    DM_DURATION_SEC: 90,
+    DM_RESPAWN_SEC: 2.2,
+    DM_SPAWN_SHIELD_SEC: 1.5,
     C4_TIMER_SEC: 18,
     ROUND_END_SEC: 2.5,
     TILE: 64,
@@ -34,6 +37,14 @@
     C4_SITE_RADIUS: 118,
     C4_DEFUSE_RADIUS: 88,
     C4_PICKUP_RADIUS: 44,
+    NADE_THROW_SPEED: 490,
+    NADE_GRAVITY: 540,
+    NADE_HE_FUSE: 1.35,
+    NADE_SMOKE_FUSE: 1.05,
+    NADE_SMOKE_LIFE: 5.5,
+    NADE_SMOKE_R: 118,
+    NADE_FLASH_FUSE: 0.9,
+    NADE_FLASH_DUR: 2.0,
     INTERP_DELAY_MS: 80,
     MAX_LAG_COMP_MS: 200,
     MAX_EXTRAP_MS: 50,
@@ -65,29 +76,13 @@
     }
   ];
 
-  // Symmetrical 24x18 CS-style 3-lane map («✏️ Тетрадь-2»)
-  // '#' = wall, 'C' = dark slate pillar, 'X' = half-crate (H=26),
-  // '1' = Bomb Site A, '2' = Bomb Site B, 'T' = T spawn, 'K' = CT spawn, '.' = floor
-  const FPS_MAP_LAYOUT = [
-    '########################',
-    '#...X...C.....111..X..K#',
-    '#T......X..C..111....K.#',
-    '#T..X........11.....X..#',
-    '#.T..C.###.###..C##....#',
-    '#..X...#.....#.........#',
-    '#......#..XX.#..X..K...#',
-    '#.T..X...........#.....#',
-    '#T......C##..X...#..X.K#',
-    '#T..X......C.....#....K#',
-    '#.T.....XX.......C.....#',
-    '#..X...#.....#....K....#',
-    '#......#..C..#..X......#',
-    '#.T..C.###.###..C##....#',
-    '#T..X........22.....X..#',
-    '#T......X..C..222....K.#',
-    '#...X...C.....222..X..K#',
-    '########################'
+  const FPS_GRENADES = [
+    { id: 'he', idx: 0, name: 'HE-Граната', icon: '💣', fuse: FPS_CONST.NADE_HE_FUSE, radius: 195, maxDmg: 78, color: '#dc2626' },
+    { id: 'smoke', idx: 1, name: 'Дымовая', icon: '💨', fuse: FPS_CONST.NADE_SMOKE_FUSE, radius: FPS_CONST.NADE_SMOKE_R, life: FPS_CONST.NADE_SMOKE_LIFE, color: '#64748b' },
+    { id: 'flash', idx: 2, name: 'Флешка', icon: '⚡', fuse: FPS_CONST.NADE_FLASH_FUSE, radius: 360, dur: FPS_CONST.NADE_FLASH_DUR, color: '#facc15' }
   ];
+
+  const FPS_MAP_LAYOUT = fpsMaps.FPS_MAPS[0].layout;
 
   function splitFpsTeams(participants) {
     const list = (participants || []).slice();
@@ -121,5 +116,5 @@
     return { teamsById, ctCount, tCount, underdogTeam };
   }
 
-  return { FPS_CONST, FPS_WEAPONS, FPS_MAP_LAYOUT, splitFpsTeams };
+  return { FPS_CONST, FPS_WEAPONS, FPS_GRENADES, FPS_MAP_LAYOUT, ...fpsMaps, splitFpsTeams };
 });

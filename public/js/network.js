@@ -35,6 +35,7 @@
         state.myId = msg.playerId; state.roomStatus = msg.status;
         state.gameMode = msg.gameMode || 'arena';
         state.raceTrackId = msg.raceTrackId || 'random';
+        state.fpsMapId = msg.fpsMapId || 'random';
         state.currentDuration = msg.duration || ARENA.DEFAULT_DURATION;
         state.currentRoundsTotal = msg.roundsTotal || 1;
         state.currentRound = msg.currentRound || 1;
@@ -64,6 +65,7 @@
           if (App.resetPaperCache) App.resetPaperCache();
         }
         if (msg.raceTrackId) state.raceTrackId = msg.raceTrackId;
+        if (msg.fpsMapId) state.fpsMapId = msg.fpsMapId;
         state.currentDuration = msg.duration || ARENA.DEFAULT_DURATION;
         state.currentRoundsTotal = msg.roundsTotal || 1;
         state.currentBotCount = msg.botCount || 0;

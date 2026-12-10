@@ -28,6 +28,7 @@
       myAutoStats: { str: 4, agi: 4, int: 4 },
       gameMode: 'arena',
       raceTrackId: 'random',
+      fpsMapId: 'random',
       raceTrack: null,
       raceCamera: { x: 0, y: 0 },
       fallCourse: null,

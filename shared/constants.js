@@ -15,6 +15,7 @@
       require('./slotsConfig'),
       require('./derbyConfig'),
       require('./randomFairness'),
+      require('./fpsMaps'),
       require('./fpsConfig'),
       require('./fpsPhysics'),
       require('./gameModes')
@@ -35,12 +36,13 @@
       root.PencilSlotsConfig,
       root.PencilDerbyConfig,
       root.PencilRandomFairness,
+      root.PencilFpsMaps,
       root.PencilFpsConfig,
       root.PencilFpsPhysics,
       root.PencilGameModes
     );
   }
-})(typeof self !== 'undefined' ? self : this, function (cfg, weaponsCore, weaponsExpanded, weaponsMore, physics, mapGen, autobattle, raceCfg, fallCourses, rouletteCfg, boardCfg, slotsCfg, derbyCfg, randomFairness, fpsCfg, fpsPhys, gameModes) {
+})(typeof self !== 'undefined' ? self : this, function (cfg, weaponsCore, weaponsExpanded, weaponsMore, physics, mapGen, autobattle, raceCfg, fallCourses, rouletteCfg, boardCfg, slotsCfg, derbyCfg, randomFairness, fpsMaps, fpsCfg, fpsPhys, gameModes) {
   'use strict';
 
   const WEAPONS = [...weaponsCore, ...weaponsExpanded, ...(weaponsMore || [])];

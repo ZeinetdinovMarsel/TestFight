@@ -131,6 +131,17 @@
             </div>
             <div id="raceTracksContainer" class="race-tracks-grid"></div>
           </div>
+          <div id="fpsMapPickerWrap" class="race-tracks-wrap hidden">
+            <div class="race-tracks-head">
+              <span>🗺️ Карта боя (Даст 2 · Офис · Мираж · Кеш) <small id="fpsMapAdminNote" style="color:#64748b;">— выбирает админ</small></span>
+              <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;">
+                <span>🎯 Сенса мыши:</span>
+                <input type="range" id="fpsSensLobby" min="0.3" max="3.0" step="0.1" value="1.0" style="width:95px;accent-color:#1e293b;" />
+                <span id="fpsSensLobbyVal" style="min-width:34px;">1.0x</span>
+              </label>
+            </div>
+            <div id="fpsMapsContainer" class="race-tracks-grid"></div>
+          </div>
           <div id="weaponsContainer" class="weapons-grid"></div>
           <div id="autoRolesContainer" class="weapons-grid hidden"></div>
           <div id="raceKartsContainer" class="weapons-grid hidden"></div>
@@ -330,6 +341,7 @@
   <script src="/shared/slotsConfig.js"></script>
   <script src="/shared/derbyConfig.js"></script>
   <script src="/shared/randomFairness.js"></script>
+  <script src="/shared/fpsMaps.js"></script>
   <script src="/shared/fpsConfig.js"></script>
   <script src="/shared/fpsPhysics.js"></script>
   <script src="/shared/gameModes.js"></script>
@@ -360,6 +372,8 @@
   <script src="js/drawDerby.js"></script>
   <script src="js/fpsNetcode.js"></script>
   <script src="js/fpsTextures.js"></script>
+  <script src="js/fpsSoldiers.js"></script>
+  <script src="js/fpsFx.js"></script>
   <script src="js/fpsSprites.js"></script>
   <script src="js/fpsRaycast.js"></script>
   <script src="js/fpsHud.js"></script>
@@ -376,6 +390,7 @@
   <script src="js/fpsUi.js"></script>
   <script src="js/autobattleLobby.js"></script>
   <script src="js/raceLobby.js"></script>
+  <script src="js/fpsLobby.js"></script>
   <script src="js/colorPicker.js"></script>
   <script src="js/lobbyUi.js"></script>
   <script src="js/hudOverlays.js"></script>

@@ -6,14 +6,16 @@
 
   const { FPS_CONST, FPS_MAP_LAYOUT } = cfg;
 
-  function parseFpsMap(layout) {
-    const rowsArr = layout || FPS_MAP_LAYOUT;
+  function parseFpsMap(defOrLayout) {
+    const def = (defOrLayout && !Array.isArray(defOrLayout)) ? defOrLayout : null;
+    const rowsArr = (def && def.layout) || (Array.isArray(defOrLayout) ? defOrLayout : FPS_MAP_LAYOUT);
     const rows = rowsArr.length;
     const cols = rowsArr[0].length;
     const T = FPS_CONST.TILE;
     const grid = [];
     const tSpawns = [];
     const ctSpawns = [];
+    const dmSpawns = [];
     const siteA = [];
     const siteB = [];
 
@@ -25,10 +27,11 @@
         cells.push(ch);
         const cx = (gx + 0.5) * T;
         const cy = (gy + 0.5) * T;
-        if (ch === 'T') tSpawns.push({ x: cx, y: cy, yaw: 0 });
-        else if (ch === 'K') ctSpawns.push({ x: cx, y: cy, yaw: Math.PI });
-        else if (ch === '1') siteA.push({ x: cx, y: cy });
-        else if (ch === '2') siteB.push({ x: cx, y: cy });
+        if (ch === 'T') { tSpawns.push({ x: cx, y: cy, yaw: 0 }); dmSpawns.push({ x: cx, y: cy, yaw: 0 }); }
+        else if (ch === 'K') { ctSpawns.push({ x: cx, y: cy, yaw: Math.PI }); dmSpawns.push({ x: cx, y: cy, yaw: Math.PI }); }
+        else if (ch === '1') { siteA.push({ x: cx, y: cy }); dmSpawns.push({ x: cx, y: cy, yaw: Math.PI * 0.5 }); }
+        else if (ch === '2') { siteB.push({ x: cx, y: cy }); dmSpawns.push({ x: cx, y: cy, yaw: -Math.PI * 0.5 }); }
+        else if (ch === '.' && gx % 4 === 2 && gy % 4 === 2) dmSpawns.push({ x: cx, y: cy, yaw: 0 });
       }
       grid.push(cells);
     }
@@ -43,8 +46,12 @@
     };
 
     return {
+      id: (def && def.id) || 'dust2',
+      name: (def && def.name) || 'Даст 2',
+      palette: (def && def.palette) || null,
+      routes: (def && def.routes) || null,
       cols, rows, tile: T, width: cols * T, height: rows * T, grid,
-      tSpawns, ctSpawns,
+      tSpawns, ctSpawns, dmSpawns,
       sites: { A: avg(siteA), B: avg(siteB) }
     };
   }

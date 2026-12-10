@@ -31,52 +31,6 @@
     ctx.restore();
   }
 
-  function drawOperator(ctx, p, cam, sx, fwd, horizon, projDist) {
-    const eyeZ = (cam.z || 0) + (cam.crouch ? FPS_CONST.CROUCH_EYE_H : FPS_CONST.EYE_H);
-    const ph = p.crouch ? FPS_CONST.CROUCH_H : FPS_CONST.STAND_H;
-    const pz = p.z || 0;
-    const yBot = horizon + ((eyeZ - pz) / fwd) * projDist;
-    const yTop = horizon - ((pz + ph - eyeZ) / fwd) * projDist;
-    const headR = Math.max(3.5, (FPS_CONST.HEAD_R / fwd) * projDist);
-    const headY = horizon - ((pz + ph - FPS_CONST.HEAD_R - eyeZ) / fwd) * projDist;
-    const bodyTopY = headY + headR * 0.85;
-    const bodyH = Math.max(6, yBot - bodyTopY);
-    const w = Math.max(10, (FPS_CONST.PLAYER_R * 2.1 / fwd) * projDist);
-
-    ctx.fillStyle = 'rgba(15,23,42,0.22)';
-    ctx.beginPath();
-    ctx.ellipse(sx, yBot, w * 0.45, Math.max(2, bodyH * 0.09), 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    const bodyCol = p.team === 'CT' ? '#2563eb' : '#dc2626';
-    const darkCol = p.team === 'CT' ? '#1e3a8a' : '#7f1d1d';
-    ctx.lineWidth = Math.max(1.2, Math.min(2.6, w * 0.07));
-    ctx.strokeStyle = '#0f172a';
-    ctx.fillStyle = darkCol;
-    ctx.fillRect(sx - w * 0.28, bodyTopY + bodyH * 0.55, w * 0.22, bodyH * 0.43);
-    ctx.fillRect(sx + w * 0.06, bodyTopY + bodyH * 0.55, w * 0.22, bodyH * 0.43);
-
-    ctx.fillStyle = bodyCol;
-    ctx.beginPath();
-    ctx.roundRect(sx - w * 0.36, bodyTopY, w * 0.72, bodyH * 0.62, 4);
-    ctx.fill(); ctx.stroke();
-
-    ctx.fillStyle = '#fde68a';
-    ctx.beginPath(); ctx.arc(sx, headY, headR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
-    ctx.fillStyle = p.team === 'CT' ? '#1d4ed8' : '#b91c1c';
-    ctx.beginPath();
-    if (p.team === 'CT') ctx.arc(sx, headY - headR * 0.2, headR * 1.05, Math.PI, 0);
-    else ctx.fillRect(sx - headR, headY - headR * 0.4, headR * 2, headR * 0.45);
-    ctx.fill(); ctx.stroke();
-
-    if (p.team === cam.team) {
-      const bw = Math.max(24, w * 0.9);
-      ctx.fillStyle = '#0f172a'; ctx.fillRect(sx - bw * 0.5, yTop - 10, bw, 4);
-      ctx.fillStyle = '#22c55e'; ctx.fillRect(sx - bw * 0.5, yTop - 10, bw * Math.max(0, Math.min(1, p.hp / 100)), 4);
-    }
-  }
-
   function drawSiteTag(ctx, label, sx, sy, cam, horizon, projDist, wallDistBuf, STRIP) {
     const dx = sx - cam.x, dy = sy - cam.y;
     const fwd = dx * Math.cos(cam.yaw) + dy * Math.sin(cam.yaw);
@@ -103,7 +57,7 @@
       const dx = wx - cam.x, dy = wy - cam.y;
       return { fwd: dx * cosY + dy * sinY, right: -dx * sinY + dy * cosY, z: wz };
     };
-    const toScreen = (v) => ({ x: W * 0.5 + (v.right / v.fwd) * projDist, y: horizon - ((v.z - eyeZ) / v.fwd) * projDist });
+    const toScreen = v => ({ x: W * 0.5 + (v.right / v.fwd) * projDist, y: horizon - ((v.z - eyeZ) / v.fwd) * projDist });
 
     for (const tr of tracers) {
       let a = toView(tr.sx, tr.sy, tr.sz), b = toView(tr.ex, tr.ey, tr.ez);
@@ -119,13 +73,12 @@
       let vis = false;
       for (let i = s0; i <= s1; i++) {
         const u = Math.max(0, Math.min(1, Math.abs(i * STRIP - p1.x) / spanX));
-        const zDepth = a.fwd + (b.fwd - a.fwd) * u;
-        if (zDepth < wallDistBuf[i]) { ctx.rect(i * STRIP, 0, STRIP + 0.5, H); vis = true; }
+        if (a.fwd + (b.fwd - a.fwd) * u < wallDistBuf[i]) { ctx.rect(i * STRIP, 0, STRIP + 0.5, H); vis = true; }
       }
       if (vis) {
         ctx.clip();
-        ctx.strokeStyle = tr.code >= 2 ? 'rgba(239,68,68,0.85)' : 'rgba(30,41,59,0.55)';
-        ctx.lineWidth = tr.code >= 2 ? 2.4 : 1.5;
+        ctx.strokeStyle = tr.code === 3 ? '#facc15' : (tr.code === 2 ? 'rgba(239,68,68,0.9)' : 'rgba(30,41,59,0.55)');
+        ctx.lineWidth = tr.code >= 2 ? 2.5 : 1.5;
         ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
       }
       ctx.restore();
@@ -133,23 +86,48 @@
   }
 
   function drawFpsEntities(ctx, net, cam, remote, horizon, projDist, bufs, nowPerf) {
-    drawSiteTag(ctx, 'A', net.map.sites.A.x, net.map.sites.A.y, cam, horizon, projDist, bufs.wallDistBuf, bufs.STRIP);
-    drawSiteTag(ctx, 'B', net.map.sites.B.x, net.map.sites.B.y, cam, horizon, projDist, bufs.wallDistBuf, bufs.STRIP);
+    if (!net.isDm) {
+      drawSiteTag(ctx, 'A', net.map.sites.A.x, net.map.sites.A.y, cam, horizon, projDist, bufs.wallDistBuf, bufs.STRIP);
+      drawSiteTag(ctx, 'B', net.map.sites.B.x, net.map.sites.B.y, cam, horizon, projDist, bufs.wallDistBuf, bufs.STRIP);
+    }
+
     const list = [];
-    for (const p of remote) {
-      if (!p.alive || p.idx === cam.idx) continue;
-      const fwd = (p.x - cam.x) * Math.cos(cam.yaw) + (p.y - cam.y) * Math.sin(cam.yaw);
-      if (fwd > 14) list.push({ kind: 'p', fwd, p, x: p.x, y: p.y, widthU: 34 });
+    const cosY = Math.cos(cam.yaw), sinY = Math.sin(cam.yaw);
+    const pushIfFront = (kind, x, y, extra) => {
+      const fwd = (x - cam.x) * cosY + (y - cam.y) * sinY;
+      if (fwd > 14) list.push({ kind, fwd, x, y, ...extra });
+    };
+
+    for (const p of remote) if (p.alive && p.idx !== cam.idx) pushIfFront('p', p.x, p.y, { p, widthU: 36 });
+    if (App.fpsFx) {
+      for (const c of App.fpsFx.corpses) pushIfFront('corpse', c.x, c.y, { c, widthU: 44 });
     }
-    if (net.c4.state !== 'carried') {
-      const fwd = (net.c4.x - cam.x) * Math.cos(cam.yaw) + (net.c4.y - cam.y) * Math.sin(cam.yaw);
-      if (fwd > 14) list.push({ kind: 'c4', fwd, x: net.c4.x, y: net.c4.y, widthU: 22 });
+    if (!net.isDm && net.c4.state !== 'carried' && net.c4.state !== 'none') pushIfFront('c4', net.c4.x, net.c4.y, { widthU: 22 });
+    for (const g of (net.grenades || [])) pushIfFront('nade', g.x, g.y, { g, widthU: 16 });
+    let inSmoke = 0;
+    for (const sm of (net.smokes || [])) {
+      const sd = Math.hypot(sm.x - cam.x, sm.y - cam.y);
+      if (sd < sm.r) inSmoke = Math.max(inSmoke, Math.min(0.92, 1.05 - (sd / sm.r) * 0.75));
+      pushIfFront('smoke', sm.x, sm.y, { sm, widthU: sm.r * 2.25 });
     }
+    net.inSmokeAlpha = inSmoke;
+
     list.sort((a, b) => b.fwd - a.fwd);
     for (const item of list) {
       clipAndDrawSprite(ctx, cam, horizon, projDist, item, bufs, (c, sx, fwd, hz, pd) => {
-        if (item.kind === 'p') drawOperator(c, item.p, cam, sx, fwd, hz, pd);
-        else {
+        if (item.kind === 'p' && App.draw3DHatchedSoldier) {
+          const stride = Math.sin(nowPerf * 0.012 + item.p.idx * 1.7);
+          App.draw3DHatchedSoldier(c, item.p, cam, sx, fwd, hz, pd, { isDm: net.isDm, stride });
+        } else if (item.kind === 'corpse' && App.draw3DHatchedSoldier) {
+          const cp = item.c;
+          App.draw3DHatchedSoldier(c, cp, cam, sx, fwd, hz, pd, {
+            isDm: net.isDm, fallT: cp.fallT, fallDir: cp.fallDir, hatOff: cp.hatOff, alpha: Math.min(1, cp.life)
+          });
+        } else if (item.kind === 'nade' && App.fpsFx) {
+          App.fpsFx.drawGrenadeSprite(c, item.g, cam, sx, fwd, hz, pd);
+        } else if (item.kind === 'smoke' && App.fpsFx) {
+          App.fpsFx.drawSmokeCloud(c, item.sm, cam, sx, fwd, hz, pd);
+        } else if (item.kind === 'c4') {
           const eyeZ = (cam.z || 0) + (cam.crouch ? FPS_CONST.CROUCH_EYE_H : FPS_CONST.EYE_H);
           const yBot = hz + (eyeZ / fwd) * pd, sz = Math.max(8, (18 / fwd) * pd);
           c.fillStyle = '#475569'; c.strokeStyle = '#0f172a'; c.lineWidth = 1.6;
@@ -162,6 +140,7 @@
       });
     }
     drawTracers(ctx, net.tracers, cam, horizon, projDist, bufs);
+    if (App.fpsFx) App.fpsFx.drawSmall3DOverlays(ctx, cam, horizon, projDist, bufs.wallDistBuf, bufs.STRIP);
   }
 
   App.drawFpsEntities = drawFpsEntities;

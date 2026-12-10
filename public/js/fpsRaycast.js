@@ -32,8 +32,16 @@
         specName: ''
       };
     }
+    if (auth && !auth.alive && net.localPred && (net.deathDropT > 0 || net.isDm)) {
+      const drop = Math.min(1, 1 - (net.deathDropT || 0) / 0.9);
+      return {
+        idx: net.myIdx, team: 'SPEC', x: net.localPred.x, y: net.localPred.y, z: -22 * drop,
+        yaw: net.yaw + drop * 0.22, pitch: -0.18 * drop, crouch: true, scoped: false,
+        wIdx: net.wIdx, recoil: 0, isSpec: true, specName: '💀 Повержен'
+      };
+    }
     const team = (net.rosterByIdx.get(net.myIdx) || {}).team;
-    const allies = remoteList.filter(p => p.alive && (!team || p.team === team));
+    const allies = net.isDm ? [] : remoteList.filter(p => p.alive && (!team || p.team === team));
     const fallback = remoteList.filter(p => p.alive);
     const pool = allies.length ? allies : fallback;
     if (pool.length) {
@@ -51,17 +59,18 @@
     };
   }
 
-  function drawSkyAndFloor(ctx, horizon) {
+  function drawSkyAndFloor(ctx, horizon, pal) {
+    const p = pal || {};
     const hY = Math.max(0, Math.min(H, horizon));
     const sky = ctx.createLinearGradient(0, 0, 0, Math.max(1, hY));
-    sky.addColorStop(0, '#f3efe6');
-    sky.addColorStop(1, '#fbf9f3');
+    sky.addColorStop(0, p.skyTop || '#f3efe6');
+    sky.addColorStop(1, p.skyBot || '#fbf9f3');
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, W, hY + 1);
 
     const flr = ctx.createLinearGradient(0, hY, 0, H);
-    flr.addColorStop(0, '#d8d2c5');
-    flr.addColorStop(1, '#ede8dc');
+    flr.addColorStop(0, p.flrTop || '#d8d2c5');
+    flr.addColorStop(1, p.flrBot || '#ede8dc');
     ctx.fillStyle = flr;
     ctx.fillRect(0, hY, W, H - hY);
 
@@ -75,9 +84,9 @@
     ctx.beginPath(); ctx.moveTo(0, hY); ctx.lineTo(W, hY); ctx.stroke();
   }
 
-  function drawWallColumn(ctx, ch, side, u, sx, topY, botY, dist) {
+  function drawWallColumn(ctx, ch, side, u, sx, topY, botY, dist, map) {
     const h = Math.max(1, botY - topY);
-    const tex = App.getFpsTexture && App.getFpsTexture(ch);
+    const tex = App.getFpsTexture && App.getFpsTexture(ch, map);
     if (tex) {
       const tx = Math.max(0, Math.min(63, Math.floor(u * 64)));
       ctx.drawImage(tex, tx, 0, 1, 64, sx, topY, STRIP, h);
@@ -141,7 +150,7 @@
       const pWall = Math.max(8, wallDist * perp);
       const wTop = horizon - ((FPS_CONST.WALL_H - eyeZ) / pWall) * projDist;
       const wBot = horizon + (eyeZ / pWall) * projDist;
-      drawWallColumn(ctx, wallType, wallSide, wallU, sx, wTop, wBot, pWall);
+      drawWallColumn(ctx, wallType, wallSide, wallU, sx, wTop, wBot, pWall, map);
       wallDistBuf[i] = pWall;
 
       if (i > 0 && (Math.abs(pWall - prevWallD) > 22 || (wallSide !== prevSide && Math.min(pWall, prevWallD) < 380))) {
@@ -159,7 +168,7 @@
         const pCrate = Math.max(8, ch.dist * perp);
         const cTop = horizon - ((FPS_CONST.CRATE_H - eyeZ) / pCrate) * projDist;
         const cBot = horizon + (eyeZ / pCrate) * projDist;
-        drawWallColumn(ctx, 'X', ch.side, ch.u, sx, cTop, cBot, pCrate);
+        drawWallColumn(ctx, 'X', ch.side, ch.u, sx, cTop, cBot, pCrate, map);
         if (k === 0) { crateDistBuf[i] = pCrate; crateTopBuf[i] = cTop; }
       }
     }
@@ -176,7 +185,7 @@
     const projDist = (W * 0.5) / Math.tan(fov * 0.5);
     const horizon = H * 0.5 + Math.tan(cam.pitch || 0) * projDist + (cam.recoil || 0) * 14;
 
-    drawSkyAndFloor(ctx, horizon);
+    drawSkyAndFloor(ctx, horizon, net.map.palette);
     castSceneWalls(ctx, net.map, cam, horizon, projDist, fov);
     if (App.drawFpsEntities) App.drawFpsEntities(ctx, net, cam, remote, horizon, projDist, bufs, nowPerf);
     if (App.drawFpsHud) App.drawFpsHud(ctx, cam, remote, nowPerf);

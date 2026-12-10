@@ -1,0 +1,171 @@
+(() => {
+  'use strict';
+
+  const App = window.PencilApp;
+  const { Shared, SoundFX } = App;
+  const { FPS_CONST, FPS_GRENADES } = Shared;
+  const W = FPS_CONST.RENDER_W;
+  const H = FPS_CONST.RENDER_H;
+
+  const fx = { impacts: [], corpses: [], bursts: [], blasts: [], hitNumbers: [] };
+
+  function resetFx() {
+    fx.impacts = []; fx.corpses = []; fx.bursts = []; fx.blasts = []; fx.hitNumbers = [];
+  }
+
+  function stepFx(dt) {
+    for (let i = fx.impacts.length - 1; i >= 0; i--) if ((fx.impacts[i].life -= dt) <= 0) fx.impacts.splice(i, 1);
+    for (let i = fx.hitNumbers.length - 1; i >= 0; i--) {
+      fx.hitNumbers[i].life -= dt; fx.hitNumbers[i].z += dt * 26;
+      if (fx.hitNumbers[i].life <= 0) fx.hitNumbers.splice(i, 1);
+    }
+    for (let i = fx.blasts.length - 1; i >= 0; i--) if ((fx.blasts[i].life -= dt) <= 0) fx.blasts.splice(i, 1);
+    for (let i = fx.bursts.length - 1; i >= 0; i--) {
+      const b = fx.bursts[i];
+      b.life -= dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.vz -= 290 * dt;
+      if (b.life <= 0) fx.bursts.splice(i, 1);
+    }
+    for (let i = fx.corpses.length - 1; i >= 0; i--) {
+      const c = fx.corpses[i];
+      c.fallT = Math.min(1, c.fallT + dt * 2.8);
+      if ((c.life -= dt) <= 0) fx.corpses.splice(i, 1);
+    }
+  }
+
+  function addImpact(ex, ey, ez, code, dmg) {
+    fx.impacts.push({ x: ex, y: ey, z: ez, code, life: code >= 2 ? 0.45 : 0.75, maxLife: code >= 2 ? 0.45 : 0.75 });
+    if (dmg > 0) {
+      fx.hitNumbers.push({ x: ex, y: ey, z: ez + 8, dmg, hs: code === 3, life: 0.75 });
+    }
+    const cnt = code >= 2 ? 6 : 3;
+    for (let i = 0; i < cnt; i++) {
+      fx.bursts.push({
+        x: ex, y: ey, z: ez,
+        vx: (Math.random() - 0.5) * 140, vy: (Math.random() - 0.5) * 140, vz: 40 + Math.random() * 110,
+        col: code === 3 ? '#facc15' : (code === 2 ? '#ef4444' : '#334155'), life: 0.38
+      });
+    }
+  }
+
+  function addKillDeathFx(victim, meta, hs) {
+    if (!victim) return;
+    fx.corpses.push({
+      x: victim.x, y: victim.y, z: victim.z || 0, yaw: victim.yaw || 0,
+      team: (meta && meta.team) || victim.team || 'T', color: (meta && meta.color) || victim.color || '#dc2626',
+      crouch: victim.crouch, wIdx: victim.wIdx || 0, hs, hatOff: hs,
+      fallDir: Math.random() < 0.5 ? -1 : 1, fallT: 0.05, life: 4.5
+    });
+    const cnt = hs ? 14 : 9;
+    for (let i = 0; i < cnt; i++) {
+      const a = (Math.PI * 2 * i) / cnt + Math.random() * 0.4;
+      const spd = 70 + Math.random() * 150;
+      fx.bursts.push({
+        x: victim.x, y: victim.y, z: (victim.z || 0) + (hs ? 42 : 28),
+        vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, vz: 80 + Math.random() * 140,
+        col: hs && i % 2 === 0 ? '#facc15' : '#dc2626', life: 0.65
+      });
+    }
+  }
+
+  function addNadeDetonation(kind, x, y, z) {
+    fx.blasts.push({ kind, x, y, z, life: kind === 4 ? 0.55 : 0.42, maxLife: kind === 4 ? 0.55 : 0.42 });
+    if (kind === 4) {
+      if (SoundFX.fpsExplosion) SoundFX.fpsExplosion();
+      for (let i = 0; i < 14; i++) {
+        const a = Math.random() * Math.PI * 2, spd = 90 + Math.random() * 190;
+        fx.bursts.push({ x, y, z: z + 6, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, vz: 100 + Math.random() * 180, col: i % 2 ? '#f97316' : '#0f172a', life: 0.55 });
+      }
+    } else if (kind === 5 && SoundFX.fpsSmoke) SoundFX.fpsSmoke();
+    else if (kind === 6 && SoundFX.fpsFlash) SoundFX.fpsFlash();
+  }
+
+  function projectWorld(wx, wy, wz, cam, horizon, projDist) {
+    const dx = wx - cam.x, dy = wy - cam.y;
+    const fwd = dx * Math.cos(cam.yaw) + dy * Math.sin(cam.yaw);
+    if (fwd < 14) return null;
+    const right = -dx * Math.sin(cam.yaw) + dy * Math.cos(cam.yaw);
+    const eyeZ = (cam.z || 0) + (cam.crouch ? FPS_CONST.CROUCH_EYE_H : FPS_CONST.EYE_H);
+    return { x: W * 0.5 + (right / fwd) * projDist, y: horizon - ((wz - eyeZ) / fwd) * projDist, fwd };
+  }
+
+  function drawSmokeCloud(ctx, s, cam, sx, fwd, horizon, projDist) {
+    const eyeZ = (cam.z || 0) + (cam.crouch ? FPS_CONST.CROUCH_EYE_H : FPS_CONST.EYE_H);
+    const baseY = horizon + (eyeZ / fwd) * projDist;
+    const r = Math.max(16, (s.r * 0.72 / fwd) * projDist);
+    const puffs = [[0, -r * 0.45, 0.95], [-r * 0.52, -r * 0.28, 0.72], [r * 0.52, -r * 0.25, 0.75], [0, -r * 0.85, 0.72]];
+    ctx.save();
+    ctx.globalAlpha = Math.min(0.92, (s.life || 2) * 0.65);
+    for (const [ox, oy, sr] of puffs) {
+      ctx.fillStyle = '#e2e8f0'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(sx + ox, baseY + oy, r * sr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawSmall3DOverlays(ctx, cam, horizon, projDist, wallDistBuf, STRIP) {
+    for (const im of fx.impacts) {
+      const p = projectWorld(im.x, im.y, im.z, cam, horizon, projDist);
+      if (!p) continue;
+      const ci = Math.floor(p.x / STRIP);
+      if (ci < 0 || ci >= wallDistBuf.length || p.fwd > wallDistBuf[ci] + 10) continue;
+      const sz = Math.max(4, Math.min(18, (2200 / p.fwd)));
+      ctx.save();
+      ctx.globalAlpha = im.life / im.maxLife;
+      ctx.strokeStyle = im.code === 3 ? '#facc15' : (im.code === 2 ? '#dc2626' : '#0f172a');
+      ctx.lineWidth = im.code >= 2 ? 2.8 : 1.8;
+      ctx.beginPath();
+      ctx.moveTo(p.x - sz, p.y - sz); ctx.lineTo(p.x + sz, p.y + sz);
+      ctx.moveTo(p.x + sz, p.y - sz); ctx.lineTo(p.x - sz, p.y + sz);
+      ctx.stroke();
+      ctx.restore();
+    }
+    for (const b of fx.bursts) {
+      const p = projectWorld(b.x, b.y, b.z, cam, horizon, projDist);
+      if (!p) continue;
+      const ci = Math.floor(p.x / STRIP);
+      if (ci < 0 || ci >= wallDistBuf.length || p.fwd >= wallDistBuf[ci]) continue;
+      ctx.fillStyle = b.col;
+      ctx.fillRect(p.x - 2.5, p.y - 2.5, 5, 5);
+    }
+    for (const bl of fx.blasts) {
+      const p = projectWorld(bl.x, bl.y, bl.z + 18, cam, horizon, projDist);
+      if (!p) continue;
+      const ci = Math.floor(p.x / STRIP);
+      if (ci < 0 || ci >= wallDistBuf.length || p.fwd >= wallDistBuf[ci] + 16) continue;
+      const pr = 1 - bl.life / bl.maxLife;
+      const rad = Math.max(16, ((60 + pr * 170) / p.fwd) * projDist);
+      ctx.save(); ctx.globalAlpha = bl.life / bl.maxLife;
+      ctx.fillStyle = bl.kind === 4 ? '#f97316' : '#fef08a';
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+    for (const hn of fx.hitNumbers) {
+      const p = projectWorld(hn.x, hn.y, hn.z, cam, horizon, projDist);
+      if (!p) continue;
+      const ci = Math.floor(p.x / STRIP);
+      if (ci < 0 || ci >= wallDistBuf.length || p.fwd > wallDistBuf[ci] + 12) continue;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, hn.life * 1.6);
+      ctx.font = hn.hs ? 'bold 18px sans-serif' : 'bold 14px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3;
+      const txt = hn.hs ? `🎯 -${hn.dmg}!` : `-${hn.dmg}`;
+      ctx.strokeText(txt, p.x, p.y);
+      ctx.fillStyle = hn.hs ? '#facc15' : '#ef4444';
+      ctx.fillText(txt, p.x, p.y);
+      ctx.restore();
+    }
+  }
+
+  function drawGrenadeSprite(ctx, g, cam, sx, fwd, horizon, projDist) {
+    const spec = FPS_GRENADES[g.typeIdx] || FPS_GRENADES[0];
+    const eyeZ = (cam.z || 0) + (cam.crouch ? FPS_CONST.CROUCH_EYE_H : FPS_CONST.EYE_H);
+    const py = horizon - ((g.z - eyeZ) / fwd) * projDist;
+    const r = Math.max(4, (7 / fwd) * projDist);
+    ctx.fillStyle = spec.color; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(sx, py, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+
+  App.fpsFx = Object.assign(fx, { resetFx, stepFx, addImpact, addKillDeathFx, addNadeDetonation, drawSmokeCloud, drawSmall3DOverlays, drawGrenadeSprite });
+})();

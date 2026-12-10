@@ -197,6 +197,17 @@
     fpsDefuse() {
       tone(523, 784, 0.1, 'triangle', 0.07);
       setTimeout(() => tone(784, 1046, 0.16, 'sine', 0.075), 90);
+    },
+    fpsNadeThrow() { tone(320, 620, 0.08, 'sine', 0.05); },
+    fpsExplosion() {
+      tone(140, 38, 0.36, 'sawtooth', 0.12);
+      setTimeout(() => tone(95, 32, 0.28, 'triangle', 0.09), 40);
+    },
+    fpsSmoke() { tone(620, 220, 0.25, 'sine', 0.04); },
+    fpsFlash() { tone(2400, 1800, 0.32, 'sine', 0.07); },
+    fpsKill(hs) {
+      tone(hs ? 880 : 620, hs ? 1320 : 880, 0.09, 'triangle', 0.08);
+      if (hs) setTimeout(() => tone(1320, 1760, 0.11, 'sine', 0.08), 55);
     }
   };
   App.updateSoundButton = updateSoundButton;
