@@ -5,7 +5,16 @@
   const { $, state, remoteInterp, particles, touchState, escapeHtml, formatTime, SoundFX, Shared } = App;
   const { ARENA, GAME_MODES_BY_ID } = Shared;
 
+  const DEDICATED_WS = 'ws://109.69.20.104:3000';
+
+  function isProductionHost() {
+    if (typeof WebSocket === 'undefined') return false;
+    const host = window.location.hostname;
+    return host !== 'localhost' && host !== '127.0.0.1' && host !== '[::1]';
+  }
+
   function getWsUrl() {
+    if (isProductionHost()) return DEDICATED_WS;
     const custom = localStorage.getItem('pencil_server_url');
     if (custom) return custom.replace(/^http:/, 'ws:').replace(/^https:/, 'wss:');
     const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -227,6 +236,7 @@
     if (typeof window === 'undefined') return 'ws';
     const qp = new URLSearchParams(window.location.search);
     if (qp.get('ws')) { localStorage.setItem('pencil_server_url', qp.get('ws')); return 'ws'; }
+    if (isProductionHost()) return 'ws';
     if (qp.get('room') || qp.get('p2p') === '1') return 'p2p';
     if (localStorage.getItem('pencil_server_url')) return 'ws';
     const host = window.location.hostname;
