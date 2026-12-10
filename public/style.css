@@ -667,15 +667,19 @@ body.in-arena .top {
 }
 
 #canvas {
+  position: relative;
+  z-index: 1;
   width: 100%;
   height: 100%;
   display: block;
   cursor: crosshair;
   touch-action: none;
+  background: transparent;
 }
 
 .mini-board {
   position: absolute;
+  z-index: 3;
   top: 8px;
   right: 8px;
   background: rgba(255, 253, 244, 0.86);

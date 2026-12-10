@@ -114,7 +114,6 @@
       mapGroup = new THREE.Group();
       playerGroup = new THREE.Group();
       scene.add(mapGroup, playerGroup);
-      buildViewmodel();
       ready = true;
     } catch (err) {
       failed = true;
@@ -161,7 +160,7 @@
     viewmodel.flash.scale.setScalar(0.8 + recoil * 1.8);
   }
   function viewmodelActive() {
-    return ready && !failed && App.fpsNet && App.fpsNet.modeId === 'fps_dm';
+    return false;
   }
   function buildMap(net) {
     const map = net.map;
@@ -232,7 +231,7 @@
       const canvas = document.getElementById('threeCanvas');
       if (canvas) canvas.style.display = 'block';
       const cross = document.getElementById('fpsCrosshair');
-      if (cross) cross.style.display = (!cam.isSpec && !cam.scoped) ? 'block' : 'none';
+      if (cross) cross.style.display = cam.scoped ? 'none' : 'block';
       buildMap(net);
       const eye = (cam.z || 0) + (cam.crouch ? FPS.CROUCH_EYE_H : FPS.EYE_H);
       camera.position.set(cam.x, eye, cam.y);
@@ -242,7 +241,6 @@
       camera.aspect = W / H;
       camera.updateProjectionMatrix();
       updatePlayers(remote, cam, nowPerf, net);
-      updateViewmodel(net, cam);
       if (App.threeFpsFx) App.threeFpsFx.render(scene, net, camera, nowPerf);
       renderer.render(scene, camera);
       return true;
