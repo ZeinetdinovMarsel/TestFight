@@ -89,6 +89,7 @@
     };
     $('btnArenaExitSpec').onclick = () => { if (state.isAdmin) App.send({ type: 'admin_reset' }); else App.enterLobbyMode(); };
     $('btnServerConfig').onclick = () => {
+      if (App.openServerConfig) { App.openServerConfig(); return; }
       const cur = localStorage.getItem('pencil_server_url') || `${window.location.protocol}//${window.location.host}`;
       const next = prompt('Адрес сервера (пусто = текущий хост):', cur);
       if (next !== null) { if (next.trim()) localStorage.setItem('pencil_server_url', next.trim()); else localStorage.removeItem('pencil_server_url'); window.location.reload(); }

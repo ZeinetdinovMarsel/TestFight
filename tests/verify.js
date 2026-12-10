@@ -18,6 +18,7 @@ const { runBoardTests } = require('./verifyBoard');
 const { runSlotsTests } = require('./verifySlots');
 const { runDerbyTests } = require('./verifyDerby');
 const { runFpsTests } = require('./verifyFps');
+const { runP2pTests } = require('./verifyP2p');
 
 function httpGet(port, path) {
   return new Promise((resolve, reject) => {
@@ -272,6 +273,7 @@ function assertJsLineLimits(dir) {
     runSlotsTests();
     runDerbyTests();
     runFpsTests();
+    await runP2pTests();
     await testLiveServerAndWebSocket();
     process.exit(0);
   } catch (err) {

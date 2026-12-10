@@ -13,7 +13,7 @@
   }
 
   function send(msg) {
-    if (state.ws && state.ws.readyState === WebSocket.OPEN) state.ws.send(JSON.stringify(msg));
+    if (state.ws && state.ws.readyState === 1) state.ws.send(JSON.stringify(msg));
   }
 
   function syncDriverMessage(modeId, msg) {
@@ -182,13 +182,13 @@
 
       case 'kicked':
         state.isKicked = true;
-        $('overlayBox').innerHTML = `<div style="font-size:36px;">🚫</div><h2 style="color:#dc2626; margin:8px 0;">Отключено</h2><p>${escapeHtml(msg.reason || 'Вы были удалены из комнаты.')}</p>`;
+        $('overlayBox').innerHTML = `<div style="font-size:36px;">🚫</div><h2 style="color:#dc2626; margin:8px 0;">Отключено</h2><p>${escapeHtml(msg.reason || 'Вы были удалены из комнаты.')}</p><button type="button" class="button" style="margin-top:10px;" onclick="window.PencilApp.exitKickedOverlay()">Вернуться</button>`;
         $('overlay').classList.remove('hidden');
         break;
 
       case 'room_full':
         state.isKicked = true;
-        $('overlayBox').innerHTML = `<div style="font-size:36px;">🔒</div><h2>Комната заполнена</h2><p>Достигнут лимит игроков.</p>`;
+        $('overlayBox').innerHTML = `<div style="font-size:36px;">🔒</div><h2>Комната заполнена</h2><p>Достигнут лимит игроков.</p><button type="button" class="button" style="margin-top:10px;" onclick="window.PencilApp.exitKickedOverlay()">Вернуться</button>`;
         $('overlay').classList.remove('hidden');
         break;
 
@@ -205,17 +205,63 @@
     }
   }
 
-  function connect() {
-    state.ws = new WebSocket(getWsUrl());
-    state.ws.onopen = () => {
-      if (state.myName) send({ type: 'set_profile', name: state.myName, weaponId: state.myWeaponId, kartId: state.myKartId, color: state.myColor, autoRoleId: state.myAutoRoleId, stats: state.myAutoStats });
+  function bindSocketHandlers(sock, isP2p) {
+    state.ws = sock;
+    const handlers = {
+      onopen: () => {
+        if (state.myName) send({ type: 'set_profile', name: state.myName, weaponId: state.myWeaponId, kartId: state.myKartId, color: state.myColor, autoRoleId: state.myAutoRoleId, stats: state.myAutoStats });
+      },
+      onmessage: evt => { let msg; try { msg = JSON.parse(rawData(evt)); } catch { return; } handleMessage(msg); },
+      onclose: ev => {
+        if (isP2p && App.p2pLobby) { App.p2pLobby.onDisconnect(ev); return; }
+        if (!state.isKicked) setTimeout(connect, 1800);
+      }
     };
-    state.ws.onmessage = evt => { let msg; try { msg = JSON.parse(rawData(evt)); } catch { return; } handleMessage(msg); };
-    state.ws.onclose = () => { if (!state.isKicked) setTimeout(connect, 1800); };
+    sock.onopen = handlers.onopen;
+    sock.onmessage = handlers.onmessage;
+    sock.onclose = handlers.onclose;
+    return handlers;
+  }
+
+  async function detectTransportMode() {
+    if (typeof window === 'undefined') return 'ws';
+    const qp = new URLSearchParams(window.location.search);
+    if (qp.get('ws')) { localStorage.setItem('pencil_server_url', qp.get('ws')); return 'ws'; }
+    if (qp.get('room') || qp.get('p2p') === '1') return 'p2p';
+    if (localStorage.getItem('pencil_server_url')) return 'ws';
+    const host = window.location.hostname;
+    if (host === 'localhost' || host === '127.0.0.1' || host === '[::1]') return 'ws';
+    try {
+      const ac = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const t = ac ? setTimeout(() => ac.abort(), 2500) : null;
+      const res = await fetch('api/signal.php?action=ping', { cache: 'no-store', signal: ac ? ac.signal : undefined });
+      if (t) clearTimeout(t);
+      const ct = (res.headers && res.headers.get('content-type')) || '';
+      if (res.ok && ct.includes('application/json')) {
+        const d = await res.json();
+        if (d && d.ok && d.p2p) return 'p2p';
+      }
+    } catch {}
+    return 'ws';
+  }
+
+  App.exitKickedOverlay = () => {
+    if (state.transport === 'p2p' && App.p2pLobby) App.p2pLobby.leaveRoom('');
+    else window.location.reload();
+  };
+
+  async function connect() {
+    if (!state.transport) state.transport = await detectTransportMode();
+    if (state.transport === 'p2p' && App.p2pLobby) {
+      App.p2pLobby.initGate();
+      return;
+    }
+    bindSocketHandlers(new WebSocket(getWsUrl()), false);
   }
 
   function rawData(evt) { return evt.data; }
 
   App.send = send;
   App.connect = connect;
+  App.bindSocketHandlers = bindSocketHandlers;
 })();

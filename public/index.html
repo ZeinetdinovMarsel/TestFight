@@ -25,6 +25,29 @@
 
     <!-- Screen 1: Unified Gartic-Style Lobby -->
     <main id="lobbyView" class="lobby-view">
+      <section class="card p2p-gate hidden" id="p2pGate">
+        <h2 class="section-title" style="margin-bottom:6px;">🌐 Игровая комната P2P (Beget)</h2>
+        <p class="p2p-gate-sub">Хост запускает игру прямо в браузере, друзья заходят по 4-значному коду или ссылке.</p>
+        <div class="p2p-gate-row">
+          <input type="text" id="p2pGateName" class="input-text" maxlength="18" placeholder="Ваш никнейм...">
+          <button type="button" id="btnP2pCreate" class="button btn-primary-lg" style="margin:0;">🏠 Создать комнату</button>
+        </div>
+        <div class="p2p-gate-join">
+          <input type="text" id="p2pRoomInput" class="input-text p2p-code-input" maxlength="4" placeholder="КОД">
+          <button type="button" id="btnP2pJoin" class="button secondary">🚀 Войти по коду</button>
+        </div>
+        <div id="p2pGateStatus" class="p2p-gate-status hidden"></div>
+      </section>
+
+      <div class="p2p-banner hidden" id="p2pBanner">
+        <div class="p2p-banner-left">
+          <span>Комната: <strong id="p2pRoomCode" class="p2p-code-tag">----</strong></span>
+          <button type="button" id="btnP2pCopy" class="button secondary btn-xs">📋 Ссылка</button>
+          <span id="p2pHostWarn" class="p2p-host-warn hidden">⚠ Вы хост — не закрывайте и не сворачивайте вкладку</span>
+        </div>
+        <button type="button" id="btnP2pLeave" class="button danger btn-xs">✖ Выйти</button>
+      </div>
+
       <section class="card mode-bar" id="modeBar">
         <div class="mode-bar-head">
           <h2 class="section-title">🎮 Режим игры</h2>
@@ -397,6 +420,11 @@
   <script src="js/lobbyUi.js"></script>
   <script src="js/hudOverlays.js"></script>
   <script src="js/eventsSync.js"></script>
+  <script src="js/p2pCodec.js"></script>
+  <script src="js/p2pRequire.js"></script>
+  <script src="js/p2pHost.js"></script>
+  <script src="js/p2pClient.js"></script>
+  <script src="js/p2pLobby.js"></script>
   <script src="js/network.js"></script>
   <script src="js/inputControls.js"></script>
   <script src="client.js"></script>

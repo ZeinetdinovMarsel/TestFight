@@ -5,6 +5,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
+    "build:p2p": "node scripts/build-p2p-bundle.js",
     "test": "node tests/verify.js",
     "balance": "node run-balance-test.js"
   },

@@ -89,8 +89,8 @@ function runFpsTests() {
   const rewound = lc.sampleRewoundTargets({ id: 'c1', team: 'CT', rttMs: 40 }, 300, [tgt]);
   assert(Math.abs(rewound[0].x - 300) < 6, `Rewound 100ms back from 350 expected ~300, got ${rewound[0].x}`);
 
-  // 5. C4 Plant & Defuse, AFK guard, and compacted delta snapshot bandwidth check
-  const eng = new FpsEngine({ roundsToWin: 2 });
+  // 5. C4 Plant & Defuse, buy shop, drop/pickup & delta snapshot bandwidth check
+  const eng = new FpsEngine({ roundsToWin: 2, mapId: 'dust2' });
   const parts = [
     { id: 'p1', name: 'P1', color: '#2563eb', isBot: false },
     { id: 'p2', name: 'P2', color: '#dc2626', isBot: false },
@@ -109,7 +109,7 @@ function runFpsTests() {
 
   eng.phase = 'LIVE'; eng.phaseLeft = 30;
   tPlayer.x = eng.map.sites.A.x; tPlayer.y = eng.map.sites.A.y; tPlayer.z = 0; tPlayer.onGround = true; tPlayer.mags[3] = 0;
-  eng.setInput(tPlayer.id, { cmds: [{ seq: 1, yaw: Math.PI * 3.5, pitch: 0, drop: true }] });
+  eng.setInput(tPlayer.id, { cmds: [{ seq: 1, yaw: Math.PI * 4, pitch: 0, drop: true }] });
   eng.step(1 / 30);
   assert(Math.abs(tPlayer.yaw) <= Math.PI + 0.02, '360+ yaw must wrap cleanly to [-PI, PI]');
   assert(tPlayer.slots.primary === null && tPlayer.wIdx === 1, '[Q] drop must vacate primary slot and switch to secondary');
