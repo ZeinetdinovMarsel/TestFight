@@ -51,9 +51,38 @@
       if (peer.discTimer) clearTimeout(peer.discTimer);
       const gWs = peer.guestWs;
       peer.guestWs = null;
+      ctx.relayOut.delete(gid);
       try { if (peer.dc) peer.dc.close(); } catch {}
-      try { peer.pc.close(); } catch {}
+      try { if (peer.pc) peer.pc.close(); } catch {}
       if (gWs) gWs._emitClose();
+    }
+
+    function queueRelaySend(ctx, gid, raw) {
+      if (ctx.closed || typeof raw !== 'string') return false;
+      let q = ctx.relayOut.get(gid);
+      if (!q) { q = []; ctx.relayOut.set(gid, q); }
+      if (q.length > 48 && raw.startsWith('{"type":"tick"')) return false;
+      q.push(raw);
+      if (!ctx.relayFlushTimer) ctx.relayFlushTimer = setTimeout(() => flushRelayOut(ctx), 55);
+      return true;
+    }
+
+    async function flushRelayOut(ctx) {
+      ctx.relayFlushTimer = null;
+      if (ctx.closed || !ctx.relayOut.size) return;
+      const batch = {};
+      ctx.relayOut.forEach((q, gid) => { if (q.length) batch[gid] = q.splice(0, 40); if (!q.length) ctx.relayOut.delete(gid); });
+      if (Object.keys(batch).length) { try { await App.p2pCodec.postSignal('relay_push', { code: ctx.code, role: 'host', token: ctx.hostToken, batch }); } catch {} }
+      if (!ctx.closed && ctx.relayOut.size && !ctx.relayFlushTimer) ctx.relayFlushTimer = setTimeout(() => flushRelayOut(ctx), 55);
+    }
+
+    function openRelayGuest(ctx, gid) {
+      if (ctx.peers.has(gid)) closeGuest(ctx, gid);
+      if (ctx.peers.size >= 18) return;
+      const peer = { pc: null, dc: null, relay: true, guestWs: null, connected: true, closed: false };
+      peer.guestWs = App.p2pRequire.createRemoteServerWs(raw => queueRelaySend(ctx, gid, raw), () => closeGuest(ctx, gid));
+      ctx.peers.set(gid, peer);
+      ctx.wss._connect(peer.guestWs);
     }
 
     function attachGuestChannel(ctx, gid, peer) {
@@ -100,42 +129,25 @@
         if (peer.closed || ctx.closed || !peer.iceBuf.length) return;
         const cands = peer.iceBuf.splice(0, 24);
         try { await App.p2pCodec.postSignal('signal', { code: ctx.code, role: 'host', token: ctx.hostToken, to: gid, type: 'ice', candidates: cands }); } catch {}
-        if (!peer.closed && !ctx.closed && peer.iceBuf.length && !peer.iceTimer) {
-          peer.iceTimer = setTimeout(flushIce, 90);
-        }
+        if (!peer.closed && !ctx.closed && peer.iceBuf.length && !peer.iceTimer) peer.iceTimer = setTimeout(flushIce, 90);
       };
-
       pc.onicecandidate = e => {
         if (peer.closed) return;
-        if (e.candidate) {
-          peer.iceBuf.push({ candidate: e.candidate.candidate, sdpMid: e.candidate.sdpMid, sdpMLineIndex: e.candidate.sdpMLineIndex });
-          if (!peer.iceTimer) peer.iceTimer = setTimeout(flushIce, 90);
-        } else if (peer.iceBuf.length && !peer.iceTimer) {
-          flushIce();
-        }
+        if (e.candidate) { peer.iceBuf.push({ candidate: e.candidate.candidate, sdpMid: e.candidate.sdpMid, sdpMLineIndex: e.candidate.sdpMLineIndex }); if (!peer.iceTimer) peer.iceTimer = setTimeout(flushIce, 90); }
+        else if (peer.iceBuf.length && !peer.iceTimer) flushIce();
       };
-
       pc.onconnectionstatechange = () => {
         if (peer.closed) return;
         if (pc.connectionState === 'failed' || pc.connectionState === 'closed') closeGuest(ctx, gid);
-        else if (pc.connectionState === 'disconnected') {
-          if (!peer.discTimer) peer.discTimer = setTimeout(() => { if (!peer.closed && pc.connectionState !== 'connected') closeGuest(ctx, gid); }, 6000);
-        } else if (pc.connectionState === 'connected' && peer.discTimer) {
-          clearTimeout(peer.discTimer); peer.discTimer = null;
-        }
+        else if (pc.connectionState === 'disconnected') { if (!peer.discTimer) peer.discTimer = setTimeout(() => { if (!peer.closed && pc.connectionState !== 'connected') closeGuest(ctx, gid); }, 6000); }
+        else if (pc.connectionState === 'connected' && peer.discTimer) { clearTimeout(peer.discTimer); peer.discTimer = null; }
       };
-
       try {
         await pc.setRemoteDescription(offer);
         const ans = await pc.createAnswer();
         await pc.setLocalDescription(ans);
-        await App.p2pCodec.postSignal('signal', {
-          code: ctx.code, role: 'host', token: ctx.hostToken, to: gid,
-          type: 'answer', answer: { type: ans.type, sdp: ans.sdp }
-        });
-      } catch {
-        closeGuest(ctx, gid);
-      }
+        await App.p2pCodec.postSignal('signal', { code: ctx.code, role: 'host', token: ctx.hostToken, to: gid, type: 'answer', answer: { type: ans.type, sdp: ans.sdp } });
+      } catch { closeGuest(ctx, gid); }
     }
 
     async function pollLoop(ctx) {
@@ -151,9 +163,14 @@
         if (data && data.ok && Array.isArray(data.events)) {
           for (const ev of data.events) {
             if (ev.type === 'offer' && ev.guestId && ev.offer) await handleOffer(ctx, ev.guestId, ev.offer);
+            else if (ev.type === 'relay_open' && ev.guestId) openRelayGuest(ctx, ev.guestId);
+            else if (ev.type === 'relay' && ev.guestId && Array.isArray(ev.msgs)) {
+              const p = ctx.peers.get(ev.guestId);
+              if (p && !p.closed && p.guestWs) ev.msgs.forEach(m => handleGuestFrame(ctx, p.guestWs, m));
+            } else if (ev.type === 'relay_close' && ev.guestId) closeGuest(ctx, ev.guestId);
             else if (ev.type === 'ice' && ev.guestId && Array.isArray(ev.candidates)) {
               const p = ctx.peers.get(ev.guestId);
-              if (p && !p.closed && p.pc.currentRemoteDescription) {
+              if (p && !p.closed && p.pc && p.pc.currentRemoteDescription) {
                 for (const c of ev.candidates) try { await p.pc.addIceCandidate(c); } catch {}
               }
             }
@@ -161,7 +178,9 @@
         }
       } catch {}
       if (!ctx.closed) {
-        const ms = ctx.roomMgr.room.status === 'LOBBY' ? 750 : 2400;
+        let anyRelay = false;
+        ctx.peers.forEach(p => { if (p.relay) anyRelay = true; });
+        const ms = anyRelay ? 85 : (ctx.roomMgr.room.status === 'LOBBY' ? 750 : 2400);
         ctx.pollTimer = setTimeout(() => pollLoop(ctx), ms);
       }
     }
@@ -205,18 +224,13 @@
       const { serverWs, clientWs } = App.p2pRequire.createLoopbackPair();
       const ctx = {
         code: data.code, hostToken: data.hostToken, rt, wss, roomMgr,
-        peers: new Map(), closed: false, chunkSeq: 0, pollTimer: null,
+        peers: new Map(), relayOut: new Map(), relayFlushTimer: null, closed: false, chunkSeq: 0, pollTimer: null,
         hostPlayer: null, wakeLock: null, onFatal: opts.onFatal || null
       };
       ctx.onUnload = () => sendLeaveBeacon(ctx);
       if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('pagehide', ctx.onUnload);
       if (typeof navigator !== 'undefined' && navigator.wakeLock && navigator.wakeLock.request) {
-        try {
-          navigator.wakeLock.request('screen').then(w => {
-            if (ctx.closed) { if (w && w.release) w.release().catch(() => {}); }
-            else ctx.wakeLock = w;
-          }).catch(() => {});
-        } catch {}
+        try { navigator.wakeLock.request('screen').then(w => { if (ctx.closed && w && w.release) w.release().catch(() => {}); else ctx.wakeLock = w; }).catch(() => {}); } catch {}
       }
       active = ctx;
       pollLoop(ctx);
@@ -243,6 +257,7 @@
       if (!active) return;
       const ctx = active; active = null; ctx.closed = true;
       if (ctx.pollTimer) clearTimeout(ctx.pollTimer);
+      if (ctx.relayFlushTimer) clearTimeout(ctx.relayFlushTimer);
       if (typeof window !== 'undefined' && window.removeEventListener && ctx.onUnload) window.removeEventListener('pagehide', ctx.onUnload);
       Array.from(ctx.peers.keys()).forEach(gid => closeGuest(ctx, gid));
       try { if (ctx.wakeLock && ctx.wakeLock.release) ctx.wakeLock.release().catch(() => {}); } catch {}

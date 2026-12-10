@@ -9,9 +9,11 @@ const ROOM_TTL = 1200;
 const MAX_ROOM_AGE = 14400;
 const GUEST_SIG_TTL = 180;
 const MAX_ROOMS = 100;
-const MAX_BODY_BYTES = 32768;
+const MAX_BODY_BYTES = 131072;
 const MAX_OFFERS = 24;
 const MAX_ICE_QUEUE = 48;
+const MAX_RELAY_IN = 120;
+const MAX_RELAY_OUT = 60;
 const MAX_GUEST_ICE_PUSHES = 10;
 const GUARD_LINE = "<?php http_response_code(403); exit; ?>\n";
 
@@ -154,7 +156,7 @@ if ($action === 'create') {
   $hostToken = bin2hex(random_bytes(16));
   $room = [
     'code' => $code, 'hostToken' => $hostToken, 'createdAt' => $now, 'updatedAt' => $now,
-    'nextGuestSeq' => 1, 'offerInbox' => [], 'iceInbox' => [], 'guests' => []
+    'nextGuestSeq' => 1, 'offerInbox' => [], 'iceInbox' => [], 'relayIn' => [], 'guests' => []
   ];
   save_room_locked($fp, $room);
   flock($fp, LOCK_UN);
@@ -192,7 +194,7 @@ if ($action === 'join') {
   }
   $guestId = 'g' . ($room['nextGuestSeq']++);
   $guestToken = bin2hex(random_bytes(16));
-  $room['guests'][$guestId] = ['token' => $guestToken, 'lastPoll' => $now, 'iceSent' => 0, 'inbox' => []];
+  $room['guests'][$guestId] = ['token' => $guestToken, 'lastPoll' => $now, 'iceSent' => 0, 'relay' => false, 'inbox' => [], 'relayOut' => []];
   $room['offerInbox'][] = ['type' => 'offer', 'guestId' => $guestId, 'offer' => $offer];
   save_room_locked($fp, $room);
   flock($fp, LOCK_UN); fclose($fp);
@@ -227,17 +229,48 @@ if ($role === 'host') {
     flock($fp, LOCK_UN); fclose($fp);
     respond(['ok' => true]);
   }
-  if ($action === 'poll') {
-    $events = array_merge($room['offerInbox'] ?? [], $room['iceInbox'] ?? []);
-    $room['offerInbox'] = [];
-    $room['iceInbox'] = [];
-    foreach ($room['guests'] as $gid => $g) {
-      if (($now - ($g['lastPoll'] ?? 0)) > GUEST_SIG_TTL) unset($room['guests'][$gid]);
+  if ($action === 'relay_push') {
+    $batch = is_array($body['batch'] ?? null) ? $body['batch'] : [];
+    $to = str_val($body, 'to');
+    if ($to !== '' && is_array($body['msgs'] ?? null)) $batch[$to] = $body['msgs'];
+    foreach ($batch as $gid => $msgs) {
+      if (!is_string($gid) || !isset($room['guests'][$gid]) || !is_array($msgs)) continue;
+      $out = &$room['guests'][$gid]['relayOut'];
+      foreach (array_slice($msgs, 0, 40) as $m) {
+        if (!is_string($m) || strlen($m) > 24576) continue;
+        if (count($out) >= MAX_RELAY_OUT) {
+          foreach ($out as $idx => $old) {
+            if (strpos($old, '{"type":"tick"') === 0) { array_splice($out, $idx, 1); break; }
+          }
+          if (count($out) >= MAX_RELAY_OUT) array_shift($out);
+        }
+        $out[] = $m;
+      }
+      unset($out);
     }
     $room['updatedAt'] = $now;
     save_room_locked($fp, $room);
     flock($fp, LOCK_UN); fclose($fp);
-    respond(['ok' => true, 'events' => $events]);
+    respond(['ok' => true]);
+  }
+  if ($action === 'poll') {
+    $events = array_merge($room['offerInbox'] ?? [], $room['iceInbox'] ?? [], $room['relayIn'] ?? []);
+    $room['offerInbox'] = [];
+    $room['iceInbox'] = [];
+    $room['relayIn'] = [];
+    $hasRelay = false;
+    foreach ($room['guests'] as $gid => $g) {
+      if (($now - ($g['lastPoll'] ?? 0)) > GUEST_SIG_TTL) {
+        if (!empty($g['relay'])) $events[] = ['type' => 'relay_close', 'guestId' => $gid];
+        unset($room['guests'][$gid]);
+      } elseif (!empty($g['relay'])) {
+        $hasRelay = true;
+      }
+    }
+    $room['updatedAt'] = $now;
+    save_room_locked($fp, $room);
+    flock($fp, LOCK_UN); fclose($fp);
+    respond(['ok' => true, 'events' => $events, 'hasRelay' => $hasRelay]);
   }
 } elseif ($role === 'guest') {
   $guestId = str_val($body, 'guestId', str_val($_GET, 'guestId'));
@@ -245,7 +278,34 @@ if ($role === 'host') {
     flock($fp, LOCK_UN); fclose($fp); respond(['ok' => false, 'error' => 'Unauthorized guest'], 403);
   }
   if ($action === 'leave') {
+    if (!empty($room['guests'][$guestId]['relay'])) {
+      $room['relayIn'][] = ['type' => 'relay_close', 'guestId' => $guestId];
+    }
     unset($room['guests'][$guestId]);
+    save_room_locked($fp, $room);
+    flock($fp, LOCK_UN); fclose($fp);
+    respond(['ok' => true]);
+  }
+  if ($action === 'relay_open') {
+    $room['guests'][$guestId]['relay'] = true;
+    $room['guests'][$guestId]['lastPoll'] = $now;
+    $room['offerInbox'][] = ['type' => 'relay_open', 'guestId' => $guestId];
+    $room['updatedAt'] = $now;
+    save_room_locked($fp, $room);
+    flock($fp, LOCK_UN); fclose($fp);
+    respond(['ok' => true]);
+  }
+  if ($action === 'relay_push') {
+    $msgs = is_array($body['msgs'] ?? null) ? $body['msgs'] : [];
+    $clean = [];
+    foreach (array_slice($msgs, 0, 32) as $m) {
+      if (is_string($m) && strlen($m) <= 24576) $clean[] = $m;
+    }
+    if ($clean && count($room['relayIn'] ?? []) < MAX_RELAY_IN) {
+      $room['relayIn'][] = ['type' => 'relay', 'guestId' => $guestId, 'msgs' => $clean];
+    }
+    $room['guests'][$guestId]['lastPoll'] = $now;
+    $room['updatedAt'] = $now;
     save_room_locked($fp, $room);
     flock($fp, LOCK_UN); fclose($fp);
     respond(['ok' => true]);
@@ -267,11 +327,13 @@ if ($role === 'host') {
   }
   if ($action === 'poll') {
     $events = $room['guests'][$guestId]['inbox'] ?? [];
+    $relayMsgs = $room['guests'][$guestId]['relayOut'] ?? [];
     $room['guests'][$guestId]['inbox'] = [];
+    $room['guests'][$guestId]['relayOut'] = [];
     $room['guests'][$guestId]['lastPoll'] = $now;
     save_room_locked($fp, $room);
     flock($fp, LOCK_UN); fclose($fp);
-    respond(['ok' => true, 'events' => $events]);
+    respond(['ok' => true, 'events' => $events, 'relayMsgs' => $relayMsgs]);
   }
 }
 

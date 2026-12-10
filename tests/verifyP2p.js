@@ -69,13 +69,26 @@ function createMockRtcHarness(bundleJson) {
     if (!r) return { ok: false, status: 404, json: async () => ({ ok: false, error: 'not found' }) };
     if (action === 'join') {
       const gid = 'g' + (gSeq++), tok = 'gt' + gid;
-      r.guests.set(gid, { token: tok, inbox: [] });
+      r.guests.set(gid, { token: tok, inbox: [], relayOut: [], relay: false });
       r.hostInbox.push({ type: 'offer', guestId: gid, offer: body.offer });
       return { ok: true, status: 200, json: async () => ({ ok: true, guestId: gid, guestToken: tok }) };
     }
+    if (action === 'relay_open') {
+      const g = r.guests.get(body.guestId);
+      if (g) { g.relay = true; r.hostInbox.push({ type: 'relay_open', guestId: body.guestId }); }
+      return { ok: true, status: 200, json: async () => ({ ok: true }) };
+    }
+    if (action === 'relay_push') {
+      if (body.role === 'guest') r.hostInbox.push({ type: 'relay', guestId: body.guestId, msgs: body.msgs || [] });
+      else if (body.role === 'host' && body.batch) {
+        for (const [gid, msgs] of Object.entries(body.batch)) { const g = r.guests.get(gid); if (g) g.relayOut.push(...msgs); }
+      }
+      return { ok: true, status: 200, json: async () => ({ ok: true }) };
+    }
     if (action === 'poll') {
-      const evs = body.role === 'host' ? r.hostInbox.splice(0) : (r.guests.get(body.guestId) ? r.guests.get(body.guestId).inbox.splice(0) : []);
-      return { ok: true, status: 200, json: async () => ({ ok: true, events: evs }) };
+      if (body.role === 'host') return { ok: true, status: 200, json: async () => ({ ok: true, events: r.hostInbox.splice(0) }) };
+      const g = r.guests.get(body.guestId);
+      return { ok: true, status: 200, json: async () => ({ ok: true, events: g ? g.inbox.splice(0) : [], relayMsgs: g ? g.relayOut.splice(0) : [] }) };
     }
     if (action === 'signal') {
       if (body.role === 'host') {
@@ -85,7 +98,11 @@ function createMockRtcHarness(bundleJson) {
       }
       return { ok: true, status: 200, json: async () => ({ ok: true }) };
     }
-    if (action === 'leave') { if (body.role === 'host') rooms.delete(r.code); return { ok: true, status: 200, json: async () => ({ ok: true }) }; }
+    if (action === 'leave') {
+      if (body.role === 'host') rooms.delete(r.code);
+      else if (body.role === 'guest') { const g = r.guests.get(body.guestId); if (g && g.relay) r.hostInbox.push({ type: 'relay_close', guestId: body.guestId }); r.guests.delete(body.guestId); }
+      return { ok: true, status: 200, json: async () => ({ ok: true }) };
+    }
     return { ok: false, status: 400, json: async () => ({ ok: false }) };
   }
 
@@ -152,7 +169,7 @@ async function runP2pTests() {
   });
 
   const waitCond = async (fn, msg) => {
-    for (let i = 0; i < 80; i++) {
+    for (let i = 0; i < 150; i++) {
       if (fn()) return;
       await new Promise(r => setTimeout(r, 20));
     }
@@ -168,12 +185,29 @@ async function runP2pTests() {
   const latestLobby = guestMsgs.filter(m => m.type === 'lobby_state').pop();
   assert(latestLobby.players.some(p => p.name === 'Хост' && p.isAdmin) && latestLobby.players.some(p => p.name === 'Хост (2)' && !p.isAdmin), 'Guest matching Host name must rename instead of kicking Host');
 
+  // Strict-NAT fallback test: WebRTC ICE failure auto-switches to HTTPS relay via signal.php
+  const relayMsgs = [];
+  const origSetRemote = MockPC.prototype.setRemoteDescription;
+  MockPC.prototype.setRemoteDescription = async function () {
+    this.connectionState = 'failed';
+    if (this.onconnectionstatechange) this.onconnectionstatechange();
+  };
+  const rWs = win.PencilApp.p2pClient.connectP2PClient(host.code, {
+    onopen: () => rWs.send(JSON.stringify({ type: 'set_profile', name: 'StrictNatPeer' })),
+    onmessage: e => relayMsgs.push(JSON.parse(e.data)),
+    onclose: () => {}
+  });
+  await waitCond(() => relayMsgs.some(m => m.type === 'lobby_state' && m.players.some(p => p.name === 'StrictNatPeer')), 'Strict-NAT guest joins via HTTPS relay');
+  MockPC.prototype.setRemoteDescription = origSetRemote;
+
   hWs.send(JSON.stringify({ type: 'set_game_mode', mode: 'fps' }));
   hWs.send(JSON.stringify({ type: 'admin_start' }));
   await waitCond(() => guestMsgs.some(m => m.type === 'match_countdown' && m.mode === 'fps'), 'Guest receives fps match_countdown over P2P');
+  await waitCond(() => relayMsgs.some(m => m.type === 'match_countdown' && m.mode === 'fps'), 'Relay guest also receives fps match_countdown');
 
   gWs.close();
-  await waitCond(() => hostMsgs.filter(m => m.type === 'lobby_state').pop().players.length === 1, 'Closed guest removed cleanly (no ghost)');
+  rWs.close();
+  await waitCond(() => hostMsgs.filter(m => m.type === 'lobby_state').pop().players.length === 1, 'Closed guests removed cleanly (no ghost)');
   win.PencilApp.p2pHost.stopHost();
   await waitCond(() => rooms.size === 0, 'stopHost cleanup deletes room');
 
