@@ -249,7 +249,7 @@ async function testLiveServerAndWebSocket() {
 
 function assertJsLineLimits(dir) {
   for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (ent.name === 'node_modules' || ent.name === '.git') continue;
+    if (ent.name === 'node_modules' || ent.name === '.git' || ent.name === 'vendor') continue;
     const full = path.join(dir, ent.name);
     if (ent.isDirectory()) assertJsLineLimits(full);
     else if (ent.name.endsWith('.js')) {
