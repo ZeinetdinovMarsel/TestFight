@@ -138,9 +138,9 @@
   let viewmodel = null;
   function buildViewmodel() {
     const g = new THREE.Group();
-    const dark = new THREE.MeshLambertMaterial({ color: 0x1e293b });
-    const metal = new THREE.MeshLambertMaterial({ color: 0x64748b });
-    const wood = new THREE.MeshLambertMaterial({ color: 0x92400e });
+    const dark = new THREE.MeshLambertMaterial({ color: 0x1e293b, depthTest: false, depthWrite: false });
+    const metal = new THREE.MeshLambertMaterial({ color: 0x64748b, depthTest: false, depthWrite: false });
+    const wood = new THREE.MeshLambertMaterial({ color: 0x92400e, depthTest: false, depthWrite: false });
     const body = new THREE.Mesh(new THREE.BoxGeometry(12, 12, 48), metal);
     body.position.set(0, 0, -48);
     const barrel = new THREE.Mesh(new THREE.BoxGeometry(6, 6, 62), dark);
@@ -150,12 +150,14 @@
     grip.rotation.x = 0.22;
     const flash = new THREE.Mesh(
       new THREE.SphereGeometry(9, 8, 6),
-      new THREE.MeshBasicMaterial({ color: 0xffd27f, transparent: true, opacity: 0.9 })
+      new THREE.MeshBasicMaterial({ color: 0xffd27f, transparent: true, opacity: 0.9, depthTest: false, depthWrite: false })
     );
     flash.position.set(0, 2, -124);
     flash.visible = false;
     g.add(body, barrel, grip, flash);
-    g.position.set(22, -16, -55);
+    g.renderOrder = 1000;
+    g.scale.set(0.5, 0.5, 0.5);
+    g.position.set(28, -20, -55);
     camera.add(g);
     viewmodel = { group: g, flash, body, barrel, grip };
   }
@@ -168,7 +170,7 @@
     const bob = Math.sin(net.bobPhase || 0) * 2.4;
     const recoil = cam.recoil || 0;
     const reload = net.meHud && net.meHud.reloadLeft > 0 ? Math.sin(net.meHud.reloadLeft * 5) : 0;
-    viewmodel.group.position.set(22 + bob, -16 + Math.abs(Math.cos(net.bobPhase || 0)) * 1.6 - reload * 18, -55 + recoil * 10);
+    viewmodel.group.position.set(28 + bob, -20 + Math.abs(Math.cos(net.bobPhase || 0)) * 1.6 - reload * 18, -55 + recoil * 10);
     viewmodel.group.rotation.set(-0.04 - recoil * 0.12, 0.02, 0.06 + reload * 0.35);
     viewmodel.flash.visible = recoil > 0.25;
     viewmodel.flash.scale.setScalar(0.8 + recoil * 1.8);
@@ -180,15 +182,18 @@
 
   function buildMap(net) {
     const map = net.map;
-    if (!map || !map.layout) return;
-    const key = `${net.mapId}:${map.layout.join('|')}`;
+    const layout = map && (map.grid || map.layout);
+    if (!map || !layout) return;
+    const rowKey = layout.map(row => Array.isArray(row) ? row.join('') : row).join('|');
+    const key = `${net.mapId}:${rowKey}`;
     if (key === mapKey) return;
     mapKey = key;
     mapRef = map;
     mapGroup.clear();
     const palette = map.palette || {};
-    const cols = map.layout[0].length;
-    const rows = map.layout.length;
+    const cols = map.cols || layout[0].length;
+    const rows = map.rows || layout.length;
+    const wallBuckets = new Map();
     const floor = new THREE.Mesh(
       new THREE.PlaneGeometry(cols * T, rows * T),
       new THREE.MeshLambertMaterial({ map: floorTexture(palette, cols, rows) })
@@ -198,16 +203,31 @@
     mapGroup.add(floor);
 
     for (let gy = 0; gy < rows; gy++) {
-      const row = map.layout[gy];
+      const row = layout[gy];
       for (let gx = 0; gx < cols; gx++) {
         const ch = row[gx];
         if (!solid.has(ch)) continue;
         const h = heightOf(ch);
-        const box = new THREE.Mesh(boxGeometry(h), materialFor(ch, palette));
-        box.position.set((gx + 0.5) * T, h / 2, (gy + 0.5) * T);
-        mapGroup.add(box);
+        const bucketKey = `${ch}:${h}`;
+        let bucket = wallBuckets.get(bucketKey);
+        if (!bucket) {
+          bucket = { ch, h, cells: [] };
+          wallBuckets.set(bucketKey, bucket);
+        }
+        bucket.cells.push([gx, gy]);
       }
     }
+    const dummy = new THREE.Object3D();
+    wallBuckets.forEach(bucket => {
+      const mesh = new THREE.InstancedMesh(boxGeometry(bucket.h), materialFor(bucket.ch, palette), bucket.cells.length);
+      bucket.cells.forEach(([gx, gy], i) => {
+        dummy.position.set((gx + 0.5) * T, bucket.h / 2, (gy + 0.5) * T);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(i, dummy.matrix);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      mapGroup.add(mesh);
+    });
     scene.background = new THREE.Color(palette.skyTop || '#f5ead6');
   }
 
