@@ -25,7 +25,7 @@
       pingSamples: [], srvClockOffsetMs: 0, hasClockSync: false, rttMs: 40, localPred: null,
       corrErr: { x: 0, y: 0, z: 0 }, tracers: [], killfeed: [],
       banner: { text: '', until: 0 }, killedBy: '', deathDropT: 0, wasAlive: false,
-      wIdx: 1, prevGunIdx: 1, yaw: 0, pitch: 0, scoped: false, specIdx: -1, recoil: 0, bobPhase: 0,
+      wIdx: 1, prevGunIdx: 1, yaw: 0, pitch: 0, scoped: false, specIdx: -1, recoil: 0, bobPhase: 0, inspectT: 0,
       latched: { fire: false, reload: false, nade: 0, interact: false, drop: false }
     };
   }
@@ -111,7 +111,7 @@
     net.c4 = { state: c[0] === 0 ? 'carried' : (c[0] === 1 ? 'dropped' : (c[0] === 2 ? 'planted' : 'none')), carrierIdx: c[1], x: c[2] / 10, y: c[3] / 10, bombLeft: c[4] / 10, site: c[5] === 1 ? 'A' : (c[5] === 2 ? 'B' : null) };
     net.grenades = (snap.n || []).map(g => ({ typeIdx: g[0], x: g[1] / 10, y: g[2] / 10, z: g[3] / 10 }));
     net.smokes = (snap.sm || []).map(s => ({ x: s[0] / 10, y: s[1] / 10, r: FPS_CONST.NADE_SMOKE_R, life: s[2] / 10 }));
-    if (Array.isArray(snap.g)) net.groundItems = snap.g.map(g => ({ id: g[0], kindCode: g[1], itemIdx: g[2], ammo: g[3], x: g[4] / 10, y: g[5] / 10, z: g[6] / 10 }));
+    if (Array.isArray(snap.g)) net.groundItems = snap.g.map(g => ({ id: g[0], kindCode: g[1], itemIdx: g[2], ammo: g[3], x: g[4] / 10, y: g[5] / 10, z: g[6] / 10, skinIdx: g[7] || 0 }));
     if (Array.isArray(snap.gl)) snap.gl.forEach(([idx, lv]) => net.ggLevels.set(idx, lv));
     for (const t of (snap.p || [])) net.lastAuthByIdx.set(t[0], { idx: t[0], x: t[1] / 10, y: t[2] / 10, z: t[3] / 10, yaw: t[4] / 1000, pitch: t[5] / 1000, ...decodeFlags(t[6]), hp: t[7], armor: t[8], score: t[9], vz: t[10] || 0 });
     const roundReset = r[0] !== prevRound || (prevPhase === 'ROUND_END' && net.roundInfo.phase === 'PREP');
@@ -209,7 +209,7 @@
     if (state.roomStatus === 'PLAYING' && nowPerf - net.lastPingPerf >= FPS_CONST.PING_INTERVAL_MS) {
       net.lastPingPerf = nowPerf; App.send({ type: 'fps_ping', cTs: Math.round(nowPerf) });
     }
-    net.recoil = Math.max(0, net.recoil - dt * 6); net.meHud.hitMarker = Math.max(0, net.meHud.hitMarker - dt);
+    net.recoil = Math.max(0, net.recoil - dt * 6); net.inspectT = Math.max(0, net.inspectT - dt); net.meHud.hitMarker = Math.max(0, net.meHud.hitMarker - dt);
     net.meHud.fireCd = Math.max(0, net.meHud.fireCd - dt); net.meHud.drawCd = Math.max(0, net.meHud.drawCd - dt);
     net.deathDropT = Math.max(0, net.deathDropT - dt);
     net.corrErr.x *= Math.pow(0.05, dt * 8); net.corrErr.y *= Math.pow(0.05, dt * 8); net.corrErr.z *= Math.pow(0.05, dt * 8);
@@ -276,7 +276,7 @@
       const pa = a.players.get(idx) || pb, meta = net.rosterByIdx.get(idx) || { name: '?', team: 'CT', color: '#334155' };
       const tele = Math.hypot(pb.x - pa.x, pb.y - pa.y) > 128, lt = tele ? 1 : t, clt = Math.min(1, lt);
       out.push({
-        idx, id: meta.id, name: meta.name, team: meta.team, color: meta.color,
+        idx, id: meta.id, name: meta.name, team: meta.team, color: meta.color, fpsSkinId: meta.fpsSkinId || 'asiimov',
         x: Math.max(14, Math.min(net.map.width - 14, pa.x + (pb.x - pa.x) * lt)), y: Math.max(14, Math.min(net.map.height - 14, pa.y + (pb.y - pa.y) * lt)), z: Math.max(0, pa.z + (pb.z - pa.z) * lt),
         yaw: lerpAngle(pa.yaw, pb.yaw, tele ? 1 : clt), pitch: pa.pitch + (pb.pitch - pa.pitch) * clt,
         alive: pb.alive, crouch: pb.crouch, wIdx: pb.wIdx, hp: pb.hp, armor: pb.armor, hasC4: pb.hasC4, score: pb.score, spawnShield: pb.spawnShield

@@ -8,6 +8,8 @@
   let storedWeapon = localStorage.getItem('pencil_weapon') || WEAPONS[0].id;
   if (!WEAPONS.some(w => w.id === storedWeapon)) storedWeapon = WEAPONS[0].id;
   const storedColor = normalizeHexColor(localStorage.getItem('pencil_color')) || PLAYER_COLORS[0];
+  let storedSkin = localStorage.getItem('pencil_fps_skin') || 'asiimov';
+  if (Shared.FPS_WEAPON_SKINS && !Shared.FPS_WEAPON_SKINS.some(s => s.id === storedSkin)) storedSkin = Shared.FPS_WEAPON_SKINS[0].id;
 
   const defaultMap = {
     w: ARENA.W, h: ARENA.H, obstacles: OBSTACLES, jumpPads: JUMP_PADS,
@@ -24,6 +26,7 @@
       myColor: storedColor,
       myWeaponId: storedWeapon,
       myKartId: localStorage.getItem('pencil_kart') || 'pencil_f1',
+      myFpsSkinId: storedSkin,
       myAutoRoleId: null,
       myAutoStats: { str: 4, agi: 4, int: 4 },
       gameMode: 'arena',

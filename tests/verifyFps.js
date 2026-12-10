@@ -7,7 +7,7 @@ const path = require('path');
 
 const Shared = require('../shared/constants');
 const {
-  FPS_CONST, FPS_WEAPONS, FPS_GG_LADDER, FPS_MAPS, pickFpsMap, splitFpsTeams, parseFpsMap,
+  FPS_CONST, FPS_WEAPONS, FPS_WEAPON_SKINS, FPS_GG_LADDER, FPS_MAPS, pickFpsMap, splitFpsTeams, parseFpsMap,
   stepFpsPlayer, castGridRay, intersectRayHitbox, tileAt
 } = Shared;
 const { FpsEngine } = require('../server/fpsEngine');
@@ -16,6 +16,7 @@ const { FpsLagComp } = require('../server/fpsLagComp');
 function runFpsTests() {
   // 1. All 4 CS maps integrity, route walkability & random rotation
   assert.strictEqual(FPS_MAPS.length, 4, 'Expected 4 CS maps (dust2, office, mirage, cache)');
+  assert.strictEqual(FPS_WEAPON_SKINS.length, 8, 'Expected 8 FPS weapon skins');
   assert.notStrictEqual(pickFpsMap('random', 'dust2').id, 'dust2', 'Random picker must rotate away from prevMapId');
   for (const mDef of FPS_MAPS) {
     assert.strictEqual(mDef.layout.length, FPS_CONST.MAP_ROWS, `${mDef.id} rows`);
@@ -225,17 +226,24 @@ function runFpsTests() {
   const ctxStub = new Proxy({}, { get: (_t, k) => (k === 'createLinearGradient' ? () => ({ addColorStop: noop }) : noop) });
   const win = { PencilApp: { $: () => null, ctx: ctxStub, state: { modeState: {}, myId: 'p1', gameMode: 'fps', roomStatus: 'PLAYING' }, remoteInterp: new Map(), particles: [], keys: new Set(), mouse: {}, touchState: { aimVec: {}, moveVec: {} }, SoundFX: {}, Shared, escapeHtml: s => s, renderVerdictShell: () => '', buildStandingsTable: () => '', send: noop, registerMode: (id, drv) => { win.PencilApp._drv = win.PencilApp._drv || {}; win.PencilApp._drv[id] = drv; }, getModeDriver: id => win.PencilApp._drv && win.PencilApp._drv[id] }, performance: { now: () => 100 }, document: { pointerLockElement: null, createElement: () => ({ width: 64, height: 64, style: {}, getContext: () => ctxStub, appendChild: noop }) } };
   win.window = win;
-  for (const rel of ['fpsNetcode.js', 'fpsTextures.js', 'fpsSoldiers.js', 'fpsFx.js', 'fpsSprites.js', 'fpsRaycast.js', 'fpsHud.js', 'fpsBuyMenu.js', 'fpsLobby.js', 'fpsUi.js']) {
+  for (const rel of ['fpsNetcode.js', 'fpsTextures.js', 'fpsSoldiers.js', 'fpsFx.js', 'fpsSprites.js', 'fpsRaycast.js', 'fpsViewmodels.js', 'fpsHud.js', 'fpsBuyMenu.js', 'fpsLobby.js', 'fpsUi.js']) {
     vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../public/js', rel), 'utf8'), win, { filename: rel });
   }
   assert(win.PencilApp._drv.fps && win.PencilApp._drv.fps_dm && win.PencilApp._drv.fps_gg && win.PencilApp._drv.fps_loot, 'All 4 FPS mode drivers must register');
   assert.strictEqual(win.PencilApp.fpsNet.setSens(1.8), 1.8, 'Sensitivity setter must update multiplier');
   assert(Math.abs(win.PencilApp.fpsNet.wrapYaw(Math.PI * 3.5)) <= Math.PI, 'Client yaw wrapper keeps [-PI, PI]');
+  for (const sk of FPS_WEAPON_SKINS) {
+    for (let wi = 0; wi <= 10; wi++) win.PencilApp.drawFpsGun2D(ctxStub, wi, sk.id, true);
+  }
+  assert.strictEqual(win.PencilApp.selectFpsSkin('dragon'), true, 'Lobby skin selection must accept dragon');
   win.PencilApp._drv.fps.onMessage(initPayload);
   win.PencilApp._drv.fps.onTickSnap(eng.getSnapshotFor('p1'));
+  win.PencilApp._drv.fps.onKeyDown({ code: 'KeyT' });
+  assert(win.PencilApp.fpsNet.inspectT > 0, '[T] key must trigger weapon inspect animation');
+  win.PencilApp.drawFpsViewmodel(ctxStub, { idx: 0, wIdx: 5, recoil: 0.5, team: 'CT', scoped: false, isSpec: false }, win.PencilApp.fpsNet);
   win.PencilApp.fpsNet.canBuy = false;
   assert.strictEqual(win.PencilApp.toggleFpsBuyMenu(), false, 'Shop must refuse opening when !canBuy');
-  win.PencilApp.fpsFx.drawGroundItem3D(ctxStub, { kindCode: 1, itemIdx: 5 }, 400, 300, 48, 0.2);
+  win.PencilApp.fpsFx.drawGroundItem3D(ctxStub, { id: 1, kindCode: 0, itemIdx: 5, ammo: 30, z: 4, skinIdx: 2 }, { x: 200, y: 200, z: 0, yaw: 0, pitch: 0 }, 400, 120, 270, 500, 100);
   win.PencilApp.fpsFx.addImpact(300, 300, 32, 3, 86);
   win.PencilApp.fpsFx.addKillDeathFx({ x: 300, y: 300, z: 0, yaw: 0 }, { team: 'T', color: '#dc2626' }, true);
   win.PencilApp.fpsNet.latched.nade = 1;

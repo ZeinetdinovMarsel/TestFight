@@ -3,7 +3,7 @@
 const Shared = require('../shared/constants');
 const {
   ARENA, AUTOBATTLE_ROLES, RACE_KARTS, RACE_TRACKS, FPS_MAPS, PLAYER_COLORS,
-  WEAPONS, UPGRADES, GAME_MODES_BY_ID, clamp, normalizeHexColor
+  WEAPONS, UPGRADES, GAME_MODES_BY_ID, FPS_WEAPON_SKINS, clamp, normalizeHexColor
 } = Shared;
 const { getServerMode } = require('./modeRegistry');
 
@@ -42,6 +42,7 @@ function attachWebSocketHandlers({ wss, roomMgr, sendTo }) {
         }
         if (typeof msg.weaponId === 'string' && WEAPONS.some(w => w.id === msg.weaponId)) player.weaponId = msg.weaponId;
         if (typeof msg.kartId === 'string' && RACE_KARTS.some(k => k.id === msg.kartId)) player.kartId = msg.kartId;
+        if (typeof msg.fpsSkinId === 'string' && FPS_WEAPON_SKINS && FPS_WEAPON_SKINS.some(s => s.id === msg.fpsSkinId)) player.fpsSkinId = msg.fpsSkinId;
         const cleanColor = normalizeHexColor(msg.color);
         if (cleanColor) player.color = cleanColor;
         if (!player.isSpectator && typeof msg.autoRoleId === 'number' && AUTOBATTLE_ROLES.some(r => r.id === msg.autoRoleId)) {
@@ -230,7 +231,7 @@ function attachWebSocketHandlers({ wss, roomMgr, sendTo }) {
     const autoRoleId = findFreeAutoRoleId(room.players);
     const defaultKartId = RACE_KARTS[(nextSocketSeq - 2) % RACE_KARTS.length].id;
     const player = {
-      id, ws, name: '', color: defaultColor, weaponId: WEAPONS[0].id, kartId: defaultKartId,
+      id, ws, name: '', color: defaultColor, weaponId: WEAPONS[0].id, kartId: defaultKartId, fpsSkinId: 'asiimov',
       autoRoleId, stats: { str: 4, agi: 4, int: 4 },
       ready: false, isAdmin: false, isSpectator: room.status !== 'LOBBY'
     };

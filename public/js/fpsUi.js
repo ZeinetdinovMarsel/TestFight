@@ -195,6 +195,7 @@
         if (e.code === 'Digit6') { net.setWeapon(10); return true; }
         if (e.code === 'KeyQ') { net.latched.drop = true; return true; }
         if (e.code === 'KeyG') { net.latched.nade = net.nades[0] > 0 ? 1 : (net.nades[1] > 0 ? 2 : (net.nades[2] > 0 ? 3 : 0)); return true; }
+        if (e.code === 'KeyT') { net.inspectT = 1.6; return true; }
         if (e.code === 'KeyR') { net.latched.reload = true; return true; }
         if (e.code === 'BracketLeft' || e.code === 'Minus') { adjustSens(-0.1); return true; }
         if (e.code === 'BracketRight' || e.code === 'Equal') { adjustSens(0.1); return true; }

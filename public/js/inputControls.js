@@ -98,7 +98,7 @@
     $('btnOpenAdmin').onclick = () => $('adminModal').classList.remove('hidden');
     $('btnCloseAdmin').onclick = () => $('adminModal').classList.add('hidden');
     $('adminLoginForm').onsubmit = () => { App.send({ type: 'admin_login', user: $('adminUser').value.trim(), pass: $('adminPass').value.trim() }); return false; };
-    $('btnAdminStart').onclick = () => { App.send({ type: 'admin_start' }); $('adminModal').classList.add('hidden'); };
+    $('btnAdminStart').onclick = () => { if (App.sendProfile) App.sendProfile(); App.send({ type: 'admin_start' }); $('adminModal').classList.add('hidden'); };
     $('btnAdminReset').onclick = () => { App.send({ type: 'admin_reset' }); $('adminModal').classList.add('hidden'); };
     $('adminDuration').onchange = () => App.send({ type: 'admin_settings', duration: Number($('adminDuration').value) });
     if ($('adminRounds')) $('adminRounds').onchange = () => App.send({ type: 'admin_settings', roundsTotal: Number($('adminRounds').value) });

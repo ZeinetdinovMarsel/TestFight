@@ -97,6 +97,18 @@
     { id: 'flash', idx: 2, name: 'Флешка', icon: '⚡', fuse: FPS_CONST.NADE_FLASH_FUSE, radius: 360, dur: FPS_CONST.NADE_FLASH_DUR, color: '#facc15' }
   ];
 
+  const FPS_WEAPON_SKINS = [
+    { id: 'classic', idx: 0, name: 'Заводской', tag: 'Классика', base: '#334155', sec: '#92400e', accent: '#cbd5e1', ink: '#0f172a', pattern: 'classic' },
+    { id: 'asiimov', idx: 1, name: 'Азимов', tag: 'Sci-Fi', base: '#f8fafc', sec: '#f97316', accent: '#0f172a', ink: '#0f172a', pattern: 'asiimov' },
+    { id: 'dragon', idx: 2, name: 'Драгон Лор', tag: 'Легенда', base: '#ca8a04', sec: '#991b1b', accent: '#fef08a', ink: '#1e1b4b', pattern: 'dragon' },
+    { id: 'hyper', idx: 3, name: 'Гиперзверь', tag: 'Арт', base: '#1e1b4b', sec: '#ec4899', accent: '#22d3ee', ink: '#facc15', pattern: 'hyper' },
+    { id: 'printstream', idx: 4, name: 'Поток инфы', tag: 'Перламутр', base: '#f8fafc', sec: '#1e293b', accent: '#38bdf8', ink: '#f472b6', pattern: 'print' },
+    { id: 'neon', idx: 5, name: 'Неон-Рейдер', tag: 'Кибер', base: '#0f172a', sec: '#db2777', accent: '#22d3ee', ink: '#e2e8f0', pattern: 'neon' },
+    { id: 'fade', idx: 6, name: 'Градиент', tag: 'Fade', base: '#facc15', sec: '#f43f5e', accent: '#7e22ce', ink: '#0f172a', pattern: 'fade' },
+    { id: 'gold', idx: 7, name: 'Хохлома VIP', tag: 'Золото', base: '#eab308', sec: '#78350f', accent: '#fef08a', ink: '#b91c1c', pattern: 'gold' }
+  ];
+  const FPS_SKINS_BY_ID = Object.fromEntries(FPS_WEAPON_SKINS.map(s => [s.id, s]));
+
   const FPS_MAP_LAYOUT = fpsMaps.FPS_MAPS[0].layout;
 
   function splitFpsTeams(participants) {
@@ -125,5 +137,5 @@
     return { teamsById, ctCount, tCount, underdogTeam: ctCount < tCount ? 'CT' : (tCount < ctCount ? 'T' : null) };
   }
 
-  return { FPS_CONST, FPS_WEAPONS, FPS_WEAPONS_BY_ID, FPS_GG_LADDER, FPS_SHOP_ITEMS, FPS_GRENADES, FPS_MAP_LAYOUT, ...fpsMaps, splitFpsTeams };
+  return { FPS_CONST, FPS_WEAPONS, FPS_WEAPONS_BY_ID, FPS_GG_LADDER, FPS_SHOP_ITEMS, FPS_GRENADES, FPS_WEAPON_SKINS, FPS_SKINS_BY_ID, FPS_MAP_LAYOUT, ...fpsMaps, splitFpsTeams };
 });

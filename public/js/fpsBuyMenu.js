@@ -29,15 +29,19 @@
     const free = net.modeId === 'fps_dm';
     const moneyText = free ? '🎁 БЕСПЛАТНО (Дезматч)' : `💰 Баланс: $${net.money || 0}`;
     const statusText = net.canBuy ? '✅ Можно покупать' : '🔒 Только на базе в первые 12с / Подготовка';
+    const skinId = (App.state && App.state.myFpsSkinId) || 'asiimov';
     const itemsHtml = (FPS_SHOP_ITEMS || []).map((it, idx) => {
       const hk = idx < 9 ? `[${idx + 1}]` : (idx === 9 ? '[0]' : '');
       const owned = it.kind === 'weapon' && (net.slots.primary === it.wIdx || net.slots.secondary === it.wIdx);
       const canAfford = free || (net.money || 0) >= it.price;
       const dis = !net.canBuy || !canAfford || owned;
+      const iconHtml = it.kind === 'weapon'
+        ? `<canvas class="track-mini-cnv" width="56" height="32" data-buy-w="${it.wIdx}" style="width:46px;height:30px;background:#fffdf6;"></canvas>`
+        : `<span class="track-mini-icon" style="width:46px;height:30px;font-size:16px;">${it.icon}</span>`;
       return `
         <button type="button" class="track-mini-card ${owned ? 'selected' : ''}" data-buy="${it.id}" ${dis ? 'disabled' : ''} style="width:100%;justify-content:space-between;opacity:${dis && !owned ? 0.55 : 1};">
           <div style="display:flex;align-items:center;gap:8px;">
-            <span class="track-mini-icon" style="width:36px;height:32px;font-size:16px;">${it.icon}</span>
+            ${iconHtml}
             <div class="track-mini-meta"><b>${hk} ${it.name}</b><span>${it.desc}</span></div>
           </div>
           <b style="font-size:12px;color:${owned ? '#15803d' : (free ? '#0284c7' : '#0f172a')};">${owned ? '✓ В руках' : (free ? 'Взять' : `$${it.price}`)}</b>
@@ -51,6 +55,16 @@
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:7px;">${itemsHtml}</div>
     `;
+    if (App.drawFpsGun2D && box.querySelectorAll) {
+      box.querySelectorAll('[data-buy-w]').forEach(c => {
+        const gctx = c && c.getContext ? c.getContext('2d') : null;
+        if (!gctx) return;
+        gctx.clearRect(0, 0, 56, 32);
+        gctx.save(); gctx.translate(27, 15); gctx.scale(0.3, 0.3);
+        App.drawFpsGun2D(gctx, Number(c.dataset.buyW), skinId, true);
+        gctx.restore();
+      });
+    }
     box.querySelectorAll('[data-buy]').forEach(btn => {
       btn.onclick = () => {
         buyShopItem(btn.dataset.buy);

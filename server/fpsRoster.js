@@ -41,7 +41,7 @@ function initMatchPlayers(engine, participants) {
     const team = engine.isFfa ? p.id : engine.teamInfo.teamsById[p.id];
     const armorBonus = engine.isFfa ? (engine.isLoot ? 0 : 25) : (team === engine.teamInfo.underdogTeam ? FPS_CONST.UNDERDOG_ARMOR : 0);
     const obj = {
-      id: p.id, idx, name: p.name, color: p.color, isBot: Boolean(p.isBot), team, armorBonus,
+      id: p.id, idx, name: p.name, color: p.color, isBot: Boolean(p.isBot), team, armorBonus, fpsSkinId: p.fpsSkinId || 'asiimov',
       x: 0, y: 0, z: 0, vz: 0, yaw: 0, pitch: 0, crouch: false, onGround: true, spawnX: 0, spawnY: 0,
       alive: true, hp: FPS_CONST.BASE_HP, armor: armorBonus, wIdx: 0, prevGunIdx: 0,
       slots: { primary: null, secondary: 1, melee: 0 }, mags: FPS_WEAPONS.map(w => w.mag), nades: [0, 0, 0],

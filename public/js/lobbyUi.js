@@ -111,7 +111,7 @@
     if (state.myName) localStorage.setItem('pencil_name', state.myName);
     App.send({
       type: 'set_profile', name: state.myName, weaponId: state.myWeaponId,
-      kartId: state.myKartId, color: state.myColor, autoRoleId: state.myAutoRoleId, stats: state.myAutoStats
+      kartId: state.myKartId, fpsSkinId: state.myFpsSkinId, color: state.myColor, autoRoleId: state.myAutoRoleId, stats: state.myAutoStats
     });
   }
 

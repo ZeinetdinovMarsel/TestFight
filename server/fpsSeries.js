@@ -1,7 +1,7 @@
 'use strict';
 
 const Shared = require('../shared/constants');
-const { FPS_CONST } = Shared;
+const { FPS_CONST, FPS_WEAPON_SKINS } = Shared;
 const { FpsEngine } = require('./fpsEngine');
 const { buildParticipants, finishMatch, runCountdownAndLoop } = require('./modeRunner');
 const { registerServerMode } = require('./modeRegistry');
@@ -10,7 +10,11 @@ function makeFpsStarter(modeId) {
   const isFfa = modeId !== 'fps';
   const defDur = modeId === 'fps_gg' ? FPS_CONST.GG_DURATION_SEC : FPS_CONST.DM_DURATION_SEC;
   return function startMatch({ room, broadcast, clearTimers, botNames }, activeHumans, effectiveBots) {
-    const participants = buildParticipants(activeHumans, effectiveBots, botNames, {});
+    const skins = FPS_WEAPON_SKINS || [{ id: 'classic' }];
+    const participants = buildParticipants(activeHumans, effectiveBots, botNames, {
+      pickHuman: p => ({ fpsSkinId: p.fpsSkinId || 'asiimov' }),
+      pickBot: b => ({ fpsSkinId: skins[b % skins.length].id })
+    });
     room.participants = participants;
     room.lastResult = null;
     room.lastIntermission = null;

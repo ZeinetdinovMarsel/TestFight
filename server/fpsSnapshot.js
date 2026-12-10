@@ -33,7 +33,7 @@ class FpsSnapshotPacker {
       },
       fpsRoster: engine.players.map(p => ({
         id: p.id, idx: p.idx, name: p.name, color: p.color, isBot: Boolean(p.isBot),
-        team: p.team, armorBonus: p.armorBonus || 0, underdog: Boolean(p.armorBonus > 0)
+        team: p.team, armorBonus: p.armorBonus || 0, underdog: Boolean(p.armorBonus > 0), fpsSkinId: p.fpsSkinId || 'asiimov'
       }))
     };
   }
@@ -78,7 +78,7 @@ class FpsSnapshotPacker {
       p: pTuples, tr, kfEv, ev
     };
     if (includeGround) {
-      out.g = (engine.groundItems || []).map(it => [it.id, it.kindCode, it.itemIdx, it.ammo, Math.round(it.x * 10), Math.round(it.y * 10), Math.round(it.z * 10)]);
+      out.g = (engine.groundItems || []).map(it => [it.id, it.kindCode, it.itemIdx, it.ammo, Math.round(it.x * 10), Math.round(it.y * 10), Math.round(it.z * 10), it.skinIdx || 0]);
     }
     if (engine.isGg) out.gl = engine.players.map(p => [p.idx, p.ggLevel || 0]);
     return out;

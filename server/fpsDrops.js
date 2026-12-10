@@ -1,7 +1,7 @@
 'use strict';
 
 const Shared = require('../shared/constants');
-const { FPS_CONST, FPS_WEAPONS, tileAt, isTileBlocking, castGridRay } = Shared;
+const { FPS_CONST, FPS_WEAPONS, FPS_SKINS_BY_ID, tileAt, isTileBlocking, castGridRay } = Shared;
 
 function pickBestHeldSlot(p) {
   if (p.slots.primary !== null) return p.slots.primary;
@@ -16,6 +16,7 @@ function spawnGroundItem(engine, opts) {
     kindCode: opts.kindCode || 0,
     itemIdx: opts.itemIdx || 0,
     ammo: opts.ammo || 0,
+    skinIdx: opts.skinIdx || 0,
     x: opts.x, y: opts.y, z: opts.z || 4,
     vx: opts.vx || 0, vy: opts.vy || 0, vz: opts.vz || 0,
     ownerId: opts.ownerId || null,
@@ -39,8 +40,9 @@ function throwWeapon(engine, p, manual, explicitWIdx) {
   const dist = manual ? Math.max(0, Math.min(14, wall.dist - 4)) : 4;
   const spd = manual ? 230 : 75;
 
+  const skObj = FPS_SKINS_BY_ID && FPS_SKINS_BY_ID[p.fpsSkinId || 'classic'];
   spawnGroundItem(engine, {
-    kindCode: 0, itemIdx: wIdx, ammo: p.mags[wIdx] || 0,
+    kindCode: 0, itemIdx: wIdx, ammo: p.mags[wIdx] || 0, skinIdx: skObj ? skObj.idx : 0,
     x: p.x + cx * dist, y: p.y + cy * dist, z: oz,
     vx: cx * spd, vy: cy * spd, vz: manual ? 85 : 65,
     ownerId: p.id, lockUntil: engine.elapsedMs + (manual ? 550 : 250)
@@ -107,7 +109,7 @@ function spawnLootSet(engine, fullReset) {
     const roll = Math.random();
     if (roll < 0.62) {
       const wIdx = gunIds[Math.floor(Math.random() * gunIds.length)];
-      spawnGroundItem(engine, { kindCode: 0, itemIdx: wIdx, ammo: FPS_WEAPONS[wIdx].mag, x: sp.x, y: sp.y, z: 6 });
+      spawnGroundItem(engine, { kindCode: 0, itemIdx: wIdx, ammo: FPS_WEAPONS[wIdx].mag, skinIdx: Math.floor(Math.random() * 8), x: sp.x, y: sp.y, z: 6 });
     } else if (roll < 0.77) {
       spawnGroundItem(engine, { kindCode: 1, itemIdx: 0, ammo: 50, x: sp.x, y: sp.y, z: 6 });
     } else if (roll < 0.9) {

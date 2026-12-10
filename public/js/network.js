@@ -209,7 +209,7 @@
     state.ws = sock;
     const handlers = {
       onopen: () => {
-        if (state.myName) send({ type: 'set_profile', name: state.myName, weaponId: state.myWeaponId, kartId: state.myKartId, color: state.myColor, autoRoleId: state.myAutoRoleId, stats: state.myAutoStats });
+        send({ type: 'set_profile', name: state.myName || '', weaponId: state.myWeaponId, kartId: state.myKartId, fpsSkinId: state.myFpsSkinId, color: state.myColor, autoRoleId: state.myAutoRoleId, stats: state.myAutoStats });
       },
       onmessage: evt => { let msg; try { msg = JSON.parse(rawData(evt)); } catch { return; } handleMessage(msg); },
       onclose: ev => {

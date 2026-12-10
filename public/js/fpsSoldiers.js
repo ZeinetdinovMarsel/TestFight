@@ -102,16 +102,23 @@
 
     // 3D Foreshortened Weapon & Forearm
     if (fallT === 0) {
-      const wList = Shared.FPS_WEAPONS || [], gList = Shared.FPS_GRENADES || [];
-      const wCol = p.wIdx >= 8 ? ((gList[p.wIdx - 8] || {}).color || '#dc2626') : ((wList[p.wIdx] || {}).color || '#1e293b');
-      const gx = sx + sideSin * w * 0.35 + (facingFront > 0 ? w * 0.14 : -w * 0.14);
-      const gy = bodyTopY + th * 0.36;
-      const gScale = p.wIdx === 0 ? 0.45 : (p.wIdx >= 8 ? 0.35 : (p.wIdx === 7 ? 1.15 : 0.85));
-      const gLen = Math.max(5, (0.35 + Math.abs(sideSin) * 0.65) * w * gScale);
+      const gx = sx + sideSin * w * 0.25 + (facingFront > 0 ? w * 0.1 : -w * 0.1);
+      const gy = bodyTopY + th * 0.38;
       const gDir = sideSin >= 0 ? 1 : -1;
-      ctx.fillStyle = wCol;
-      ctx.fillRect(gx, gy, gDir * gLen, Math.max(3, bodyH * 0.11));
-      ctx.strokeRect(gx, gy, gDir * gLen, Math.max(3, bodyH * 0.11));
+      if (App.drawFpsGun2D) {
+        const gSc = Math.max(0.14, (w * 0.8) / 72);
+        ctx.save();
+        ctx.translate(gx, gy);
+        ctx.scale(gDir * gSc * (0.48 + 0.52 * Math.abs(sideSin)), gSc);
+        App.drawFpsGun2D(ctx, p.wIdx || 0, p.fpsSkinId || 'classic', false);
+        ctx.restore();
+      } else {
+        const wList = Shared.FPS_WEAPONS || [], gList = Shared.FPS_GRENADES || [];
+        const wCol = p.wIdx >= 8 ? ((gList[p.wIdx - 8] || {}).color || '#dc2626') : ((wList[p.wIdx] || {}).color || '#1e293b');
+        const gLen = Math.max(5, (0.35 + Math.abs(sideSin) * 0.65) * w * 0.85);
+        ctx.fillStyle = wCol; ctx.fillRect(gx, gy, gDir * gLen, Math.max(3, bodyH * 0.11));
+        ctx.strokeRect(gx, gy, gDir * gLen, Math.max(3, bodyH * 0.11));
+      }
     }
 
     // 3D Head Sphere + Crescent Shade + Side-rotated Face/Helmet/Bandana

@@ -3,48 +3,11 @@
 
   const App = window.PencilApp;
   const { Shared } = App;
-  const { FPS_CONST, FPS_WEAPONS, FPS_GRENADES, tileAt } = Shared;
+  const { FPS_CONST, FPS_WEAPONS, tileAt } = Shared;
   const W = FPS_CONST.RENDER_W, H = FPS_CONST.RENDER_H;
 
-  function drawViewmodel(ctx, cam, net) {
-    if (cam.scoped || cam.isSpec) return;
-    const bobX = Math.sin(net.bobPhase) * 6, bobY = Math.abs(Math.cos(net.bobPhase)) * 5, kick = (cam.recoil || 0) * 28;
-    const reloadDrop = net.meHud.reloadLeft > 0 ? Math.sin(net.meHud.reloadLeft * 5) * 18 + 26 : 0;
-    const drawDrop = net.meHud.drawCd > 0 ? net.meHud.drawCd * 120 : 0;
-
-    ctx.save();
-    ctx.translate(W - 210 + bobX + kick * 0.4, H - 110 + bobY + kick + reloadDrop + drawDrop);
-    ctx.rotate(-0.18 + (cam.recoil || 0) * 0.14);
-    ctx.lineWidth = 2.6; ctx.strokeStyle = '#0f172a';
-    if (cam.wIdx >= 8) {
-      const g = FPS_GRENADES[cam.wIdx - 8] || FPS_GRENADES[0];
-      ctx.fillStyle = g.color; ctx.beginPath(); ctx.arc(40, -10, 26, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#e2e8f0'; ctx.fillRect(32, -44, 16, 12); ctx.strokeRect(32, -44, 16, 12);
-    } else {
-      const w = FPS_WEAPONS[cam.wIdx] || FPS_WEAPONS[0];
-      ctx.fillStyle = w.color;
-      if (w.melee) {
-        ctx.fillRect(20, -16, 44, 24); ctx.strokeRect(20, -16, 44, 24);
-        ctx.fillStyle = '#e2e8f0'; ctx.beginPath(); ctx.moveTo(-45, -10); ctx.lineTo(20, -18); ctx.lineTo(20, 4); ctx.closePath(); ctx.fill(); ctx.stroke();
-      } else if (w.slot === 'secondary') {
-        ctx.fillRect(10, -24, 90, 24); ctx.strokeRect(10, -24, 90, 24);
-        ctx.fillRect(62, 0, 22, 36); ctx.strokeRect(62, 0, 22, 36);
-      } else if ((w.zoom || 1) > 1) {
-        ctx.fillRect(-25, -20, 210, 22); ctx.strokeRect(-25, -20, 210, 22);
-        ctx.fillStyle = '#0f172a'; ctx.fillRect(12, -40, 88, 16); ctx.strokeRect(12, -40, 88, 16);
-      } else {
-        ctx.fillRect(-10, -24, 170, 26); ctx.strokeRect(-10, -24, 170, 26);
-        if (w.id === 'm4') { ctx.fillStyle = '#334155'; ctx.fillRect(-52, -21, 42, 16); ctx.strokeRect(-52, -21, 42, 16); }
-        else { ctx.fillStyle = '#d97706'; ctx.fillRect(42, 2, 22, 46); ctx.strokeRect(42, 2, 22, 46); }
-      }
-      if (!w.melee && (cam.recoil || 0) > 0.35) {
-        ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(-18, -12, 16, 0, Math.PI * 2); ctx.fill();
-      }
-    }
-    ctx.restore();
-  }
-
   function drawScopeAndCrosshair(ctx, cam, net, nowPerf) {
+    ctx.save();
     if (cam.scoped) {
       ctx.fillStyle = 'rgba(15,23,42,0.86)';
       ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.arc(W / 2, H / 2, 220, 0, Math.PI * 2, true); ctx.fill();
@@ -78,13 +41,14 @@
       ctx.save(); ctx.translate(W / 2, H / 2); ctx.rotate(net.meHud.dmgDir - cam.yaw - Math.PI / 2);
       ctx.fillStyle = 'rgba(220,38,38,0.68)'; ctx.beginPath(); ctx.moveTo(0, -68); ctx.lineTo(-14, -48); ctx.lineTo(14, -48); ctx.closePath(); ctx.fill(); ctx.restore();
     }
+    ctx.restore();
   }
 
   function drawRadar(ctx, cam, remote, net) {
     const map = net.map;
     if (!map) return;
     const sc = 6, rw = map.cols * sc, rh = map.rows * sc, rs = sc / map.tile;
-    ctx.save(); ctx.translate(12, 12);
+    ctx.save(); ctx.translate(12, 12); ctx.textAlign = 'left';
     ctx.fillStyle = 'rgba(250,247,240,0.88)'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2;
     ctx.fillRect(0, 0, rw, rh); ctx.strokeRect(0, 0, rw, rh);
     for (let gy = 0; gy < map.rows; gy++) {
@@ -118,7 +82,7 @@
   }
 
   function drawTopAndKillfeed(ctx, cam, remote, net, nowPerf) {
-    ctx.save(); ctx.font = 'bold 14px "Comic Sans MS", sans-serif';
+    ctx.save(); ctx.textAlign = 'left'; ctx.font = 'bold 14px "Comic Sans MS", sans-serif';
     ctx.fillStyle = 'rgba(250,247,240,0.92)'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2;
     ctx.fillRect(W / 2 - 140, 10, 280, 34); ctx.strokeRect(W / 2 - 140, 10, 280, 34);
     if (net.isGg) {
@@ -156,9 +120,12 @@
     if (!cam.isSpec) {
       const pN = net.slots.primary !== null ? FPS_WEAPONS[net.slots.primary].short : '—';
       const sN = net.slots.secondary !== null ? FPS_WEAPONS[net.slots.secondary].short : '—';
-      ctx.fillStyle = 'rgba(250,247,240,0.88)'; ctx.fillRect(12, H - 40, 328, 28); ctx.strokeRect(12, H - 40, 328, 28);
-      ctx.font = 'bold 11px sans-serif'; ctx.fillStyle = '#0f172a';
-      ctx.fillText(`[1]${pN} [2]${sN} [3]Нож · [Q]Брос · 💣${net.nades[0]}💨${net.nades[1]}⚡${net.nades[2]}`, 18, H - 22);
+      const hint = `[1]${pN} [2]${sN} [3]Нож · [Q]Брос [T]Скин · 💣${net.nades[0]}💨${net.nades[1]}⚡${net.nades[2]}`;
+      ctx.font = 'bold 11px sans-serif';
+      const mw = (ctx.measureText && ctx.measureText(hint)) ? (ctx.measureText(hint).width || 0) : 0;
+      const hintW = Math.max(328, Math.ceil(mw) + 16);
+      ctx.fillStyle = 'rgba(250,247,240,0.88)'; ctx.fillRect(12, H - 40, hintW, 28); ctx.strokeRect(12, H - 40, hintW, 28);
+      ctx.fillStyle = '#0f172a'; ctx.fillText(hint, 18, H - 22);
       const near = net.groundItems
         .filter(it => it.kindCode === 0 && FPS_WEAPONS[it.itemIdx] && net.slots[FPS_WEAPONS[it.itemIdx].slot] !== it.itemIdx && Math.hypot(it.x - cam.x, it.y - cam.y) <= FPS_CONST.DROP_PICKUP_R + 12)
         .sort((a, b) => Math.hypot(a.x - cam.x, a.y - cam.y) - Math.hypot(b.x - cam.x, b.y - cam.y))[0];
@@ -179,7 +146,7 @@
   App.drawFpsHud = function (ctx, cam, remote, nowPerf) {
     const net = App.fpsNet;
     if (!net) return;
-    drawViewmodel(ctx, cam, net);
+    if (App.drawFpsViewmodel) App.drawFpsViewmodel(ctx, cam, net);
     if ((net.inSmokeAlpha || 0) > 0.05) { ctx.fillStyle = `rgba(203,213,225,${net.inSmokeAlpha.toFixed(2)})`; ctx.fillRect(0, 0, W, H); }
     drawScopeAndCrosshair(ctx, cam, net, nowPerf);
     if (!cam.isSpec && net.meHud.flashLeft > 0) { ctx.fillStyle = `rgba(255,253,245,${Math.min(0.95, net.meHud.flashLeft * 0.7).toFixed(2)})`; ctx.fillRect(0, 0, W, H); }

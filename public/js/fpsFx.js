@@ -180,9 +180,16 @@
     let label = '';
     if (it.kindCode === 0) {
       const sp = (FPS_WEAPONS && FPS_WEAPONS[it.itemIdx]) || FPS_WEAPONS[1];
-      ctx.fillStyle = sp.color;
-      ctx.fillRect(sx - sz * 0.85, py - sz * 0.24, sz * 1.7, sz * 0.42);
-      ctx.strokeRect(sx - sz * 0.85, py - sz * 0.24, sz * 1.7, sz * 0.42);
+      if (App.drawFpsGun2D) {
+        const gSc = Math.max(0.16, sz / 42);
+        ctx.save(); ctx.translate(sx, py); ctx.scale(gSc, gSc);
+        App.drawFpsGun2D(ctx, it.itemIdx, it.skinIdx || 0, false);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = sp.color;
+        ctx.fillRect(sx - sz * 0.85, py - sz * 0.24, sz * 1.7, sz * 0.42);
+        ctx.strokeRect(sx - sz * 0.85, py - sz * 0.24, sz * 1.7, sz * 0.42);
+      }
       label = `${sp.short} [${it.ammo}]`;
     } else if (it.kindCode === 1) {
       ctx.fillStyle = '#38bdf8';
