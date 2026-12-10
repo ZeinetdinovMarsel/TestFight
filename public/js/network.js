@@ -50,7 +50,7 @@
         if (App.renderRaceTracks) App.renderRaceTracks();
         App.updateGameModeUI(); App.updateRoundPills(); App.updateSpectatorButton(); App.syncAdminControls();
         if (msg.map) App.applyArenaMap(msg.map);
-        if (state.roomStatus === 'PLAYING') { state.latestSnap = msg.snapshot; App.enterArenaMode(); }
+        if (state.roomStatus === 'PLAYING') { state.latestSnap = msg.snapshot; if (msg.snapshot) App.processServerEvents(msg.snapshot); App.enterArenaMode(); }
         else if (state.roomStatus === 'COUNTDOWN') { App.enterArenaMode(); App.showCountdown(msg.left || 3); }
         else if (state.roomStatus === 'INTERMISSION' && msg.intermission) { App.enterArenaMode(); App.showIntermission(msg.intermission); }
         else if (state.roomStatus === 'GAME_OVER' && msg.result) { App.enterArenaMode(); App.showGameOver(msg.result); }
@@ -102,6 +102,7 @@
         remoteInterp.clear(); particles.length = 0;
         if (msg.map) App.applyArenaMap(msg.map);
         state.isSpectator = (msg.spectatorIds || []).includes(state.myId);
+        { const d = App.getModeDriver && App.getModeDriver(state.gameMode); if (d && d.onReset) d.onReset(state); }
         syncDriverMessage(state.gameMode, msg);
         App.enterArenaMode(); App.showCountdown(msg.left);
         break;
@@ -121,6 +122,7 @@
         syncDriverMessage(state.gameMode, msg);
         if ($('arenaView').classList.contains('hidden')) App.enterArenaMode();
         state.latestSnap = msg.snapshot;
+        if (msg.snapshot) App.processServerEvents(msg.snapshot);
         App.hideOverlay();
         if (state.gameMode === 'arena' && App.buildUpgradeBar) App.buildUpgradeBar();
         App.updateHudFromSnapshot(state.latestSnap);
@@ -134,6 +136,10 @@
         if (state.latestSnap.roundsTotal) state.currentRoundsTotal = state.latestSnap.roundsTotal;
         App.processServerEvents(state.latestSnap);
         App.updateHudFromSnapshot(state.latestSnap);
+        break;
+
+      case 'fps_pong':
+        if (App.fpsNet && App.fpsNet.onPong) App.fpsNet.onPong(msg, performance.now());
         break;
 
       case 'round_intermission':
@@ -150,7 +156,9 @@
 
       case 'game_over':
         state.roomStatus = 'GAME_OVER'; state.lastResult = msg.result;
-        clearPendingInputs(); SoundFX.finish(); App.showGameOver(msg.result);
+        clearPendingInputs();
+        if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock();
+        SoundFX.finish(); App.showGameOver(msg.result);
         break;
 
       case 'reset_lobby': {

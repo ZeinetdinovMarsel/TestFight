@@ -199,6 +199,31 @@
       paperStyle: 'grid',
       hud: { bottomBar: 'modeHudBar', showMiniBoard: false, showLeaderBar: false, allowTouchLayer: false },
       countdown: { emoji: '🐌 🪳 🦆 🦔 🐢', goText: 'НА СТАРТ!', tipHtml: 'Ставь на зверя и кидай тайный <b>❓-токен</b> в любую дорожку!' }
+    },
+    {
+      id: 'fps',
+      icon: '🎯',
+      name: 'Контра-Тетрадь 3D',
+      tag: 'КС 1-е лицо',
+      desc: 'Тактический шутер 1-го лица в 2.5D штриховке: лобби делится на CT vs T, бомба A/B и BO3!',
+      subTitleHtml: '🎯 КС 1-го лица · Лобби / 2 на <b>Синих (CT)</b> и <b>Красных (T)</b> · Проигравшая команда заказывает!',
+      controlsHint: [
+        '<b>Клик по экрану + Мышь</b> — Прицел (или зажатие / ← → без захвата) · <b>WASD</b> — Шаг',
+        '<b>ЛКМ / Space / [1–3] / [R]</b> — Огонь, прыжок, АК / AWP (ПКМ зум) / Степлер, перезарядка',
+        '<b>[E] / [F]</b> у точки A/B или бомбы — Поставить / Обезвредить C4 · <b>[Shift/C]</b> — Присед',
+        '<b>Лобби / 2:</b> При нечётном составе меньшинство получает <b>+25 Брони</b>! Худший из проигравших платит!'
+      ],
+      defaultDuration: 90,
+      defaultRounds: 2,
+      roundsRange: [2, 3],
+      roundsLabel: 'До побед:',
+      lobbySelector: 'none',
+      selectorTitle: 'Автоделение лобби пополам (CT vs T)',
+      randomBtnText: '🎨 Случайный цвет',
+      defaultMap: { w: 960, h: 540 },
+      paperStyle: 'custom',
+      hud: { bottomBar: 'modeHudBar', showMiniBoard: false, showLeaderBar: false, allowTouchLayer: true },
+      countdown: { emoji: '🎯 💣 🛡️', goText: 'В БОЙ!', tipHtml: 'Захвати мышь кликом! <b>T</b> ставят C4 на A/B ([E]), <b>CT</b> обезвреживают!' }
     }
   ];
 

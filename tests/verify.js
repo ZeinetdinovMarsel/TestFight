@@ -17,6 +17,7 @@ const { runRouletteTests } = require('./verifyRoulette');
 const { runBoardTests } = require('./verifyBoard');
 const { runSlotsTests } = require('./verifySlots');
 const { runDerbyTests } = require('./verifyDerby');
+const { runFpsTests } = require('./verifyFps');
 
 function httpGet(port, path) {
   return new Promise((resolve, reject) => {
@@ -208,6 +209,25 @@ async function testLiveServerAndWebSocket() {
       checkFn(tk.snapshot);
     }
 
+    const rstFps = waitMsg(ws1, 'lobby_state', m => m.status === 'LOBBY');
+    ws1.send(JSON.stringify({ type: 'admin_reset' }));
+    await rstFps;
+    const fpsModeP = waitMsg(ws1, 'lobby_state', m => m.gameMode === 'fps');
+    ws1.send(JSON.stringify({ type: 'set_game_mode', mode: 'fps' }));
+    await fpsModeP;
+    const fpsCdP = waitMsg(ws1, 'match_countdown', m => m.mode === 'fps');
+    ws1.send(JSON.stringify({ type: 'admin_start' }));
+    const fpsCd = await fpsCdP;
+    assert(fpsCd.fpsMap && fpsCd.fpsRoster.length === 2, 'FPS countdown must send map & team roster once');
+    await waitMsg(ws1, 'match_started', m => m.mode === 'fps');
+    const pongP = waitMsg(ws1, 'fps_pong');
+    ws1.send(JSON.stringify({ type: 'fps_ping', cTs: 1234 }));
+    const pong = await pongP;
+    assert.strictEqual(pong.cTs, 1234, 'FPS ping/pong must echo client timestamp');
+    ws1.send(JSON.stringify({ type: 'input', cmds: [{ seq: 7, fwd: 1, yaw: 0.25, pitch: 0 }] }));
+    const fpsTick = await waitMsg(ws1, 'tick', m => m.mode === 'fps' && m.snapshot && m.snapshot.fpsMap === undefined);
+    assert(Array.isArray(fpsTick.snapshot.me), 'FPS tick must include quantized player self tuple');
+
     ws1.close();
     ws2.close();
     wsSpec.close();
@@ -244,6 +264,7 @@ function assertJsLineLimits(dir) {
     runBoardTests();
     runSlotsTests();
     runDerbyTests();
+    runFpsTests();
     await testLiveServerAndWebSocket();
     process.exit(0);
   } catch (err) {

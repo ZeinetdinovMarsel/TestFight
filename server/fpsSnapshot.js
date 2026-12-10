@@ -1,0 +1,131 @@
+'use strict';
+
+const Shared = require('../shared/constants');
+const { FPS_MAP_LAYOUT } = Shared;
+
+class FpsSnapshotPacker {
+  constructor() {
+    this.snapSeq = 0;
+    this.lastSentByIdx = new Map();
+    this.cachedFrameSeq = -1;
+    this.cachedShared = null;
+  }
+
+  reset() {
+    this.snapSeq = 0;
+    this.lastSentByIdx.clear();
+    this.cachedFrameSeq = -1;
+    this.cachedShared = null;
+  }
+
+  invalidate() {
+    this.cachedShared = null;
+  }
+
+  buildInitPayload(engine) {
+    return {
+      fpsMap: {
+        cols: engine.map.cols, rows: engine.map.rows, tile: engine.map.tile,
+        layout: FPS_MAP_LAYOUT, sites: engine.map.sites
+      },
+      fpsRoster: engine.players.map(p => ({
+        id: p.id, idx: p.idx, name: p.name, color: p.color, isBot: Boolean(p.isBot),
+        team: p.team, armorBonus: p.armorBonus || 0, underdog: Boolean(p.armorBonus > 0)
+      }))
+    };
+  }
+
+  encodeFlags(p) {
+    let f = 0;
+    if (p.alive) f |= 1;
+    if (p.crouch) f |= 2;
+    if (p.scoped) f |= 4;
+    if (p.reloadLeft > 0) f |= 8;
+    if (p.isPlanting) f |= 16;
+    if (p.isDefusing) f |= 32;
+    if (p.hasC4) f |= 64;
+    f |= ((p.wIdx & 3) << 7);
+    if (p.onGround) f |= 512;
+    return f;
+  }
+
+  encodeTuple(p) {
+    return [
+      p.idx,
+      Math.round(p.x * 10), Math.round(p.y * 10), Math.round((p.z || 0) * 10),
+      Math.round(p.yaw * 1000), Math.round(p.pitch * 1000),
+      this.encodeFlags(p), Math.max(0, Math.round(p.hp)), Math.max(0, Math.round(p.armor)),
+      Math.round(p.score || 0), Math.round(p.vz || 0)
+    ];
+  }
+
+  packHeader(engine, kf, pTuples, tr, kfEv, ev) {
+    const phaseCode = engine.phase === 'PREP' ? 0 : (engine.phase === 'LIVE' ? 1 : (engine.phase === 'ROUND_END' ? 2 : 3));
+    const winCode = engine.roundWinner === 'CT' ? 1 : (engine.roundWinner === 'T' ? 2 : 0);
+    const c4 = engine.c4;
+    const c4Code = c4.state === 'carried' ? 0 : (c4.state === 'dropped' ? 1 : 2);
+    const siteCode = c4.site === 'A' ? 1 : (c4.site === 'B' ? 2 : 0);
+    return {
+      mode: 'fps', seq: this.snapSeq, srvTs: Math.round(engine.elapsedMs), kf,
+      r: [engine.roundNum, phaseCode, Math.round(engine.phaseLeft * 10), engine.ctWins, engine.tWins, winCode],
+      c: [c4Code, c4.carrierIdx >= 0 ? c4.carrierIdx : -1, Math.round(c4.x * 10), Math.round(c4.y * 10), Math.round(c4.bombLeft * 10), siteCode],
+      p: pTuples, tr, kfEv, ev
+    };
+  }
+
+  buildSharedFrame(engine) {
+    this.snapSeq++;
+    const fullKf = (this.snapSeq % 15 === 1) || this.lastSentByIdx.size === 0;
+    const pTuples = [];
+    for (let i = 0; i < engine.players.length; i++) {
+      const p = engine.players[i];
+      const tuple = this.encodeTuple(p);
+      const prev = this.lastSentByIdx.get(p.idx);
+      if (fullKf || !prev || prev.some((v, k) => v !== tuple[k])) {
+        pTuples.push(tuple);
+        this.lastSentByIdx.set(p.idx, tuple);
+      }
+    }
+    const shared = this.packHeader(
+      engine, fullKf ? 1 : 0, pTuples,
+      engine.tickTracers.splice(0), engine.tickKills.splice(0), engine.tickEvents.splice(0)
+    );
+    this.cachedShared = shared;
+    this.cachedFrameSeq = this.snapSeq;
+    return shared;
+  }
+
+  attachMe(base, engine, viewerId) {
+    const v = viewerId ? engine.playersById.get(viewerId) : null;
+    if (!v) return base;
+    let pingTok = 0;
+    if ((this.snapSeq % 15 === 1 || !v.pingSentMs) && !v.pingToken) {
+      v.pingToken = ((this.snapSeq << 6) ^ (v.idx * 31 + 19)) & 0x7fffff;
+      if (v.pingToken === 0) v.pingToken = 1;
+      v.pingSentMs = engine.elapsedMs;
+      pingTok = v.pingToken;
+    }
+    const me = [
+      v.idx, v.lastAckSeq || 0, v.mags[v.wIdx] || 0,
+      Math.round((v.fireCd || 0) * 100), Math.round((v.reloadLeft || 0) * 100),
+      Math.round((v.drawCd || 0) * 100), Math.round((v.interactProg || 0) * 100),
+      v.dealtSeq || 0, v.lastDealtHs ? 1 : 0, Math.round(v.rttMs || 0),
+      v.kills || 0, v.deaths || 0, pingTok,
+      v.hurtSeq || 0, Math.round((v.lastHitYaw || 0) * 1000)
+    ];
+    return { ...base, me };
+  }
+
+  getSnapshotFor(engine, viewerId) {
+    if (!this.cachedShared) this.buildSharedFrame(engine);
+    return this.attachMe(this.cachedShared, engine, viewerId);
+  }
+
+  buildFullKeyframeFor(engine, viewerId) {
+    const allTuples = engine.players.map(p => this.encodeTuple(p));
+    const full = this.packHeader(engine, 1, allTuples, [], [], []);
+    return this.attachMe(full, engine, viewerId);
+  }
+}
+
+module.exports = { FpsSnapshotPacker };

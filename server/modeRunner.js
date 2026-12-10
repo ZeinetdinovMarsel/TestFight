@@ -52,7 +52,8 @@ function sendScoped(room, broadcast, payloadFn) {
 
 function runCountdownAndLoop({
   room, broadcast, clearTimers, mode, round, roundsTotal, map,
-  participants, spectatorIds, extraPayload = {}, getSnapshot, getSnapshotFor, onStep, onFinished
+  participants, spectatorIds, extraPayload = {}, countdownOnlyPayload = {},
+  getSnapshot, getSnapshotFor, onStep, onFinished
 }) {
   const timing = room.timing || {};
   const cdMs = timing.countdownMs || 1000;
@@ -71,6 +72,7 @@ function runCountdownAndLoop({
     roundsTotal,
     map,
     ...extraPayload,
+    ...countdownOnlyPayload,
     participants: participants.map(p => ({ id: p.id, name: p.name, color: p.color, isBot: Boolean(p.isBot), roleId: p.roleId, kartId: p.kartId })),
     spectatorIds: spectatorIds || Array.from(room.players.values()).filter(p => p.isSpectator).map(p => p.id)
   });

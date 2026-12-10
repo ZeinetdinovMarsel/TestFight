@@ -126,6 +126,9 @@
       updateMouseCoords(e.clientX, e.clientY);
       if (state.isSpectator) return;
       const driver = App.getModeDriver && App.getModeDriver(state.gameMode);
+      if (driver && driver.onLookDelta && document.pointerLockElement === canvas && state.roomStatus === 'PLAYING') {
+        driver.onLookDelta(e.movementX, e.movementY, state);
+      }
       if (driver && driver.onCanvasMove) driver.onCanvasMove(mouse.x, mouse.y, state);
     });
     canvas.addEventListener('mouseenter', e => updateMouseCoords(e.clientX, e.clientY));
@@ -134,15 +137,23 @@
       SoundFX.unlock();
       if (Date.now() - lastTouchTapAt < 450) return;
       updateMouseCoords(e.clientX, e.clientY);
+      const driver = App.getModeDriver && App.getModeDriver(state.gameMode);
       if (e.button === 0) {
         mouse.down = true;
-        if (state.roomStatus === 'PLAYING' && !state.isSpectator) {
-          const driver = App.getModeDriver && App.getModeDriver(state.gameMode);
+        if (state.roomStatus === 'PLAYING') {
+          if (state.isSpectator) { if (driver && driver.onSpectatorClick) driver.onSpectatorClick(mouse.x, mouse.y, state); return; }
           if (driver && driver.onCanvasClick) driver.onCanvasClick(mouse.x, mouse.y, e, state);
         }
-      } else if (e.button === 2 && state.roomStatus === 'PLAYING' && !state.isSpectator) state.pendingDash = true;
+      } else if (e.button === 2 && state.roomStatus === 'PLAYING' && !state.isSpectator) {
+        if (driver && driver.onMouseBtn) driver.onMouseBtn(2, true, state);
+        else state.pendingDash = true;
+      }
     });
-    window.addEventListener('mouseup', e => { if (e.button === 0) mouse.down = false; });
+    window.addEventListener('mouseup', e => {
+      if (e.button === 0) mouse.down = false;
+      const driver = App.getModeDriver && App.getModeDriver(state.gameMode);
+      if (driver && driver.onMouseBtn) driver.onMouseBtn(e.button, false, state);
+    });
     canvas.addEventListener('contextmenu', e => e.preventDefault());
 
     window.addEventListener('touchstart', () => {
@@ -165,9 +176,15 @@
 
     bindVirtualStick($('touchMoveZone'), $('moveKnob'), touchState.moveVec, false);
     bindVirtualStick($('touchAimZone'), $('aimKnob'), touchState.aimVec, true);
-    $('btnTouchDash').addEventListener('touchstart', e => { e.preventDefault(); state.pendingDash = true; }, { passive: false });
-    $('btnTouchSpecial').addEventListener('touchstart', e => { e.preventDefault(); state.pendingSpecial = true; }, { passive: false });
-    $('btnTouchReflect').addEventListener('touchstart', e => { e.preventDefault(); state.pendingReflect = true; }, { passive: false });
+    $('btnTouchDash').addEventListener('touchstart', e => { e.preventDefault(); state.pendingDash = true; touchState.dashHeld = true; }, { passive: false });
+    $('btnTouchDash').addEventListener('touchend', () => { touchState.dashHeld = false; });
+    $('btnTouchDash').addEventListener('touchcancel', () => { touchState.dashHeld = false; });
+    $('btnTouchSpecial').addEventListener('touchstart', e => { e.preventDefault(); state.pendingSpecial = true; touchState.specialHeld = true; }, { passive: false });
+    $('btnTouchSpecial').addEventListener('touchend', () => { touchState.specialHeld = false; });
+    $('btnTouchSpecial').addEventListener('touchcancel', () => { touchState.specialHeld = false; });
+    $('btnTouchReflect').addEventListener('touchstart', e => { e.preventDefault(); state.pendingReflect = true; touchState.reflectHeld = true; }, { passive: false });
+    $('btnTouchReflect').addEventListener('touchend', () => { touchState.reflectHeld = false; });
+    $('btnTouchReflect').addEventListener('touchcancel', () => { touchState.reflectHeld = false; });
   }
 
   App.bindInputs = bindInputs;

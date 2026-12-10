@@ -139,6 +139,18 @@ function attachWebSocketHandlers({ wss, roomMgr, sendTo }) {
         break;
       }
 
+      case 'fps_ping': {
+        const srvTs = room.activeEngine ? Math.round(room.activeEngine.elapsedMs || 0) : 0;
+        sendTo(player.ws, { type: 'fps_pong', cTs: Number(msg.cTs) || 0, sTs: srvTs });
+        break;
+      }
+
+      case 'fps_pong': {
+        const adapter = getServerMode(room.gameMode);
+        if (adapter && adapter.onPong) adapter.onPong(room, player.id, msg);
+        break;
+      }
+
       case 'return_to_lobby': {
         if (room.status === 'GAME_OVER' || player.isAdmin) resetToLobby();
         break;
@@ -216,9 +228,11 @@ function attachWebSocketHandlers({ wss, roomMgr, sendTo }) {
 
     const adapter = getServerMode(room.gameMode);
     const extra = adapter && adapter.getHandshakeExtra ? adapter.getHandshakeExtra(room) : {};
-    const activeSnap = adapter && adapter.getSnapshotFor
-      ? adapter.getSnapshotFor(room, id)
-      : (adapter && adapter.getSnapshot ? adapter.getSnapshot(room) : null);
+    const activeSnap = adapter && adapter.getHandshakeSnapshot
+      ? adapter.getHandshakeSnapshot(room, id)
+      : (adapter && adapter.getSnapshotFor
+        ? adapter.getSnapshotFor(room, id)
+        : (adapter && adapter.getSnapshot ? adapter.getSnapshot(room) : null));
     const activeMap = adapter && adapter.getMapDims ? adapter.getMapDims(room) : null;
 
     sendTo(ws, {

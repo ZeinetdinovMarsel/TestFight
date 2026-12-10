@@ -98,7 +98,7 @@
     if (!snap) return;
     const modeId = snap.mode || state.gameMode;
     const driver = App.getModeDriver && App.getModeDriver(modeId);
-    if (modeId !== 'arena') state.localPred = null;
+    if (modeId !== 'arena' && modeId !== 'fps') state.localPred = null;
     if (Array.isArray(snap.events)) snap.events.forEach(handleServerEvent);
     if (driver && driver.onTickSnap) driver.onTickSnap(snap);
   }

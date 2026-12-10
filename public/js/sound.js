@@ -180,6 +180,23 @@
     finish() {
       tone(440, 554, 0.14, 'triangle', 0.08);
       setTimeout(() => tone(554, 659, 0.22, 'triangle', 0.08), 130);
+    },
+    fpsShoot(wIdx, vol = 0.8) {
+      const g = 0.065 * vol;
+      if (wIdx === 1) { tone(190, 52, 0.22, 'sawtooth', g * 1.2); tone(920, 210, 0.09, 'square', g * 0.7); }
+      else if (wIdx === 2) { tone(240, 75, 0.14, 'square', g * 1.1); tone(460, 120, 0.11, 'sawtooth', g * 0.8); }
+      else { tone(360, 110, 0.08, 'sawtooth', g); }
+    },
+    fpsHit(hs) {
+      tone(hs ? 1180 : 720, hs ? 1560 : 880, 0.06, 'triangle', hs ? 0.09 : 0.06);
+    },
+    fpsPlant() {
+      tone(780, 980, 0.07, 'square', 0.065);
+      setTimeout(() => tone(980, 1180, 0.11, 'sine', 0.07), 85);
+    },
+    fpsDefuse() {
+      tone(523, 784, 0.1, 'triangle', 0.07);
+      setTimeout(() => tone(784, 1046, 0.16, 'sine', 0.075), 90);
     }
   };
   App.updateSoundButton = updateSoundButton;
