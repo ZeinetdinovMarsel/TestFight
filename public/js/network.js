@@ -159,6 +159,7 @@
       case 'game_over':
         state.roomStatus = 'GAME_OVER'; state.lastResult = msg.result;
         clearPendingInputs();
+        if (App.toggleFpsBuyMenu) App.toggleFpsBuyMenu(false);
         if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock();
         SoundFX.finish(); App.showGameOver(msg.result);
         break;

@@ -183,9 +183,13 @@
     },
     fpsShoot(wIdx, vol = 0.8) {
       const g = 0.065 * vol;
-      if (wIdx === 1) { tone(190, 52, 0.22, 'sawtooth', g * 1.2); tone(920, 210, 0.09, 'square', g * 0.7); }
-      else if (wIdx === 2) { tone(240, 75, 0.14, 'square', g * 1.1); tone(460, 120, 0.11, 'sawtooth', g * 0.8); }
-      else { tone(360, 110, 0.08, 'sawtooth', g); }
+      if (wIdx === 0) { tone(620, 260, 0.06, 'triangle', g * 0.6); }
+      else if (wIdx === 1 || wIdx === 2) { tone(wIdx === 2 ? 220 : 290, 75, wIdx === 2 ? 0.14 : 0.09, 'square', g * (wIdx === 2 ? 1.15 : 0.85)); }
+      else if (wIdx === 3) { tone(440, 140, 0.055, 'sawtooth', g * 0.72); }
+      else if (wIdx === 4) { tone(175, 48, 0.17, 'sawtooth', g * 1.25); tone(380, 110, 0.08, 'square', g * 0.8); }
+      else if (wIdx === 6) { tone(310, 125, 0.07, 'triangle', g * 0.75); }
+      else if (wIdx === 7) { tone(190, 48, 0.24, 'sawtooth', g * 1.3); tone(920, 210, 0.09, 'square', g * 0.75); }
+      else { tone(340, 105, 0.09, 'sawtooth', g); }
     },
     fpsHit(hs) {
       tone(hs ? 1180 : 720, hs ? 1560 : 880, 0.06, 'triangle', hs ? 0.09 : 0.06);

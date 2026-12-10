@@ -86,7 +86,7 @@
   }
 
   function drawFpsEntities(ctx, net, cam, remote, horizon, projDist, bufs, nowPerf) {
-    if (!net.isDm) {
+    if (net.modeId === 'fps') {
       drawSiteTag(ctx, 'A', net.map.sites.A.x, net.map.sites.A.y, cam, horizon, projDist, bufs.wallDistBuf, bufs.STRIP);
       drawSiteTag(ctx, 'B', net.map.sites.B.x, net.map.sites.B.y, cam, horizon, projDist, bufs.wallDistBuf, bufs.STRIP);
     }
@@ -102,7 +102,8 @@
     if (App.fpsFx) {
       for (const c of App.fpsFx.corpses) pushIfFront('corpse', c.x, c.y, { c, widthU: 44 });
     }
-    if (!net.isDm && net.c4.state !== 'carried' && net.c4.state !== 'none') pushIfFront('c4', net.c4.x, net.c4.y, { widthU: 22 });
+    for (const dr of (net.groundItems || [])) pushIfFront('drop', dr.x, dr.y, { dr, widthU: 28 });
+    if (net.modeId === 'fps' && net.c4.state !== 'carried' && net.c4.state !== 'none') pushIfFront('c4', net.c4.x, net.c4.y, { widthU: 22 });
     for (const g of (net.grenades || [])) pushIfFront('nade', g.x, g.y, { g, widthU: 16 });
     let inSmoke = 0;
     for (const sm of (net.smokes || [])) {
@@ -117,12 +118,14 @@
       clipAndDrawSprite(ctx, cam, horizon, projDist, item, bufs, (c, sx, fwd, hz, pd) => {
         if (item.kind === 'p' && App.draw3DHatchedSoldier) {
           const stride = Math.sin(nowPerf * 0.012 + item.p.idx * 1.7);
-          App.draw3DHatchedSoldier(c, item.p, cam, sx, fwd, hz, pd, { isDm: net.isDm, stride });
+          App.draw3DHatchedSoldier(c, item.p, cam, sx, fwd, hz, pd, { isDm: net.isFfa, stride });
         } else if (item.kind === 'corpse' && App.draw3DHatchedSoldier) {
           const cp = item.c;
           App.draw3DHatchedSoldier(c, cp, cam, sx, fwd, hz, pd, {
-            isDm: net.isDm, fallT: cp.fallT, fallDir: cp.fallDir, hatOff: cp.hatOff, alpha: Math.min(1, cp.life)
+            isDm: net.isFfa, fallT: cp.fallT, fallDir: cp.fallDir, hatOff: cp.hatOff, alpha: Math.min(1, cp.life)
           });
+        } else if (item.kind === 'drop' && App.fpsFx) {
+          App.fpsFx.drawGroundItem3D(c, item.dr, cam, sx, fwd, hz, pd, nowPerf);
         } else if (item.kind === 'nade' && App.fpsFx) {
           App.fpsFx.drawGrenadeSprite(c, item.g, cam, sx, fwd, hz, pd);
         } else if (item.kind === 'smoke' && App.fpsFx) {

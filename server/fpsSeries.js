@@ -6,8 +6,9 @@ const { FpsEngine } = require('./fpsEngine');
 const { buildParticipants, finishMatch, runCountdownAndLoop } = require('./modeRunner');
 const { registerServerMode } = require('./modeRegistry');
 
-function makeFpsStarter(isDm) {
-  const modeId = isDm ? 'fps_dm' : 'fps';
+function makeFpsStarter(modeId) {
+  const isFfa = modeId !== 'fps';
+  const defDur = modeId === 'fps_gg' ? FPS_CONST.GG_DURATION_SEC : FPS_CONST.DM_DURATION_SEC;
   return function startMatch({ room, broadcast, clearTimers, botNames }, activeHumans, effectiveBots) {
     const participants = buildParticipants(activeHumans, effectiveBots, botNames, {});
     room.participants = participants;
@@ -15,11 +16,10 @@ function makeFpsStarter(isDm) {
     room.lastIntermission = null;
     room.currentRound = 1;
 
-    const roundsToWin = isDm ? 1 : Math.max(2, Math.min(3, Number(room.roundsTotal) || 2));
+    const roundsToWin = isFfa ? 1 : Math.max(2, Math.min(3, Number(room.roundsTotal) || 2));
     const eng = new FpsEngine({
-      isDm,
-      roundsToWin,
-      duration: room.duration || FPS_CONST.DM_DURATION_SEC,
+      modeId, roundsToWin,
+      duration: room.duration || defDur,
       mapId: room.fpsMapId || 'random',
       prevMapId: room.lastFpsMapId || null
     });
@@ -30,7 +30,7 @@ function makeFpsStarter(isDm) {
 
     runCountdownAndLoop({
       room, broadcast, clearTimers, mode: modeId,
-      round: 1, roundsTotal: isDm ? 1 : roundsToWin,
+      round: 1, roundsTotal: isFfa ? 1 : roundsToWin,
       map: { w: FPS_CONST.RENDER_W, h: FPS_CONST.RENDER_H },
       participants,
       countdownOnlyPayload: eng.getInitPayload(),
@@ -42,18 +42,14 @@ function makeFpsStarter(isDm) {
         finishMatch({
           room, broadcast,
           result: {
-            mode: modeId,
-            isDm,
-            mapName: eng.mapDef.name,
-            mapIcon: eng.mapDef.icon,
-            winnerTeam,
-            ctWins: eng.ctWins,
-            tWins: eng.tWins,
+            mode: modeId, isFfa,
+            mapName: eng.mapDef.name, mapIcon: eng.mapDef.icon,
+            winnerTeam, ctWins: eng.ctWins, tWins: eng.tWins,
             champion: { id: champion.id, name: champion.name, color: champion.color, team: champion.team },
             loser: { id: loser.id, name: loser.name, color: loser.color, team: loser.team },
             standings: ranked.map((p, i) => ({
               rank: i + 1, id: p.id, name: p.name, color: p.color, team: p.team,
-              kills: p.kills, deaths: p.deaths, dmgDealt: p.dmgDealt,
+              kills: p.kills, deaths: p.deaths, dmgDealt: p.dmgDealt, ggLevel: p.ggLevel || 0,
               plants: p.plants, defuses: p.defuses, score: p.score,
               armorBonus: p.armorBonus, isBot: p.isBot, isLoser: p.id === loser.id
             }))
@@ -64,11 +60,12 @@ function makeFpsStarter(isDm) {
   };
 }
 
-function registerFpsVariant(modeId, isDm) {
+function registerFpsVariant(modeId) {
   registerServerMode(modeId, {
-    startMatch: makeFpsStarter(isDm),
+    startMatch: makeFpsStarter(modeId),
     getEngine: room => room.modeState.fps || null,
     setInput: (room, id, msg) => room.modeState.fps && room.modeState.fps.setInput(id, msg),
+    handleAction: (room, player, msg) => room.modeState.fps && room.modeState.fps.handleAction(player.id, msg),
     onPong: (room, id, msg) => room.modeState.fps && room.modeState.fps.onPong(id, msg),
     onDisconnect: (room, id) => room.modeState.fps && room.modeState.fps.markDisconnected(id),
     getHandshakeExtra: room => (room.modeState.fps ? room.modeState.fps.getInitPayload() : {}),
@@ -79,7 +76,6 @@ function registerFpsVariant(modeId, isDm) {
   });
 }
 
-registerFpsVariant('fps', false);
-registerFpsVariant('fps_dm', true);
+['fps', 'fps_dm', 'fps_gg', 'fps_loot'].forEach(registerFpsVariant);
 
 module.exports = { makeFpsStarter };

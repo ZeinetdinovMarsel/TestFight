@@ -7,13 +7,17 @@
   const FPS_CONST = {
     STEP_DT: 1 / 64,
     TICK_RATE: 30,
-    ROUND_PREP_SEC: 1.5,
+    ROUND_PREP_SEC: 4.0,
+    BUY_WINDOW_SEC: 12,
     ROUND_SEC: 30,
     DM_DURATION_SEC: 90,
-    DM_RESPAWN_SEC: 2.2,
-    DM_SPAWN_SHIELD_SEC: 1.5,
+    GG_DURATION_SEC: 120,
+    DM_RESPAWN_SEC: 2.0,
+    DM_SPAWN_SHIELD_SEC: 1.4,
     C4_TIMER_SEC: 18,
     ROUND_END_SEC: 2.5,
+    START_MONEY: 800,
+    MAX_MONEY: 4500,
     TILE: 64,
     MAP_COLS: 24,
     MAP_ROWS: 18,
@@ -31,12 +35,15 @@
     CROUCH_SPEED: 112,
     BASE_HP: 100,
     UNDERDOG_ARMOR: 25,
-    DRAW_COOLDOWN_SEC: 0.45,
+    DRAW_COOLDOWN_SEC: 0.4,
     PLANT_SEC: 2.0,
     DEFUSE_SEC: 3.0,
     C4_SITE_RADIUS: 118,
     C4_DEFUSE_RADIUS: 88,
     C4_PICKUP_RADIUS: 44,
+    DROP_PICKUP_R: 42,
+    DROP_LOCK_SEC: 0.55,
+    LOOT_RESTOCK_SEC: 18,
     NADE_THROW_SPEED: 490,
     NADE_GRAVITY: 540,
     NADE_HE_FUSE: 1.35,
@@ -56,24 +63,32 @@
   };
 
   const FPS_WEAPONS = [
-    {
-      id: 'ak', idx: 0, name: 'АК-Карандаш', short: 'АК',
-      dmg: 27, headMult: 2.5, fireInterval: 0.11, mag: 30, reloadSec: 1.45,
-      spread: 0.015, moveSpread: 0.044, pellets: 1, range: 1500, zoom: 1,
-      auto: true, color: '#1e293b'
-    },
-    {
-      id: 'awp', idx: 1, name: 'AWP-Рейсшина', short: 'AWP',
-      dmg: 86, headMult: 2.2, fireInterval: 1.15, mag: 5, reloadSec: 2.05,
-      spread: 0.002, unscopedSpread: 0.095, moveSpread: 0.105, pellets: 1, range: 2200, zoom: 1.75,
-      auto: false, color: '#15803d'
-    },
-    {
-      id: 'shotgun', idx: 2, name: 'Степлер-Дробовик', short: 'Степлер',
-      dmg: 14, headMult: 1.8, fireInterval: 0.65, mag: 8, reloadSec: 1.55,
-      spread: 0.086, moveSpread: 0.024, pellets: 7, range: 540, zoom: 1,
-      auto: false, color: '#b45309'
-    }
+    { id: 'knife', idx: 0, slot: 'melee', name: 'Карандаш-Нож', short: 'Нож', price: 0, dmg: 54, backDmg: 110, headMult: 1.4, fireInterval: 0.42, mag: 0, reloadSec: 0, spread: 0.01, moveSpread: 0.01, pellets: 1, range: 64, zoom: 1, speedMult: 1.12, auto: true, melee: true, color: '#475569' },
+    { id: 'pistol', idx: 1, slot: 'secondary', name: 'Ручка-Пистолет', short: 'Пистол', price: 0, dmg: 22, headMult: 2.2, fireInterval: 0.19, mag: 12, reloadSec: 1.15, spread: 0.018, moveSpread: 0.03, pellets: 1, range: 1100, zoom: 1, speedMult: 1.04, auto: false, color: '#2563eb' },
+    { id: 'deagle', idx: 2, slot: 'secondary', name: 'Дигл-Маркер', short: 'Дигл', price: 550, dmg: 46, headMult: 2.35, fireInterval: 0.36, mag: 7, reloadSec: 1.35, spread: 0.014, moveSpread: 0.068, pellets: 1, range: 1400, zoom: 1, speedMult: 1.02, auto: false, color: '#64748b' },
+    { id: 'smg', idx: 3, slot: 'primary', name: 'ПП-Скрепка', short: 'ПП', price: 750, dmg: 18, headMult: 1.9, fireInterval: 0.075, mag: 32, reloadSec: 1.3, spread: 0.026, moveSpread: 0.028, pellets: 1, range: 960, zoom: 1, speedMult: 1.06, auto: true, color: '#0284c7' },
+    { id: 'shotgun', idx: 4, slot: 'primary', name: 'Степлер-Дробовик', short: 'Степлер', price: 900, dmg: 14, headMult: 1.8, fireInterval: 0.65, mag: 8, reloadSec: 1.55, spread: 0.086, moveSpread: 0.024, pellets: 7, range: 540, zoom: 1, speedMult: 0.98, auto: false, color: '#b45309' },
+    { id: 'ak', idx: 5, slot: 'primary', name: 'АК-Карандаш', short: 'АК', price: 1200, dmg: 27, headMult: 2.5, fireInterval: 0.11, mag: 30, reloadSec: 1.45, spread: 0.015, moveSpread: 0.044, pellets: 1, range: 1500, zoom: 1, speedMult: 0.96, auto: true, color: '#1e293b' },
+    { id: 'm4', idx: 6, slot: 'primary', name: 'М4-Транспортир', short: 'М4', price: 1350, dmg: 24, headMult: 2.3, fireInterval: 0.095, mag: 30, reloadSec: 1.35, spread: 0.01, moveSpread: 0.03, pellets: 1, range: 1550, zoom: 1, speedMult: 0.97, auto: true, color: '#0f766e' },
+    { id: 'awp', idx: 7, slot: 'primary', name: 'AWP-Рейсшина', short: 'AWP', price: 1900, dmg: 88, headMult: 2.2, fireInterval: 1.15, mag: 5, reloadSec: 2.05, spread: 0.002, unscopedSpread: 0.095, moveSpread: 0.105, pellets: 1, range: 2200, zoom: 1.75, speedMult: 0.9, auto: false, color: '#15803d' }
+  ];
+
+  const FPS_WEAPONS_BY_ID = Object.fromEntries(FPS_WEAPONS.map(w => [w.id, w]));
+  const FPS_GG_LADDER = [5, 6, 3, 4, 7, 2, 1, 0]; // AK -> M4 -> SMG -> Shotgun -> AWP -> Deagle -> Pistol -> Knife
+
+  const FPS_SHOP_ITEMS = [
+    { id: 'smg', kind: 'weapon', wIdx: 3, price: 750, name: 'ПП-Скрепка', icon: '📎', desc: 'Скорострельный' },
+    { id: 'shotgun', kind: 'weapon', wIdx: 4, price: 900, name: 'Степлер', icon: '🗂️', desc: '7 дробин вблизи' },
+    { id: 'ak', kind: 'weapon', wIdx: 5, price: 1200, name: 'АК-Карандаш', icon: '📏', desc: 'Мощный ваншот в голову' },
+    { id: 'm4', kind: 'weapon', wIdx: 6, price: 1350, name: 'М4-Транспортир', icon: '📐', desc: 'Высокая точность' },
+    { id: 'awp', kind: 'weapon', wIdx: 7, price: 1900, name: 'AWP-Рейсшина', icon: '🔭', desc: 'Снайперка 1.75x зум' },
+    { id: 'deagle', kind: 'weapon', wIdx: 2, price: 550, name: 'Дигл-Маркер', icon: '🖋️', desc: 'Тяжёлый пистолет' },
+    { id: 'pistol', kind: 'weapon', wIdx: 1, price: 200, name: 'Ручка-Пистолет', icon: '🖊️', desc: 'Быстрая пистолетка' },
+    { id: 'armor', kind: 'armor', amt: 50, price: 450, name: 'Тетрадь-Броня +50', icon: '🛡️', desc: 'Поглощает 35% урона' },
+    { id: 'armor_heavy', kind: 'armor', amt: 100, price: 750, name: 'Кевлар-Обложка +100', icon: '🦺', desc: 'Полная броня 100🛡️' },
+    { id: 'he', kind: 'nade', nIdx: 0, price: 300, name: 'HE-Граната', icon: '💣', desc: 'Осколочная до 78 урона' },
+    { id: 'smoke', kind: 'nade', nIdx: 1, price: 250, name: 'Дымовая', icon: '💨', desc: 'Скрывает позицию 5.5с' },
+    { id: 'flash', kind: 'nade', nIdx: 2, price: 200, name: 'Флешка', icon: '⚡', desc: 'Ослепляет врагов' }
   ];
 
   const FPS_GRENADES = [
@@ -98,7 +113,6 @@
       if (side === 'CT') ctIds.add(h.id);
       else tIds.add(h.id);
     });
-
     bots.forEach((b) => {
       const assignCt = ctIds.size < tIds.size || (ctIds.size === tIds.size && firstSide === 'T');
       if (assignCt) ctIds.add(b.id);
@@ -106,15 +120,10 @@
     });
 
     const teamsById = {};
-    list.forEach((p) => {
-      teamsById[p.id] = ctIds.has(p.id) ? 'CT' : 'T';
-    });
-    const ctCount = ctIds.size;
-    const tCount = tIds.size;
-    const underdogTeam = ctCount < tCount ? 'CT' : (tCount < ctCount ? 'T' : null);
-
-    return { teamsById, ctCount, tCount, underdogTeam };
+    list.forEach((p) => { teamsById[p.id] = ctIds.has(p.id) ? 'CT' : 'T'; });
+    const ctCount = ctIds.size, tCount = tIds.size;
+    return { teamsById, ctCount, tCount, underdogTeam: ctCount < tCount ? 'CT' : (tCount < ctCount ? 'T' : null) };
   }
 
-  return { FPS_CONST, FPS_WEAPONS, FPS_GRENADES, FPS_MAP_LAYOUT, ...fpsMaps, splitFpsTeams };
+  return { FPS_CONST, FPS_WEAPONS, FPS_WEAPONS_BY_ID, FPS_GG_LADDER, FPS_SHOP_ITEMS, FPS_GRENADES, FPS_MAP_LAYOUT, ...fpsMaps, splitFpsTeams };
 });

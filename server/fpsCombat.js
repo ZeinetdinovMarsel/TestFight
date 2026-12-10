@@ -3,6 +3,14 @@
 const Shared = require('../shared/constants');
 const { FPS_CONST, FPS_WEAPONS, castGridRay, intersectRayHitbox } = Shared;
 const { throwGrenade } = require('./fpsNades');
+const { pickBestHeldSlot, dropOnDeath, throwWeapon, tryPickupItem } = require('./fpsDrops');
+
+function canEquipWeapon(p, wIdx) {
+  if (wIdx === 0) return true;
+  if (wIdx >= 1 && wIdx < FPS_WEAPONS.length) return p.slots.primary === wIdx || p.slots.secondary === wIdx;
+  if (wIdx >= 8 && wIdx <= 10) return Boolean(p.nades && p.nades[wIdx - 8] > 0);
+  return false;
+}
 
 function stepBombInteract(engine, p, interactHeld, dt) {
   p.isPlanting = false;
@@ -14,6 +22,7 @@ function stepBombInteract(engine, p, interactHeld, dt) {
       if (p.interactProg >= 1) {
         engine.c4 = { state: 'planted', carrierIdx: -1, x: p.x, y: p.y, bombLeft: FPS_CONST.C4_TIMER_SEC, site: engine.getPlayerSite(p) };
         p.hasC4 = false; p.plants++; p.roundPlanted = true; p.score += 120; p.interactProg = 0;
+        p.money = Math.min(FPS_CONST.MAX_MONEY, (p.money || 0) + 300);
         engine.tickEvents.push([1, p.idx]);
       }
       return true;
@@ -24,6 +33,7 @@ function stepBombInteract(engine, p, interactHeld, dt) {
       if (p.interactProg >= 1) {
         engine.c4.state = 'defused';
         p.defuses++; p.roundDefused = true; p.score += 150; p.interactProg = 0;
+        p.money = Math.min(FPS_CONST.MAX_MONEY, (p.money || 0) + 300);
         engine.tickEvents.push([2, p.idx]);
         engine.endRound('CT');
       }
@@ -34,48 +44,88 @@ function stepBombInteract(engine, p, interactHeld, dt) {
   return false;
 }
 
-function applyWeaponAction(engine, p, cmd) {
-  if (cmd.wIdx !== undefined && cmd.wIdx !== p.wIdx) {
-    if (p.wIdx < 3) p.prevGunIdx = p.wIdx;
-    p.wIdx = cmd.wIdx;
-    p.drawCd = FPS_CONST.DRAW_COOLDOWN_SEC;
-    p.reloadLeft = 0;
-    p.scoped = false;
+function isBombInteractEligible(engine, p) {
+  if (engine.modeId !== 'fps' || !p.onGround) return false;
+  if (p.team === 'T' && p.hasC4 && engine.c4.state === 'carried' && engine.getPlayerSite(p)) return true;
+  return Boolean(p.team === 'CT' && engine.c4.state === 'planted' && Math.hypot(p.x - engine.c4.x, p.y - engine.c4.y) <= FPS_CONST.C4_DEFUSE_RADIUS);
+}
+
+function tryManualSwap(engine, p) {
+  if (engine.isGg || p.isPlanting || p.isDefusing || isBombInteractEligible(engine, p)) return false;
+  const maxD = FPS_CONST.DROP_PICKUP_R + 8;
+  const cands = [];
+  for (let i = 0; i < engine.groundItems.length; i++) {
+    const it = engine.groundItems[i];
+    if (it.ownerId === p.id && engine.elapsedMs < (it.lockUntil || 0)) continue;
+    const d = Math.hypot(p.x - it.x, p.y - it.y);
+    if (d < maxD) cands.push({ it, d });
   }
+  cands.sort((a, b) => a.d - b.d);
+  for (const c of cands) {
+    if (tryPickupItem(engine, p, c.it, true)) {
+      const idx = engine.groundItems.indexOf(c.it);
+      if (idx !== -1) engine.groundItems.splice(idx, 1);
+      engine.groundVer++;
+      return true;
+    }
+  }
+  return false;
+}
+
+function applyWeaponAction(engine, p, cmd) {
+  if (cmd.wIdx !== undefined) {
+    const clientSwitched = cmd.wIdx !== p.lastClientWIdx;
+    p.lastClientWIdx = cmd.wIdx;
+    if (clientSwitched && cmd.wIdx !== p.wIdx && canEquipWeapon(p, cmd.wIdx)) {
+      if (p.wIdx < 8) p.prevGunIdx = p.wIdx;
+      p.wIdx = cmd.wIdx;
+      p.drawCd = FPS_CONST.DRAW_COOLDOWN_SEC;
+      p.reloadLeft = 0; p.scoped = false;
+    }
+  }
+  if (cmd.drop) throwWeapon(engine, p, true);
+  if (cmd.prepOnly) return;
+  if (cmd.interactEdge) tryManualSwap(engine, p);
   if (cmd.nade >= 1 && cmd.nade <= 3 && !p.isPlanting && !p.isDefusing && (p.nadeCd || 0) <= 0) {
     if (throwGrenade(engine, p, cmd.nade - 1)) {
       p.nadeCd = 0.45; p.spawnShield = 0;
+      if (p.wIdx >= 8 && (!p.nades || p.nades[p.wIdx - 8] <= 0)) {
+        p.wIdx = canEquipWeapon(p, p.prevGunIdx) ? p.prevGunIdx : pickBestHeldSlot(p);
+        p.drawCd = 0.25;
+      }
       return;
     }
   }
-  if (p.wIdx >= 3) {
+  if (p.wIdx >= 8) {
     p.scoped = false;
     if (cmd.fire && !p.isPlanting && !p.isDefusing && (p.nadeCd || 0) <= 0 && p.drawCd <= 0) {
-      if (throwGrenade(engine, p, p.wIdx - 3)) {
+      if (throwGrenade(engine, p, p.wIdx - 8)) {
         p.nadeCd = 0.45; p.spawnShield = 0;
-        p.wIdx = p.prevGunIdx !== undefined ? p.prevGunIdx : 0;
+        p.wIdx = canEquipWeapon(p, p.prevGunIdx) ? p.prevGunIdx : pickBestHeldSlot(p);
         p.drawCd = 0.25;
       }
     }
     return;
   }
-  p.scoped = Boolean(cmd.scoped && p.wIdx === 1 && p.reloadLeft <= 0 && p.drawCd <= 0);
-  const w = FPS_WEAPONS[p.wIdx];
-  if (cmd.reload && p.reloadLeft <= 0 && p.mags[p.wIdx] < w.mag) p.reloadLeft = w.reloadSec;
+  const w = FPS_WEAPONS[p.wIdx] || FPS_WEAPONS[0];
+  p.scoped = Boolean(cmd.scoped && (w.zoom || 1) > 1 && p.reloadLeft <= 0 && p.drawCd <= 0);
+  if (cmd.reload && !w.melee && p.reloadLeft <= 0 && p.mags[p.wIdx] < w.mag) p.reloadLeft = w.reloadSec;
   if (cmd.fire && !p.isPlanting && !p.isDefusing && p.fireCd <= 0 && p.drawCd <= 0 && p.reloadLeft <= 0) {
-    if (p.mags[p.wIdx] <= 0) { p.reloadLeft = w.reloadSec; return; }
+    if (!w.melee && p.mags[p.wIdx] <= 0) { p.reloadLeft = w.reloadSec; return; }
     processFire(engine, p, cmd, w);
   }
 }
 
 function processFire(engine, shooter, cmd, w) {
   shooter.spawnShield = 0;
-  shooter.mags[shooter.wIdx]--;
+  if (!w.melee) {
+    shooter.mags[shooter.wIdx]--;
+    if (shooter.mags[shooter.wIdx] === 0) shooter.reloadLeft = w.reloadSec;
+  }
   shooter.fireCd = w.fireInterval;
-  if (shooter.mags[shooter.wIdx] === 0) shooter.reloadLeft = w.reloadSec;
 
   const moving = Boolean(cmd.fwd || cmd.back || cmd.left || cmd.right);
-  let sp = (w.idx === 1 && !shooter.scoped) ? w.unscopedSpread : w.spread;
+  let sp = ((w.zoom || 1) > 1 && !shooter.scoped) ? (w.unscopedSpread || w.spread) : w.spread;
   if (moving) sp += w.moveSpread;
   if (!shooter.onGround) sp += 0.085;
   if (cmd.crouch) sp *= 0.65;
@@ -84,12 +134,10 @@ function processFire(engine, shooter, cmd, w) {
   const targets = engine.lagComp.sampleRewoundTargets(shooter, engine.elapsedMs, engine.players);
   let shotDmg = 0;
 
-  for (let i = 0; i < w.pellets; i++) {
-    const jy = ((Math.random() + Math.random()) - 1) * sp;
-    const jp = ((Math.random() + Math.random()) - 1) * sp * 0.75;
-    const ry = shooter.yaw + jy;
-    const rp = Math.max(-0.7, Math.min(0.7, shooter.pitch + jp));
-    const cp = Math.cos(rp);
+  for (let i = 0; i < (w.pellets || 1); i++) {
+    const jy = w.melee ? 0 : (((Math.random() + Math.random()) - 1) * sp);
+    const jp = w.melee ? 0 : (((Math.random() + Math.random()) - 1) * sp * 0.75);
+    const ry = shooter.yaw + jy, rp = Math.max(-0.7, Math.min(0.7, shooter.pitch + jp)), cp = Math.cos(rp);
     const ux = Math.cos(ry) * cp, uy = Math.sin(ry) * cp, uz = Math.sin(rp);
 
     const wall = castGridRay(engine.map, shooter.x, shooter.y, oz, ux, uy, uz, w.range);
@@ -101,12 +149,17 @@ function processFire(engine, shooter, cmd, w) {
     }
 
     if (bestHit) {
-      let dmg = w.dmg * (bestHit.headshot ? w.headMult : 1);
-      if (w.idx === 2 && bestHit.dist > 260) dmg *= Math.max(0.35, 1 - (bestHit.dist - 260) / 360);
       const tgt = bestHit.target;
-      const absorbed = tgt.armor > 0 ? Math.min(tgt.armor, dmg * 0.35) : 0;
-      tgt.armor = Math.max(0, tgt.armor - absorbed);
-      const dealt = Math.round(dmg - absorbed);
+      let dmg = w.dmg * (bestHit.headshot ? w.headMult : 1);
+      if (w.melee) {
+        const backDot = Math.cos(shooter.yaw) * Math.cos(tgt.yaw) + Math.sin(shooter.yaw) * Math.sin(tgt.yaw);
+        if (backDot > 0.4) dmg = w.backDmg || 105;
+      } else if (w.id === 'shotgun' && bestHit.dist > 260) {
+        dmg *= Math.max(0.35, 1 - (bestHit.dist - 260) / 360);
+      }
+      const abs = tgt.armor > 0 ? Math.min(tgt.armor, dmg * (w.melee ? 0.15 : 0.35)) : 0;
+      tgt.armor = Math.max(0, tgt.armor - abs);
+      const dealt = Math.round(dmg - abs);
       tgt.hp = Math.max(0, tgt.hp - dealt);
       shotDmg += dealt;
       shooter.dmgDealt += dealt; shooter.roundDmg = (shooter.roundDmg || 0) + dealt;
@@ -121,16 +174,18 @@ function processFire(engine, shooter, cmd, w) {
 
       if (tgt.hp <= 0 && tgt.alive) {
         tgt.alive = false; tgt.deaths++;
-        tgt.respawnLeft = FPS_CONST.DM_RESPAWN_SEC;
+        tgt.respawnLeft = engine.isFfa ? FPS_CONST.DM_RESPAWN_SEC : 0;
         shooter.kills++; shooter.score += 100 + (bestHit.headshot ? 25 : 0);
+        shooter.money = Math.min(FPS_CONST.MAX_MONEY, (shooter.money || 0) + 300);
+        dropOnDeath(engine, tgt);
         if (tgt.hasC4) {
           tgt.hasC4 = false;
           engine.c4.state = 'dropped'; engine.c4.carrierIdx = -1; engine.c4.x = tgt.x; engine.c4.y = tgt.y;
         }
-        if (engine.onPlayerKill) engine.onPlayerKill(shooter);
+        if (engine.onPlayerKill) engine.onPlayerKill(shooter, tgt, shooter.wIdx);
         engine.tickKills.push([shooter.idx, tgt.idx, shooter.wIdx, bestHit.headshot ? 1 : 0]);
       }
-    } else {
+    } else if (!w.melee) {
       engine.tickTracers.push([shooter.idx, Math.round(wall.hitX * 10), Math.round(wall.hitY * 10), Math.round(wall.hitZ * 10), 1, 0]);
     }
   }
@@ -139,10 +194,8 @@ function processFire(engine, shooter, cmd, w) {
 function checkC4Pickup(engine, p) {
   if (engine.c4.state !== 'dropped' || p.team !== 'T' || !p.alive) return;
   if (Math.hypot(p.x - engine.c4.x, p.y - engine.c4.y) <= FPS_CONST.C4_PICKUP_RADIUS) {
-    engine.c4.state = 'carried';
-    engine.c4.carrierIdx = p.idx;
-    p.hasC4 = true;
+    engine.c4.state = 'carried'; engine.c4.carrierIdx = p.idx; p.hasC4 = true;
   }
 }
 
-module.exports = { stepBombInteract, applyWeaponAction, processFire, checkC4Pickup };
+module.exports = { canEquipWeapon, stepBombInteract, applyWeaponAction, processFire, checkC4Pickup };

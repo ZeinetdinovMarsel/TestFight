@@ -3,7 +3,7 @@
 
   const App = window.PencilApp;
   const { Shared, SoundFX } = App;
-  const { FPS_CONST, FPS_GRENADES } = Shared;
+  const { FPS_CONST, FPS_WEAPONS, FPS_GRENADES } = Shared;
   const W = FPS_CONST.RENDER_W;
   const H = FPS_CONST.RENDER_H;
 
@@ -167,5 +167,47 @@
     ctx.beginPath(); ctx.arc(sx, py, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   }
 
-  App.fpsFx = Object.assign(fx, { resetFx, stepFx, addImpact, addKillDeathFx, addNadeDetonation, drawSmokeCloud, drawSmall3DOverlays, drawGrenadeSprite });
+  function drawGroundItem3D(ctx, it, cam, sx, fwd, horizon, projDist, nowPerf) {
+    const eyeZ = (cam.z || 0) + (cam.crouch ? FPS_CONST.CROUCH_EYE_H : FPS_CONST.EYE_H);
+    const bob = Math.sin(nowPerf * 0.005 + it.id) * 2.5;
+    const yBot = horizon + (eyeZ / fwd) * projDist;
+    const py = horizon - ((it.z + bob - eyeZ) / fwd) * projDist;
+    const sz = Math.max(8, (20 / fwd) * projDist);
+
+    ctx.fillStyle = 'rgba(15,23,42,0.22)';
+    ctx.beginPath(); ctx.ellipse(sx, yBot, sz * 0.65, Math.max(2, sz * 0.2), 0, 0, Math.PI * 2); ctx.fill();
+    ctx.lineWidth = 1.8; ctx.strokeStyle = '#0f172a';
+    let label = '';
+    if (it.kindCode === 0) {
+      const sp = (FPS_WEAPONS && FPS_WEAPONS[it.itemIdx]) || FPS_WEAPONS[1];
+      ctx.fillStyle = sp.color;
+      ctx.fillRect(sx - sz * 0.85, py - sz * 0.24, sz * 1.7, sz * 0.42);
+      ctx.strokeRect(sx - sz * 0.85, py - sz * 0.24, sz * 1.7, sz * 0.42);
+      label = `${sp.short} [${it.ammo}]`;
+    } else if (it.kindCode === 1) {
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(sx - sz * 0.45, py - sz * 0.48, sz * 0.9, sz * 0.72);
+      ctx.strokeRect(sx - sz * 0.45, py - sz * 0.48, sz * 0.9, sz * 0.72);
+      label = `🛡️ +${it.ammo}`;
+    } else if (it.kindCode === 2) {
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(sx - sz * 0.45, py - sz * 0.45, sz * 0.9, sz * 0.72);
+      ctx.strokeRect(sx - sz * 0.45, py - sz * 0.45, sz * 0.9, sz * 0.72);
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(sx - sz * 0.26, py - sz * 0.14, sz * 0.52, sz * 0.14);
+      ctx.fillRect(sx - sz * 0.08, py - sz * 0.32, sz * 0.16, sz * 0.5);
+      label = `❤️ +${it.ammo}`;
+    } else {
+      const gSpec = FPS_GRENADES[it.itemIdx] || FPS_GRENADES[0];
+      ctx.fillStyle = gSpec.color;
+      ctx.beginPath(); ctx.arc(sx, py - sz * 0.2, sz * 0.32, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      label = gSpec.icon;
+    }
+    if (fwd < 220 && label) {
+      ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#0f172a'; ctx.fillText(label, sx, py - sz * 0.65);
+    }
+  }
+
+  App.fpsFx = Object.assign(fx, { resetFx, stepFx, addImpact, addKillDeathFx, addNadeDetonation, drawSmokeCloud, drawSmall3DOverlays, drawGrenadeSprite, drawGroundItem3D });
 })();

@@ -25,14 +25,14 @@
         yaw: net.yaw,
         pitch: net.pitch,
         crouch: net.localPred.crouch,
-        scoped: net.scoped && net.wIdx === 1,
+        scoped: Boolean(net.scoped && ((Shared.FPS_WEAPONS[net.wIdx] || {}).zoom || 1) > 1),
         wIdx: net.wIdx,
         recoil: net.recoil,
         isSpec: false,
         specName: ''
       };
     }
-    if (auth && !auth.alive && net.localPred && (net.deathDropT > 0 || net.isDm)) {
+    if (auth && !auth.alive && net.localPred && (net.deathDropT > 0 || net.isFfa)) {
       const drop = Math.min(1, 1 - (net.deathDropT || 0) / 0.9);
       return {
         idx: net.myIdx, team: 'SPEC', x: net.localPred.x, y: net.localPred.y, z: -22 * drop,
@@ -41,7 +41,7 @@
       };
     }
     const team = (net.rosterByIdx.get(net.myIdx) || {}).team;
-    const allies = net.isDm ? [] : remoteList.filter(p => p.alive && (!team || p.team === team));
+    const allies = net.isFfa ? [] : remoteList.filter(p => p.alive && (!team || p.team === team));
     const fallback = remoteList.filter(p => p.alive);
     const pool = allies.length ? allies : fallback;
     if (pool.length) {

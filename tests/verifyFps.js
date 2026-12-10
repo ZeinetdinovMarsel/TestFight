@@ -7,7 +7,7 @@ const path = require('path');
 
 const Shared = require('../shared/constants');
 const {
-  FPS_CONST, FPS_MAPS, FPS_MAP_LAYOUT, pickFpsMap, splitFpsTeams, parseFpsMap,
+  FPS_CONST, FPS_WEAPONS, FPS_GG_LADDER, FPS_MAPS, pickFpsMap, splitFpsTeams, parseFpsMap,
   stepFpsPlayer, castGridRay, intersectRayHitbox, tileAt
 } = Shared;
 const { FpsEngine } = require('../server/fpsEngine');
@@ -47,17 +47,20 @@ function runFpsTests() {
   const pbHit = intersectRayHitbox(200, 200, 30, 1, 0, 0, { x: 202, y: 200, z: 0, crouch: false }, 300);
   assert(pbHit && pbHit.hit, 'Point-blank shot inside hitbox must register');
 
-  // 2. Deterministic fixed-step physics parity
+  // 2. Deterministic fixed-step physics parity + weapon weight speed difference
   const s1 = { x: map.tSpawns[0].x, y: map.tSpawns[0].y, z: 0, vz: 0, yaw: 0, pitch: 0, crouch: false, onGround: true };
-  const s2 = { ...s1 };
+  const s2 = { ...s1 }, sKnife = { ...s1 }, sAwp = { ...s1 };
   for (let i = 0; i < 64; i++) {
     const cmd = { fwd: 1, back: 0, left: 0, right: i % 3 === 0 ? 1 : 0, jump: i === 5, crouch: i > 40, yaw: 0.35 + i * 0.01, pitch: -0.05 };
     stepFpsPlayer(s1, cmd, map, FPS_CONST.STEP_DT);
     stepFpsPlayer(s2, cmd, map, FPS_CONST.STEP_DT);
   }
-  assert.strictEqual(s1.x, s2.x, 'Client and server fixed-step X must match exactly');
-  assert.strictEqual(s1.y, s2.y, 'Client and server fixed-step Y must match exactly');
-  assert.strictEqual(s1.z, s2.z, 'Client and server fixed-step Z must match exactly');
+  assert.strictEqual(s1.x, s2.x); assert.strictEqual(s1.y, s2.y); assert.strictEqual(s1.z, s2.z);
+  stepFpsPlayer(sKnife, { fwd: 1, yaw: 0, wIdx: 0 }, map, FPS_CONST.STEP_DT);
+  stepFpsPlayer(sAwp, { fwd: 1, yaw: 0, wIdx: 7 }, map, FPS_CONST.STEP_DT);
+  assert(sKnife.x > sAwp.x, 'Knife speedMult (1.12) must outpace AWP (0.90)');
+  assert.strictEqual(FPS_WEAPONS.length, 8, 'Expected 8 FPS weapons (0..7)');
+  assert.strictEqual(FPS_GG_LADDER.length, 8, 'Expected 8-stage Gun Game ladder');
 
   // 3. Lobby team split parity (2..10 players, even/odd + bots) & underdog armor bonus
   for (let h = 1; h <= 6; h++) {
@@ -96,13 +99,29 @@ function runFpsTests() {
   eng.initMatch(parts);
   const underdog = eng.players.find(p => p.armorBonus > 0);
   assert(underdog && underdog.armor === 25, 'Smaller team player must start with 25 underdog armor');
-
-  eng.phase = 'LIVE'; eng.phaseLeft = 30;
   const tPlayer = eng.players.find(p => p.team === 'T' && p.hasC4);
   const ctPlayer = eng.players.find(p => p.team === 'CT');
-  tPlayer.x = eng.map.sites.A.x; tPlayer.y = eng.map.sites.A.y; tPlayer.z = 0; tPlayer.onGround = true;
+  assert.strictEqual(tPlayer.money, 800, 'CS pistol round must start with $800');
+  assert.strictEqual(eng.handleAction(tPlayer.id, { action: 'buy', itemId: 'ak' }), false, 'AK ($1200) must fail at $800');
+  assert.strictEqual(eng.handleAction(tPlayer.id, { action: 'buy', itemId: 'smg' }), true, 'SMG ($750) must buy in PREP');
+  assert.strictEqual(eng.handleAction(tPlayer.id, { action: 'buy', itemId: 'smg' }), false, 'Duplicate owned weapon buy must be rejected');
+  assert.strictEqual(tPlayer.money, 50); assert.strictEqual(tPlayer.slots.primary, 3);
+
+  eng.phase = 'LIVE'; eng.phaseLeft = 30;
+  tPlayer.x = eng.map.sites.A.x; tPlayer.y = eng.map.sites.A.y; tPlayer.z = 0; tPlayer.onGround = true; tPlayer.mags[3] = 0;
+  eng.setInput(tPlayer.id, { cmds: [{ seq: 1, yaw: Math.PI * 3.5, pitch: 0, drop: true }] });
+  eng.step(1 / 30);
+  assert(Math.abs(tPlayer.yaw) <= Math.PI + 0.02, '360+ yaw must wrap cleanly to [-PI, PI]');
+  assert(tPlayer.slots.primary === null && tPlayer.wIdx === 1, '[Q] drop must vacate primary slot and switch to secondary');
+  assert(eng.groundItems.length === 1 && eng.groundItems[0].itemIdx === 3 && eng.groundItems[0].ammo === 0, 'Dropped empty weapon must preserve 0 mag');
+  for (let s = 0; s < 30; s++) eng.step(1 / 30);
+  tPlayer.x = eng.groundItems[0].x; tPlayer.y = eng.groundItems[0].y;
+  eng.step(1 / 30);
+  assert(tPlayer.slots.primary === 3 && tPlayer.mags[3] === 0, 'Picking up dropped 0-ammo gun must NOT grant instant reload');
+
+  tPlayer.x = eng.map.sites.A.x; tPlayer.y = eng.map.sites.A.y;
   for (let k = 0; k < 70; k++) {
-    eng.setInput(tPlayer.id, { cmds: [{ seq: k + 1, yaw: 0, pitch: 0, interact: true }] });
+    eng.setInput(tPlayer.id, { cmds: [{ seq: 10 + k, yaw: 0, pitch: 0, interact: true }] });
     eng.step(1 / 30);
   }
   assert.strictEqual(eng.c4.state, 'planted', 'T holding E/F on Site A must plant C4');
@@ -125,51 +144,72 @@ function runFpsTests() {
   assert.strictEqual(eng.playersById.get('p1').rttMs, preRtt, 'Forged pong token must be rejected');
 
   const deltaBytes = Buffer.byteLength(JSON.stringify(eng.getSnapshotFor('p1')));
-  assert(deltaBytes < 450 && eng.getSnapshotFor('p1').fpsMap === undefined, `Delta snapshot must stay compact without map (${deltaBytes}B)`);
+  assert(deltaBytes < 500 && eng.getSnapshotFor('p1').fpsMap === undefined, `Delta snapshot must stay compact without map (${deltaBytes}B)`);
 
-  // 6. Grenades (HE blast damage, Smoke vision block, Flash blindness) + Deathmatch FFA respawn
-  const dmEng = new FpsEngine({ isDm: true, duration: 90, mapId: 'mirage' });
-  dmEng.initMatch([
-    { id: 'd1', name: 'D1', color: '#2563eb', isBot: false },
-    { id: 'd2', name: 'D2', color: '#dc2626', isBot: false }
-  ]);
-  assert.strictEqual(dmEng.mapDef.id, 'mirage', 'DM must honor selected Mirage map');
+  // 6. Grenades + DM free buy/respawn + Gun Game ladder + Loot Arena drop/swap
+  const dmEng = new FpsEngine({ modeId: 'fps_dm', duration: 90, mapId: 'mirage' });
+  dmEng.initMatch([{ id: 'd1', name: 'D1', color: '#2563eb', isBot: false }, { id: 'd2', name: 'D2', color: '#dc2626', isBot: false }]);
+  assert.strictEqual(dmEng.mapDef.id, 'mirage');
   const d1 = dmEng.playersById.get('d1'), d2 = dmEng.playersById.get('d2');
-  assert(d1.spawnShield > 0, 'DM must spawn with protective spawn shield');
-  d1.spawnShield = 0; d2.spawnShield = 0;
-  d1.x = dmEng.map.sites.A.x - 90; d1.y = dmEng.map.sites.A.y; d1.yaw = 0; d1.pitch = 0;
-  d2.x = dmEng.map.sites.A.x + 15; d2.y = dmEng.map.sites.A.y; d2.yaw = Math.PI;
-  d2.hp = 20; d2.armor = 0;
-  dmEng.setInput('d1', { cmds: [{ seq: 1, yaw: 0, pitch: 0, nade: 1 }] });
+  assert(d1.spawnShield > 0 && dmEng.handleAction('d1', { action: 'buy', itemId: 'awp' }) && d1.slots.primary === 7, 'DM free buy swap works');
+  d1.spawnShield = 0; d2.spawnShield = 0; d1.x = dmEng.map.sites.A.x - 90; d1.y = dmEng.map.sites.A.y; d1.yaw = 0; d1.pitch = 0;
+  d2.x = dmEng.map.sites.A.x + 15; d2.y = dmEng.map.sites.A.y; d2.yaw = Math.PI; d2.hp = 20; d2.armor = 0; d2.flashLeft = 2.5;
+  dmEng.setInput('d1', { cmds: [{ seq: 1, yaw: 0, pitch: 0, wIdx: 8, nade: 1 }] });
   for (let s = 0; s < 50; s++) dmEng.step(1 / 30);
-  assert(!d2.alive && d2.respawnLeft > 1.0, `HE kill in DM must trigger respawn delay, got alive=${d2.alive}, left=${d2.respawnLeft}`);
+  assert(d1.wIdx === 7, 'Quick-throw [G] emptying held nade slot must restore gun');
+  assert(!d2.alive && d2.flashLeft === 0 && d2.respawnLeft > 1.0, 'HE kill in DM must clear flashLeft & trigger respawn delay');
   d2.alive = true; d2.hp = 100; d2.respawnLeft = 0;
-
+  d1.alive = false; d1.respawnLeft = 0.2;
   dmEng.setInput('d1', { cmds: [{ seq: 2, yaw: 0, pitch: 0, nade: 2 }] });
   for (let s = 0; s < 40; s++) dmEng.step(1 / 30);
-  assert(dmEng.smokes.length >= 1, 'Smoke grenade must deploy smoke cloud');
-
-  dmEng.setInput('d1', { cmds: [{ seq: 3, yaw: 0, pitch: 0, nade: 3 }] });
+  assert(d1.alive && d1.slots.primary === 7, 'DM respawn must preserve bought AWP primary');
+  d1.x = dmEng.map.sites.A.x - 90; d1.y = dmEng.map.sites.A.y; d1.spawnShield = 0;
+  dmEng.setInput('d1', { cmds: [{ seq: 3, yaw: 0, pitch: 0, nade: 2 }] });
+  for (let s = 0; s < 40; s++) dmEng.step(1 / 30);
+  assert(dmEng.smokes.length >= 1, 'Smoke grenade deploys');
+  dmEng.setInput('d1', { cmds: [{ seq: 4, yaw: 0, pitch: 0, nade: 3 }] });
   for (let s = 0; s < 35; s++) dmEng.step(1 / 30);
-  assert(d2.flashLeft > 0, 'Flashbang must blind exposed target');
-
+  assert(d2.flashLeft > 0, 'Flashbang blinds target');
   d2.alive = false; d2.respawnLeft = 0.2;
   for (let s = 0; s < 12; s++) dmEng.step(1 / 30);
-  assert(d2.alive && d2.hp === 100 && d2.spawnShield > 0, 'DM dead player must respawn with full HP and shield');
+  assert(d2.alive && d2.hp === 100 && d2.spawnShield > 0, 'DM dead player respawns with shield');
 
-  // Run DM bot FFA simulation too
-  const dmBotEng = new FpsEngine({ isDm: true, duration: 30, mapId: 'cache' });
-  dmBotEng.initMatch([
-    { id: 'x1', name: 'X1', color: '#111', isBot: true },
-    { id: 'x2', name: 'X2', color: '#222', isBot: true },
-    { id: 'x3', name: 'X3', color: '#333', isBot: true },
-    { id: 'x4', name: 'X4', color: '#444', isBot: true }
+  const ggEng = new FpsEngine({ modeId: 'fps_gg', duration: 120, mapId: 'dust2' });
+  ggEng.initMatch([{ id: 'g1', name: 'G1', color: '#2563eb', isBot: false }, { id: 'g2', name: 'G2', color: '#dc2626', isBot: false }]);
+  const g1 = ggEng.playersById.get('g1'), g2 = ggEng.playersById.get('g2');
+  assert(g1.wIdx === FPS_GG_LADDER[0] && ggEng.handleAction('g1', { action: 'buy', itemId: 'smg' }) === false, 'GG starts ladder[0] and blocks shop');
+  g1.spawnShield = 0; g2.spawnShield = 0; g2.ggLevel = 2; g2.hp = 20; g2.armor = 0;
+  g1.wIdx = 0; g1.drawCd = 0; g1.fireCd = 0;
+  g1.x = ggEng.map.sites.A.x; g1.y = ggEng.map.sites.A.y; g1.yaw = 0; g1.pitch = 0;
+  g2.x = g1.x + 36; g2.y = g1.y; g2.yaw = 0;
+  ggEng.setInput('g1', { cmds: [{ seq: 1, yaw: 0, pitch: 0, fire: true }] });
+  ggEng.step(1 / 30);
+  assert(g1.ggLevel === 1 && g1.wIdx === FPS_GG_LADDER[1] && g2.ggLevel === 1, 'GG knife kill promotes killer & demotes victim');
+  g1.ggLevel = 7; g1.wIdx = 0; g1.fireCd = 0; g1.drawCd = 0; g2.alive = true; g2.hp = 20; g2.armor = 0; g2.spawnShield = 0;
+  ggEng.setInput('g1', { cmds: [{ seq: 2, yaw: 0, pitch: 0, fire: true }] });
+  ggEng.step(1 / 30);
+  assert.strictEqual(ggEng.phase, 'FINISHED', 'GG final knife kill must win immediately');
+
+  const lootEng = new FpsEngine({ modeId: 'fps_loot', duration: 40, mapId: 'dust2' });
+  lootEng.initMatch([
+    { id: 'l1', name: 'L1', color: '#111', isBot: false },
+    { id: 'l2', name: 'L2', color: '#222', isBot: true },
+    { id: 'l3', name: 'L3', color: '#333', isBot: true }
   ]);
-  for (let s = 0; s < 930 && dmBotEng.phase !== 'FINISHED'; s++) dmBotEng.step(1 / 30);
-  assert.strictEqual(dmBotEng.phase, 'FINISHED', 'DM timer match must finish cleanly');
-  assert.strictEqual(dmBotEng.getFinalOutcome().winnerTeam, 'FFA');
+  const l1 = lootEng.playersById.get('l1');
+  assert(l1.wIdx === 0 && l1.slots.primary === null && l1.armor === 0 && lootEng.groundItems.length >= 8, 'Loot spawns knife-only with scattered loot');
+  const wPick = lootEng.groundItems.find(it => it.kindCode === 0 && FPS_WEAPONS[it.itemIdx].slot === 'primary');
+  assert(wPick, 'Loot arena must spawn primary weapons');
+  const swapIdx = wPick.itemIdx === 7 ? 5 : 7;
+  l1.x = wPick.x; l1.y = wPick.y; l1.spawnShield = 0; lootEng.step(1 / 30);
+  assert.strictEqual(l1.slots.primary, wPick.itemIdx, 'Walking over ground weapon equips empty primary');
+  lootEng.groundItems.push({ id: 999, kindCode: 0, itemIdx: swapIdx, ammo: 5, x: l1.x, y: l1.y, z: 4, vx: 0, vy: 0, vz: 0, ownerId: null, lockUntil: 0 });
+  lootEng.setInput('l1', { cmds: [{ seq: 1, yaw: 0, pitch: 0, interact: true }] });
+  lootEng.step(1 / 30);
+  assert.strictEqual(l1.slots.primary, swapIdx, '[E] manual swap must replace occupied primary');
+  for (let s = 0; s < 1260 && lootEng.phase !== 'FINISHED'; s++) lootEng.step(1 / 30);
+  assert.strictEqual(lootEng.phase, 'FINISHED', 'Loot timer match must finish cleanly');
 
-  // 7. Full CS & DM bot simulations finish cleanly
   const botEng = new FpsEngine({ roundsToWin: 2, mapId: 'office' });
   botEng.initMatch([
     { id: 'b1', name: 'B1', color: '#111', isBot: true },
@@ -183,25 +223,28 @@ function runFpsTests() {
   // 8. Headless VM client modules + sensitivity + death/impact FX check
   const noop = () => {};
   const ctxStub = new Proxy({}, { get: (_t, k) => (k === 'createLinearGradient' ? () => ({ addColorStop: noop }) : noop) });
-  const win = { PencilApp: { $: () => null, ctx: ctxStub, state: { modeState: {}, myId: 'p1', gameMode: 'fps', roomStatus: 'PLAYING' }, remoteInterp: new Map(), particles: [], keys: new Set(), mouse: {}, touchState: { aimVec: {}, moveVec: {} }, SoundFX: {}, Shared, escapeHtml: s => s, renderVerdictShell: () => '', buildStandingsTable: () => '', send: noop, registerMode: (id, drv) => { win.PencilApp._drv = win.PencilApp._drv || {}; win.PencilApp._drv[id] = drv; }, getModeDriver: id => win.PencilApp._drv && win.PencilApp._drv[id] }, performance: { now: () => 100 }, document: { pointerLockElement: null, createElement: () => ({ width: 64, height: 64, getContext: () => ctxStub }) } };
+  const win = { PencilApp: { $: () => null, ctx: ctxStub, state: { modeState: {}, myId: 'p1', gameMode: 'fps', roomStatus: 'PLAYING' }, remoteInterp: new Map(), particles: [], keys: new Set(), mouse: {}, touchState: { aimVec: {}, moveVec: {} }, SoundFX: {}, Shared, escapeHtml: s => s, renderVerdictShell: () => '', buildStandingsTable: () => '', send: noop, registerMode: (id, drv) => { win.PencilApp._drv = win.PencilApp._drv || {}; win.PencilApp._drv[id] = drv; }, getModeDriver: id => win.PencilApp._drv && win.PencilApp._drv[id] }, performance: { now: () => 100 }, document: { pointerLockElement: null, createElement: () => ({ width: 64, height: 64, style: {}, getContext: () => ctxStub, appendChild: noop }) } };
   win.window = win;
-  for (const rel of ['fpsNetcode.js', 'fpsTextures.js', 'fpsSoldiers.js', 'fpsFx.js', 'fpsSprites.js', 'fpsRaycast.js', 'fpsHud.js', 'fpsLobby.js', 'fpsUi.js']) {
+  for (const rel of ['fpsNetcode.js', 'fpsTextures.js', 'fpsSoldiers.js', 'fpsFx.js', 'fpsSprites.js', 'fpsRaycast.js', 'fpsHud.js', 'fpsBuyMenu.js', 'fpsLobby.js', 'fpsUi.js']) {
     vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../public/js', rel), 'utf8'), win, { filename: rel });
   }
-  assert(win.PencilApp._drv && win.PencilApp._drv.fps && win.PencilApp._drv.fps_dm, 'Both fps and fps_dm drivers must register');
+  assert(win.PencilApp._drv.fps && win.PencilApp._drv.fps_dm && win.PencilApp._drv.fps_gg && win.PencilApp._drv.fps_loot, 'All 4 FPS mode drivers must register');
   assert.strictEqual(win.PencilApp.fpsNet.setSens(1.8), 1.8, 'Sensitivity setter must update multiplier');
+  assert(Math.abs(win.PencilApp.fpsNet.wrapYaw(Math.PI * 3.5)) <= Math.PI, 'Client yaw wrapper keeps [-PI, PI]');
   win.PencilApp._drv.fps.onMessage(initPayload);
   win.PencilApp._drv.fps.onTickSnap(eng.getSnapshotFor('p1'));
+  win.PencilApp.fpsNet.canBuy = false;
+  assert.strictEqual(win.PencilApp.toggleFpsBuyMenu(), false, 'Shop must refuse opening when !canBuy');
+  win.PencilApp.fpsFx.drawGroundItem3D(ctxStub, { kindCode: 1, itemIdx: 5 }, 400, 300, 48, 0.2);
   win.PencilApp.fpsFx.addImpact(300, 300, 32, 3, 86);
   win.PencilApp.fpsFx.addKillDeathFx({ x: 300, y: 300, z: 0, yaw: 0 }, { team: 'T', color: '#dc2626' }, true);
-  // Assert 240Hz latched actions survive sub-15.6ms frames & spectator drawScene steps FX
   win.PencilApp.fpsNet.latched.nade = 1;
   win.PencilApp.fpsNet.stepLocal(0.004, { yaw: 0, pitch: 0 }, 104);
   assert.strictEqual(win.PencilApp.fpsNet.latched.nade, 1, 'Latched nade must survive sub-STEP_DT frames');
   win.PencilApp._drv.fps.drawScene(1.0, 2.0);
   assert.strictEqual(win.PencilApp.fpsFx.impacts.length, 0, 'drawScene must step and expire FX for spectators too');
 
-  console.log(`FPS tests passed! Maps=4, DM+Nades OK, Delta tick=${deltaBytes}B`);
+  console.log(`FPS tests passed! Modes=4, Weapons=8, Buy+Drop+GG+Loot OK, Delta=${deltaBytes}B`);
 }
 
 module.exports = { runFpsTests };

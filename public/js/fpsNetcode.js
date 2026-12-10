@@ -11,64 +11,81 @@
     return Number.isFinite(v) && v >= 0.3 && v <= 3.0 ? Math.round(v * 10) / 10 : 1;
   }
 
-  const net = {
-    isDm: false, map: null, mapId: 'dust2', roster: [], rosterByIdx: new Map(), rosterById: new Map(), myIdx: -1,
-    roundInfo: { num: 1, phase: 'PREP', left: 1.5, ctWins: 0, tWins: 0, winner: null },
-    c4: { state: 'carried', carrierIdx: -1, x: 0, y: 0, bombLeft: 18, site: null },
-    grenades: [], smokes: [], nades: [1, 1, 1], inSmokeAlpha: 0,
-    meHud: { mag: 30, fireCd: 0, reloadLeft: 0, drawCd: 0, interactProg: 0, hitMarker: 0, hitHs: false, hitDmg: 0, dealtSeq: 0, hurtSeq: 0, dmgDir: null, dmgUntil: 0, flashLeft: 0, respawnLeft: 0, spawnShield: false, kills: 0, deaths: 0, rttMs: 40 },
-    snapBuffer: [], lastAuthByIdx: new Map(), pendingCmds: [], unsentCmds: [],
-    localSeq: 0, accumDt: 0, lastFlushPerf: 0, lastPingPerf: 0, pingSamples: [],
-    srvClockOffsetMs: 0, hasClockSync: false, rttMs: 40, localPred: null,
-    corrErr: { x: 0, y: 0, z: 0 }, tracers: [], killfeed: [],
-    banner: { text: '', until: 0 }, killedBy: '', deathDropT: 0, wasAlive: false,
-    wIdx: 0, prevGunIdx: 0, yaw: 0, pitch: 0, scoped: false, specIdx: -1, recoil: 0, bobPhase: 0,
-    sens: loadSens(), latched: { fire: false, reload: false, nade: 0, interact: false }
-  };
+  function initialNetFields() {
+    return {
+      modeId: 'fps', isFfa: false, isDm: false, isGg: false, isLoot: false,
+      map: null, mapId: 'dust2', roster: [], myIdx: -1,
+      roundInfo: { num: 1, phase: 'PREP', left: 4, ctWins: 0, tWins: 0, winner: null },
+      c4: { state: 'carried', carrierIdx: -1, x: 0, y: 0, bombLeft: 18, site: null },
+      grenades: [], smokes: [], groundItems: [], nades: [0, 0, 0], inSmokeAlpha: 0,
+      slots: { primary: null, secondary: 1, melee: 0 }, money: 800, canBuy: false, buyOpen: false, ggLevel: 0,
+      weaponSwitchSeq: 0, prevAuthWIdx: -1,
+      meHud: { mag: 12, fireCd: 0, reloadLeft: 0, drawCd: 0, interactProg: 0, hitMarker: 0, hitHs: false, hitDmg: 0, dealtSeq: 0, hurtSeq: 0, dmgDir: null, dmgUntil: 0, flashLeft: 0, respawnLeft: 0, spawnShield: false, kills: 0, deaths: 0, rttMs: 40 },
+      snapBuffer: [], pendingCmds: [], unsentCmds: [], localSeq: 0, accumDt: 0, lastFlushPerf: 0, lastPingPerf: 0,
+      pingSamples: [], srvClockOffsetMs: 0, hasClockSync: false, rttMs: 40, localPred: null,
+      corrErr: { x: 0, y: 0, z: 0 }, tracers: [], killfeed: [],
+      banner: { text: '', until: 0 }, killedBy: '', deathDropT: 0, wasAlive: false,
+      wIdx: 1, prevGunIdx: 1, yaw: 0, pitch: 0, scoped: false, specIdx: -1, recoil: 0, bobPhase: 0,
+      latched: { fire: false, reload: false, nade: 0, interact: false, drop: false }
+    };
+  }
 
-  function getSens() { return net.sens; }
+  const net = { ...initialNetFields(), sens: loadSens(), rosterByIdx: new Map(), rosterById: new Map(), ggLevels: new Map(), lastAuthByIdx: new Map() };
+  const getSens = () => net.sens;
   function setSens(v) {
     net.sens = Math.max(0.3, Math.min(3.0, Math.round((Number(v) || 1) * 10) / 10));
     if (typeof localStorage !== 'undefined') localStorage.setItem('pencil_fps_sens', String(net.sens));
     return net.sens;
   }
+  const clearLatched = () => { net.latched = { fire: false, reload: false, nade: 0, interact: false, drop: false }; };
+  const wrapYaw = a => Math.atan2(Math.sin(a), Math.cos(a));
+  const setMode = m => { if (!m) return; net.modeId = m; net.isFfa = m !== 'fps'; net.isDm = m === 'fps_dm'; net.isGg = m === 'fps_gg'; net.isLoot = m === 'fps_loot'; };
 
   function resetNet() {
-    net.isDm = false; net.map = null; net.roster = []; net.rosterByIdx.clear(); net.rosterById.clear(); net.myIdx = -1;
-    net.snapBuffer = []; net.lastAuthByIdx.clear(); net.pendingCmds = []; net.unsentCmds = [];
-    net.grenades = []; net.smokes = []; net.nades = [1, 1, 1]; net.inSmokeAlpha = 0;
-    net.latched = { fire: false, reload: false, nade: 0, interact: false };
-    net.localSeq = 0; net.accumDt = 0; net.lastFlushPerf = 0; net.lastPingPerf = 0;
-    net.pingSamples = []; net.srvClockOffsetMs = 0; net.hasClockSync = false; net.rttMs = 40;
-    net.localPred = null; net.corrErr = { x: 0, y: 0, z: 0 };
-    net.tracers = []; net.killfeed = []; net.banner = { text: '', until: 0 };
-    net.killedBy = ''; net.deathDropT = 0; net.wasAlive = false;
-    net.wIdx = 0; net.prevGunIdx = 0; net.yaw = 0; net.pitch = 0; net.scoped = false; net.specIdx = -1; net.recoil = 0; net.bobPhase = 0;
-    net.roundInfo = { num: 1, phase: 'PREP', left: 1.5, ctWins: 0, tWins: 0, winner: null };
-    net.meHud = { mag: 30, fireCd: 0, reloadLeft: 0, drawCd: 0, interactProg: 0, hitMarker: 0, hitHs: false, hitDmg: 0, dealtSeq: 0, hurtSeq: 0, dmgDir: null, dmgUntil: 0, flashLeft: 0, respawnLeft: 0, spawnShield: false, kills: 0, deaths: 0, rttMs: 40 };
+    Object.assign(net, initialNetFields());
+    net.rosterByIdx.clear(); net.rosterById.clear(); net.ggLevels.clear(); net.lastAuthByIdx.clear();
     if (App.fpsFx) App.fpsFx.resetFx();
+    if (App.toggleFpsBuyMenu) App.toggleFpsBuyMenu(false);
   }
 
   function decodeFlags(f) {
     return {
-      alive: Boolean(f & 1), crouch: Boolean(f & 2), scoped: Boolean(f & 4),
-      reloading: Boolean(f & 8), isPlanting: Boolean(f & 16), isDefusing: Boolean(f & 32),
-      hasC4: Boolean(f & 64), wIdx: (f >> 7) & 7, onGround: Boolean(f & 1024), spawnShield: Boolean(f & 2048)
+      alive: Boolean(f & 1), crouch: Boolean(f & 2), scoped: Boolean(f & 4), reloading: Boolean(f & 8),
+      isPlanting: Boolean(f & 16), isDefusing: Boolean(f & 32), hasC4: Boolean(f & 64),
+      wIdx: (f >> 7) & 15, onGround: Boolean(f & 2048), spawnShield: Boolean(f & 4096)
     };
   }
 
+  function canClientHold(idx) {
+    if (idx === 0) return true;
+    if (idx >= 1 && idx < FPS_WEAPONS.length) return net.slots.primary === idx || net.slots.secondary === idx;
+    if (idx >= 8 && idx <= 10) return (net.nades[idx - 8] || 0) > 0;
+    return false;
+  }
+
+  function setWeapon(idx) {
+    const nxt = Math.max(0, Math.min(10, Number(idx) || 0));
+    if (!canClientHold(nxt) || nxt === net.wIdx) return;
+    if (net.wIdx < 8) net.prevGunIdx = net.wIdx;
+    net.wIdx = nxt; net.scoped = false; net.weaponSwitchSeq = net.localSeq + 1;
+    net.meHud.drawCd = FPS_CONST.DRAW_COOLDOWN_SEC; net.meHud.reloadLeft = 0;
+  }
+
+  function selectSlot(slot) {
+    if (slot === 'primary' && net.slots.primary !== null) setWeapon(net.slots.primary);
+    else if (slot === 'secondary' && net.slots.secondary !== null) setWeapon(net.slots.secondary);
+    else if (slot === 'melee') setWeapon(0);
+  }
+
   function onInitMessage(msg) {
-    if (msg.fpsMode) net.isDm = msg.fpsMode === 'fps_dm';
+    setMode(msg.fpsMode);
     if (msg.fpsMap && msg.fpsMap.layout) {
       const def = (msg.fpsMap.id && FPS_MAPS_BY_ID && FPS_MAPS_BY_ID[msg.fpsMap.id]) || msg.fpsMap;
       net.map = parseFpsMap(def); net.mapId = def.id || 'dust2';
     }
     if (Array.isArray(msg.fpsRoster)) {
       net.roster = msg.fpsRoster; net.rosterByIdx.clear(); net.rosterById.clear();
-      msg.fpsRoster.forEach(r => {
-        net.rosterByIdx.set(r.idx, r); net.rosterById.set(r.id, r);
-        if (r.id === state.myId) net.myIdx = r.idx;
-      });
+      msg.fpsRoster.forEach(r => { net.rosterByIdx.set(r.idx, r); net.rosterById.set(r.id, r); if (r.id === state.myId) net.myIdx = r.idx; });
     }
   }
 
@@ -84,17 +101,9 @@
     net.hasClockSync = true;
   }
 
-  function setWeapon(idx) {
-    const nxt = Math.max(0, Math.min(5, Number(idx) || 0));
-    if (nxt >= 3 && net.nades[nxt - 3] <= 0) return;
-    if (nxt === net.wIdx) return;
-    if (net.wIdx < 3) net.prevGunIdx = net.wIdx;
-    net.wIdx = nxt; net.scoped = false;
-    net.meHud.drawCd = FPS_CONST.DRAW_COOLDOWN_SEC; net.meHud.reloadLeft = 0;
-  }
-
   function onSnapshot(snap, nowPerf = performance.now()) {
     if (!snap || !snap.r || !net.map) return;
+    setMode(snap.mode);
     const prevRound = net.roundInfo.num, prevPhase = net.roundInfo.phase, r = snap.r;
     const phases = ['PREP', 'LIVE', 'ROUND_END', 'FINISHED'];
     net.roundInfo = { num: r[0], phase: phases[r[1]] || 'LIVE', left: r[2] / 10, ctWins: r[3], tWins: r[4], winner: r[5] === 1 ? 'CT' : (r[5] === 2 ? 'T' : null) };
@@ -102,23 +111,18 @@
     net.c4 = { state: c[0] === 0 ? 'carried' : (c[0] === 1 ? 'dropped' : (c[0] === 2 ? 'planted' : 'none')), carrierIdx: c[1], x: c[2] / 10, y: c[3] / 10, bombLeft: c[4] / 10, site: c[5] === 1 ? 'A' : (c[5] === 2 ? 'B' : null) };
     net.grenades = (snap.n || []).map(g => ({ typeIdx: g[0], x: g[1] / 10, y: g[2] / 10, z: g[3] / 10 }));
     net.smokes = (snap.sm || []).map(s => ({ x: s[0] / 10, y: s[1] / 10, r: FPS_CONST.NADE_SMOKE_R, life: s[2] / 10 }));
-
-    for (const t of (snap.p || [])) {
-      const f = decodeFlags(t[6]);
-      net.lastAuthByIdx.set(t[0], { idx: t[0], x: t[1] / 10, y: t[2] / 10, z: t[3] / 10, yaw: t[4] / 1000, pitch: t[5] / 1000, ...f, hp: t[7], armor: t[8], score: t[9], vz: t[10] || 0 });
-    }
+    if (Array.isArray(snap.g)) net.groundItems = snap.g.map(g => ({ id: g[0], kindCode: g[1], itemIdx: g[2], ammo: g[3], x: g[4] / 10, y: g[5] / 10, z: g[6] / 10 }));
+    if (Array.isArray(snap.gl)) snap.gl.forEach(([idx, lv]) => net.ggLevels.set(idx, lv));
+    for (const t of (snap.p || [])) net.lastAuthByIdx.set(t[0], { idx: t[0], x: t[1] / 10, y: t[2] / 10, z: t[3] / 10, yaw: t[4] / 1000, pitch: t[5] / 1000, ...decodeFlags(t[6]), hp: t[7], armor: t[8], score: t[9], vz: t[10] || 0 });
     const roundReset = r[0] !== prevRound || (prevPhase === 'ROUND_END' && net.roundInfo.phase === 'PREP');
     if (roundReset) { net.snapBuffer = []; if (App.fpsFx) App.fpsFx.corpses = []; }
-    const cloned = new Map();
-    net.lastAuthByIdx.forEach((v, k) => cloned.set(k, { ...v }));
+    const cloned = new Map(); net.lastAuthByIdx.forEach((v, k) => cloned.set(k, { ...v }));
     net.snapBuffer.push({ srvTs: snap.srvTs, recvPerf: nowPerf, players: cloned });
     if (net.snapBuffer.length > 16) net.snapBuffer.shift();
     if (!net.hasClockSync) net.srvClockOffsetMs = snap.srvTs - nowPerf;
-
     if (snap.me) {
-      const m = snap.me, prevNades = net.nades.slice();
-      net.myIdx = m[0];
-      net.meHud.mag = m[2]; net.meHud.fireCd = m[3] / 100; net.meHud.reloadLeft = m[4] / 100;
+      const m = snap.me, prevNades = net.nades.slice(), prevSlots = { ...net.slots };
+      net.myIdx = m[0]; net.meHud.mag = m[2]; net.meHud.fireCd = m[3] / 100; net.meHud.reloadLeft = m[4] / 100;
       net.meHud.drawCd = m[5] / 100; net.meHud.interactProg = m[6] / 100;
       if (net.meHud.reloadLeft > 0 || net.meHud.drawCd > 0) net.scoped = false;
       if ((m[7] || 0) > net.meHud.dealtSeq) {
@@ -131,19 +135,25 @@
         net.meHud.hurtSeq = m[13]; net.meHud.dmgDir = (m[14] || 0) / 1000; net.meHud.dmgUntil = nowPerf + 650; state.shakeAmt = Math.max(state.shakeAmt, 3.2);
       }
       net.meHud.flashLeft = (m[15] || 0) / 100; net.meHud.respawnLeft = (m[16] || 0) / 10;
-      const np = m[17] || 0;
-      net.nades = [np & 3, (np >> 2) & 3, (np >> 4) & 3];
-      net.meHud.spawnShield = Boolean(m[18]);
-      const meAuth = net.lastAuthByIdx.get(net.myIdx);
-      const justDied = Boolean(meAuth && net.wasAlive && !meAuth.alive);
-      const justRespawned = Boolean(meAuth && !net.wasAlive && meAuth.alive);
-      if (justDied) { net.deathDropT = 0.9; if (!net.isDm && typeof document !== 'undefined' && document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); }
-      if (justRespawned) { net.deathDropT = 0; net.killedBy = ''; net.latched = { fire: false, reload: false, nade: 0, interact: false }; }
-      if (meAuth) net.wasAlive = meAuth.alive;
-      if (meAuth && meAuth.alive && net.wIdx >= 3) {
-        const gIdx = net.wIdx - 3;
-        if (net.nades[gIdx] < prevNades[gIdx] || net.nades[gIdx] <= 0) { net.wIdx = meAuth.wIdx < 3 ? meAuth.wIdx : net.prevGunIdx; net.meHud.drawCd = 0.25; }
+      const np = m[17] || 0; net.nades = [np & 3, (np >> 2) & 3, (np >> 4) & 3]; net.meHud.spawnShield = Boolean(m[18]);
+      if (m.length > 20) {
+        net.money = m[20]; net.slots.primary = m[21] >= 0 ? m[21] : null; net.slots.secondary = m[22] >= 0 ? m[22] : null;
+        net.canBuy = Boolean(m[23]); net.ggLevel = m[24] || 0;
       }
+      const meAuth = net.lastAuthByIdx.get(net.myIdx);
+      if (meAuth && net.wasAlive && !meAuth.alive) { net.deathDropT = 0.9; net.scoped = false; clearLatched(); if (!net.isFfa && typeof document !== 'undefined' && document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); }
+      const justRespawned = Boolean(meAuth && !net.wasAlive && meAuth.alive);
+      if (justRespawned) { net.deathDropT = 0; net.killedBy = ''; net.scoped = false; clearLatched(); }
+      if (roundReset) net.scoped = false;
+      if (meAuth) net.wasAlive = meAuth.alive;
+      if (!net.canBuy && net.buyOpen && App.toggleFpsBuyMenu) App.toggleFpsBuyMenu(false);
+      else if (net.buyOpen && App.renderFpsBuyMenu) App.renderFpsBuyMenu();
+      if (meAuth && meAuth.alive) {
+        const authSwitched = net.prevAuthWIdx >= 0 && meAuth.wIdx !== net.prevAuthWIdx;
+        net.prevAuthWIdx = meAuth.wIdx;
+        if (net.wIdx >= 8 && (net.nades[net.wIdx - 8] < prevNades[net.wIdx - 8] || net.nades[net.wIdx - 8] <= 0)) { net.wIdx = meAuth.wIdx; net.meHud.drawCd = 0.25; }
+        else if (!canClientHold(net.wIdx) || (m[1] >= net.weaponSwitchSeq && authSwitched)) net.wIdx = meAuth.wIdx;
+      } else net.prevAuthWIdx = -1;
       reconcileLocal(m[1], roundReset || justRespawned || (meAuth && meAuth.alive && !net.localPred));
     }
 
@@ -161,7 +171,7 @@
         net.killfeed.unshift({ kName: kl.name, kTeam: kl.team, vName: vc.name, vTeam: vc.team, wIdx: k[2], hs: Boolean(k[3]), ttl: 5.5 });
         if (App.fpsFx) App.fpsFx.addKillDeathFx(net.lastAuthByIdx.get(k[1]), vc, Boolean(k[3]));
         if (k[1] === net.myIdx) net.killedBy = kl.name;
-        if (k[0] === net.myIdx && SoundFX.fpsKill) SoundFX.fpsKill(Boolean(k[3]));
+        if (k[0] === net.myIdx && k[1] !== net.myIdx && SoundFX.fpsKill) SoundFX.fpsKill(Boolean(k[3]));
       }
       if (net.killfeed.length > 4) net.killfeed.pop();
     }
@@ -171,6 +181,9 @@
       if (ev[0] === 3) { state.shakeAmt = 7; net.banner = { text: '💥 ВЗРЫВ C4! T победили!', until: nowPerf + 2600 }; }
       if (ev[0] >= 4 && ev[0] <= 6 && App.fpsFx) App.fpsFx.addNadeDetonation(ev[0], ev[2] / 10, ev[3] / 10, ev[4] / 10);
       if (ev[0] === 7 && SoundFX.fpsNadeThrow) SoundFX.fpsNadeThrow();
+      if (ev[0] === 8) net.banner = { text: '📦 На карте сброшены свежие стволы и броня!', until: nowPerf + 2500 };
+      if (ev[0] === 9 && ev[1] === net.myIdx) { if (SoundFX.levelup) SoundFX.levelup(); net.banner = { text: `🏆 Уровень ${(ev[2] || 0) + 1}/8! Новый ствол!`, until: nowPerf + 2100 }; }
+      if (ev[0] === 10 && ev[1] === net.myIdx) net.banner = { text: '🔪 Вас зарезали — уровень снижен!', until: nowPerf + 2300 };
     }
   }
 
@@ -179,7 +192,7 @@
     if (!auth) return;
     if (!net.localPred || forceSnap || !auth.alive || net.roundInfo.phase === 'PREP') {
       net.localPred = { x: auth.x, y: auth.y, z: auth.z, vz: auth.vz || 0, yaw: auth.yaw, pitch: auth.pitch, crouch: auth.crouch, onGround: Boolean(auth.onGround) };
-      if (forceSnap) { net.yaw = auth.yaw; net.pitch = auth.pitch; net.wIdx = auth.wIdx; }
+      if (forceSnap) { net.yaw = wrapYaw(auth.yaw); net.pitch = auth.pitch; net.wIdx = auth.wIdx; net.prevAuthWIdx = auth.wIdx; net.scoped = false; }
       net.pendingCmds = []; net.corrErr = { x: 0, y: 0, z: 0 };
       return;
     }
@@ -196,10 +209,8 @@
     if (state.roomStatus === 'PLAYING' && nowPerf - net.lastPingPerf >= FPS_CONST.PING_INTERVAL_MS) {
       net.lastPingPerf = nowPerf; App.send({ type: 'fps_ping', cTs: Math.round(nowPerf) });
     }
-    net.recoil = Math.max(0, net.recoil - dt * 6);
-    net.meHud.hitMarker = Math.max(0, net.meHud.hitMarker - dt);
-    net.meHud.fireCd = Math.max(0, net.meHud.fireCd - dt);
-    net.meHud.drawCd = Math.max(0, net.meHud.drawCd - dt);
+    net.recoil = Math.max(0, net.recoil - dt * 6); net.meHud.hitMarker = Math.max(0, net.meHud.hitMarker - dt);
+    net.meHud.fireCd = Math.max(0, net.meHud.fireCd - dt); net.meHud.drawCd = Math.max(0, net.meHud.drawCd - dt);
     net.deathDropT = Math.max(0, net.deathDropT - dt);
     net.corrErr.x *= Math.pow(0.05, dt * 8); net.corrErr.y *= Math.pow(0.05, dt * 8); net.corrErr.z *= Math.pow(0.05, dt * 8);
     for (let i = net.tracers.length - 1; i >= 0; i--) if ((net.tracers[i].life -= dt) <= 0) net.tracers.splice(i, 1);
@@ -209,7 +220,7 @@
 
   function stepLocal(dt, cmdInput, nowPerf) {
     const auth = net.lastAuthByIdx.get(net.myIdx);
-    if (!auth || !auth.alive || !net.map) { net.latched = { fire: false, reload: false, nade: 0, interact: false }; return; }
+    if (!auth || !auth.alive || !net.map) { clearLatched(); return; }
     if (!net.localPred) net.localPred = { x: auth.x, y: auth.y, z: auth.z, vz: auth.vz || 0, yaw: net.yaw, pitch: net.pitch, crouch: false, onGround: Boolean(auth.onGround) };
 
     const qYaw = quantizeAngle(net.yaw), qPitch = quantizeAngle(net.pitch);
@@ -217,28 +228,27 @@
     let firedEdge = false, usedFire = false;
     while (net.accumDt >= FPS_CONST.STEP_DT) {
       net.accumDt -= FPS_CONST.STEP_DT; net.localSeq++;
-      const useFire = Boolean(cmdInput.fire || net.latched.fire);
-      const useReload = Boolean(cmdInput.reload || net.latched.reload);
-      const useNade = net.latched.nade || 0;
-      const useInt = Boolean(cmdInput.interact || net.latched.interact);
+      const useFire = Boolean(cmdInput.fire || net.latched.fire), useReload = Boolean(cmdInput.reload || net.latched.reload);
+      const useNade = net.latched.nade || 0, useInt = Boolean(cmdInput.interact || net.latched.interact), useDrop = Boolean(net.latched.drop);
       if (useFire) usedFire = true;
-      net.latched.fire = false; net.latched.reload = false; net.latched.nade = 0; net.latched.interact = false;
-      const cmd = { seq: net.localSeq, ...cmdInput, fire: useFire, reload: useReload, nade: useNade, interact: useInt, yaw: qYaw, pitch: qPitch };
+      clearLatched();
+      const cmd = { seq: net.localSeq, ...cmdInput, fire: useFire, reload: useReload, nade: useNade, interact: useInt, drop: useDrop, yaw: qYaw, pitch: qPitch };
       if (net.roundInfo.phase === 'LIVE') {
-        const mv = cmd.interact ? { ...cmd, fwd: 0, back: 0, left: 0, right: 0, jump: false } : cmd;
+        const mv = (net.modeId === 'fps' && (auth.isPlanting || auth.isDefusing)) ? { ...cmd, fwd: 0, back: 0, left: 0, right: 0, jump: false } : cmd;
         stepFpsPlayer(net.localPred, mv, net.map, FPS_CONST.STEP_DT);
         if (mv.fwd || mv.back || mv.left || mv.right) net.bobPhase += FPS_CONST.STEP_DT * 11;
       } else { net.localPred.yaw = qYaw; net.localPred.pitch = qPitch; }
       net.pendingCmds.push(cmd);
       if (net.pendingCmds.length > 128) net.pendingCmds.shift();
       net.unsentCmds.push(cmd);
-      if (cmd.fire || cmd.reload || cmd.interact || cmd.nade) firedEdge = true;
+      if (cmd.fire || cmd.reload || cmd.interact || cmd.nade || cmd.drop) firedEdge = true;
     }
 
-    if (firedEdge && usedFire && !cmdInput.interact && net.wIdx < 3 && net.roundInfo.phase === 'LIVE' && net.meHud.fireCd <= 0 && net.meHud.drawCd <= 0 && net.meHud.reloadLeft <= 0 && net.meHud.mag > 0) {
-      net.recoil = Math.min(1, net.recoil + (net.wIdx === 1 ? 0.95 : 0.35));
-      net.meHud.fireCd = (FPS_WEAPONS[net.wIdx] || FPS_WEAPONS[0]).fireInterval;
-      if (SoundFX.fpsShoot) SoundFX.fpsShoot(net.wIdx, 0.85);
+    const cw = FPS_WEAPONS[net.wIdx];
+    if (firedEdge && usedFire && !cmdInput.interact && cw && net.roundInfo.phase === 'LIVE' && net.meHud.fireCd <= 0 && net.meHud.drawCd <= 0 && net.meHud.reloadLeft <= 0 && (cw.melee || net.meHud.mag > 0)) {
+      net.recoil = Math.min(1, net.recoil + ((cw.zoom || 1) > 1 ? 0.95 : 0.35));
+      net.meHud.fireCd = cw.fireInterval;
+      if (SoundFX.fpsShoot) SoundFX.fpsShoot(cw.idx, 0.85);
     }
     if (net.unsentCmds.length > 0 && (firedEdge || nowPerf - net.lastFlushPerf >= 32)) {
       net.lastFlushPerf = nowPerf; App.send({ type: 'input', cmds: net.unsentCmds.splice(0, 8) });
@@ -263,22 +273,17 @@
     } else if (a !== b) t = Math.max(0, Math.min(1, (renderTs - a.srvTs) / Math.max(1, b.srvTs - a.srvTs)));
 
     b.players.forEach((pb, idx) => {
-      const pa = a.players.get(idx) || pb;
-      const meta = net.rosterByIdx.get(idx) || { name: '?', team: 'CT', color: '#334155' };
-      const tele = Math.hypot(pb.x - pa.x, pb.y - pa.y) > 128;
-      const lt = tele ? 1 : t;
+      const pa = a.players.get(idx) || pb, meta = net.rosterByIdx.get(idx) || { name: '?', team: 'CT', color: '#334155' };
+      const tele = Math.hypot(pb.x - pa.x, pb.y - pa.y) > 128, lt = tele ? 1 : t, clt = Math.min(1, lt);
       out.push({
         idx, id: meta.id, name: meta.name, team: meta.team, color: meta.color,
-        x: Math.max(14, Math.min(net.map.width - 14, pa.x + (pb.x - pa.x) * lt)),
-        y: Math.max(14, Math.min(net.map.height - 14, pa.y + (pb.y - pa.y) * lt)),
-        z: Math.max(0, pa.z + (pb.z - pa.z) * lt),
-        yaw: lerpAngle(pa.yaw, pb.yaw, tele ? 1 : Math.min(1, lt)),
-        pitch: pa.pitch + (pb.pitch - pa.pitch) * Math.min(1, lt),
+        x: Math.max(14, Math.min(net.map.width - 14, pa.x + (pb.x - pa.x) * lt)), y: Math.max(14, Math.min(net.map.height - 14, pa.y + (pb.y - pa.y) * lt)), z: Math.max(0, pa.z + (pb.z - pa.z) * lt),
+        yaw: lerpAngle(pa.yaw, pb.yaw, tele ? 1 : clt), pitch: pa.pitch + (pb.pitch - pa.pitch) * clt,
         alive: pb.alive, crouch: pb.crouch, wIdx: pb.wIdx, hp: pb.hp, armor: pb.armor, hasC4: pb.hasC4, score: pb.score, spawnShield: pb.spawnShield
       });
     });
     return out;
   }
 
-  App.fpsNet = Object.assign(net, { resetNet, setWeapon, getSens, setSens, onInitMessage, onPong, onSnapshot, stepVisuals, stepLocal, sampleRemotePlayers, decodeFlags });
+  App.fpsNet = Object.assign(net, { resetNet, setWeapon, selectSlot, canClientHold, getSens, setSens, wrapYaw, onInitMessage, onPong, onSnapshot, stepVisuals, stepLocal, sampleRemotePlayers, decodeFlags });
 })();

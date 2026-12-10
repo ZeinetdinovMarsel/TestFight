@@ -191,7 +191,10 @@ async function testLiveServerAndWebSocket() {
     for (const [mode, inputMsg, checkFn] of [
       ['board', { dieChoice: 'chaos', useItem: false }, s => assert.strictEqual(s.tiles.length, 28)],
       ['slots', { action: 'respin', reelIdx: 0 }, s => assert.strictEqual(s.players[0].reels.length, 2)],
-      ['derby', { betLane: 2, tokenLane: 4 }, s => assert.strictEqual(s.racers.length, 5)]
+      ['derby', { betLane: 2, tokenLane: 4 }, s => assert.strictEqual(s.racers.length, 5)],
+      ['fps_dm', { cmds: [{ seq: 1, fwd: 1, yaw: 0.4, pitch: 0 }] }, (s, cd) => assert.strictEqual(cd.fpsMode, 'fps_dm')],
+      ['fps_gg', { cmds: [{ seq: 1, fwd: 1, yaw: 0.4, pitch: 0 }] }, (s, cd) => { assert.strictEqual(cd.fpsMode, 'fps_gg'); assert(Array.isArray(s.gl), 'GG gl'); }],
+      ['fps_loot', { cmds: [{ seq: 1, fwd: 1, yaw: 0.4, pitch: 0 }] }, (s, cd) => { assert.strictEqual(cd.fpsMode, 'fps_loot'); assert(Array.isArray(s.g) && s.g.length > 0, 'Loot g'); }]
     ]) {
       const rstP = waitMsg(ws1, 'lobby_state', m => m.status === 'LOBBY');
       ws1.send(JSON.stringify({ type: 'admin_reset' }));
@@ -201,12 +204,12 @@ async function testLiveServerAndWebSocket() {
       await modeP;
       const cdP = waitMsg(ws1, 'match_countdown', m => m.mode === mode);
       ws1.send(JSON.stringify({ type: 'admin_start' }));
-      await cdP;
+      const cd = await cdP;
       await waitMsg(ws1, 'match_started', m => m.mode === mode);
       ws1.send(JSON.stringify({ type: 'input', ...inputMsg }));
       const tk = await waitMsg(ws1, 'tick', m => m.mode === mode);
       assert.strictEqual(tk.snapshot.mode, mode);
-      checkFn(tk.snapshot);
+      checkFn(tk.snapshot, cd);
     }
 
     const rstFps = waitMsg(ws1, 'lobby_state', m => m.status === 'LOBBY');
@@ -223,28 +226,14 @@ async function testLiveServerAndWebSocket() {
     const fpsCd = await fpsCdP;
     assert(fpsCd.fpsMap && fpsCd.fpsMap.id === 'cache' && fpsCd.fpsRoster.length === 2, 'FPS countdown must send chosen map & team roster');
     await waitMsg(ws1, 'match_started', m => m.mode === 'fps');
+    ws1.send(JSON.stringify({ type: 'mode_action', action: 'buy', itemId: 'smg' }));
     const pongP = waitMsg(ws1, 'fps_pong');
     ws1.send(JSON.stringify({ type: 'fps_ping', cTs: 1234 }));
     const pong = await pongP;
     assert.strictEqual(pong.cTs, 1234, 'FPS ping/pong must echo client timestamp');
-    ws1.send(JSON.stringify({ type: 'input', cmds: [{ seq: 7, fwd: 1, yaw: 0.25, pitch: 0, nade: 1 }] }));
-    const fpsTick = await waitMsg(ws1, 'tick', m => m.mode === 'fps' && m.snapshot && m.snapshot.fpsMap === undefined);
-    assert(Array.isArray(fpsTick.snapshot.me), 'FPS tick must include quantized player self tuple');
-
-    const rstDm = waitMsg(ws1, 'lobby_state', m => m.status === 'LOBBY');
-    ws1.send(JSON.stringify({ type: 'admin_reset' }));
-    await rstDm;
-    const dmModeP = waitMsg(ws1, 'lobby_state', m => m.gameMode === 'fps_dm');
-    ws1.send(JSON.stringify({ type: 'set_game_mode', mode: 'fps_dm' }));
-    await dmModeP;
-    const dmCdP = waitMsg(ws1, 'match_countdown', m => m.mode === 'fps_dm');
-    ws1.send(JSON.stringify({ type: 'admin_start' }));
-    const dmCd = await dmCdP;
-    assert.strictEqual(dmCd.fpsMode, 'fps_dm', 'DM countdown must carry fps_dm init payload');
-    await waitMsg(ws1, 'match_started', m => m.mode === 'fps_dm');
-    ws1.send(JSON.stringify({ type: 'input', cmds: [{ seq: 1, fwd: 1, yaw: 0.4, pitch: 0 }] }));
-    const dmTick = await waitMsg(ws1, 'tick', m => m.mode === 'fps_dm');
-    assert.strictEqual(dmTick.snapshot.mode, 'fps_dm');
+    ws1.send(JSON.stringify({ type: 'input', cmds: [{ seq: 7, fwd: 1, yaw: 0.25, pitch: 0, drop: true }] }));
+    const fpsTick = await waitMsg(ws1, 'tick', m => m.mode === 'fps' && m.snapshot && m.snapshot.fpsMap === undefined && Array.isArray(m.snapshot.me) && m.snapshot.me[20] === 50);
+    assert(Array.isArray(fpsTick.snapshot.me) && fpsTick.snapshot.me[20] === 50, 'CS buy must update money in me[20]');
 
     ws1.close();
     ws2.close();

@@ -56,7 +56,8 @@
     if ($('autoRolesContainer')) $('autoRolesContainer').classList.toggle('hidden', meta.lobbySelector !== 'autoRoles');
     if ($('raceKartsContainer')) $('raceKartsContainer').classList.toggle('hidden', meta.lobbySelector !== 'raceKarts');
     if ($('raceTrackPickerWrap')) $('raceTrackPickerWrap').classList.toggle('hidden', mode !== 'race');
-    if ($('fpsMapPickerWrap')) $('fpsMapPickerWrap').classList.toggle('hidden', mode !== 'fps' && mode !== 'fps_dm');
+    const isFps = mode === 'fps' || mode === 'fps_dm' || mode === 'fps_gg' || mode === 'fps_loot';
+    if ($('fpsMapPickerWrap')) $('fpsMapPickerWrap').classList.toggle('hidden', !isFps);
     if ($('btnRandomTrack')) $('btnRandomTrack').classList.toggle('hidden', mode !== 'race' || !state.isAdmin);
     if ($('raceTrackAdminNote')) $('raceTrackAdminNote').textContent = state.isAdmin ? '— нажмите на карту' : '— выбирает админ';
     if ($('fpsMapAdminNote')) $('fpsMapAdminNote').textContent = state.isAdmin ? '— нажмите на карту' : '— выбирает админ';
@@ -66,7 +67,7 @@
     if ($('selectorTitle')) $('selectorTitle').textContent = meta.selectorTitle || '';
     if ($('btnRandomWeapon')) $('btnRandomWeapon').textContent = meta.randomBtnText || '🎲 Случайный выбор';
     if (mode === 'race' && App.renderRaceTracks) App.renderRaceTracks();
-    if ((mode === 'fps' || mode === 'fps_dm') && App.renderFpsMaps) App.renderFpsMaps();
+    if (isFps && App.renderFpsMaps) App.renderFpsMaps();
     if (App.updateAutoStatDisplays) App.updateAutoStatDisplays();
   }
 

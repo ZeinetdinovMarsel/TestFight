@@ -102,11 +102,14 @@
 
     // 3D Foreshortened Weapon & Forearm
     if (fallT === 0) {
+      const wList = Shared.FPS_WEAPONS || [], gList = Shared.FPS_GRENADES || [];
+      const wCol = p.wIdx >= 8 ? ((gList[p.wIdx - 8] || {}).color || '#dc2626') : ((wList[p.wIdx] || {}).color || '#1e293b');
       const gx = sx + sideSin * w * 0.35 + (facingFront > 0 ? w * 0.14 : -w * 0.14);
       const gy = bodyTopY + th * 0.36;
-      const gLen = Math.max(6, (0.35 + Math.abs(sideSin) * 0.65) * w * 0.72);
+      const gScale = p.wIdx === 0 ? 0.45 : (p.wIdx >= 8 ? 0.35 : (p.wIdx === 7 ? 1.15 : 0.85));
+      const gLen = Math.max(5, (0.35 + Math.abs(sideSin) * 0.65) * w * gScale);
       const gDir = sideSin >= 0 ? 1 : -1;
-      ctx.fillStyle = p.wIdx === 1 ? '#15803d' : (p.wIdx === 2 ? '#b45309' : '#1e293b');
+      ctx.fillStyle = wCol;
       ctx.fillRect(gx, gy, gDir * gLen, Math.max(3, bodyH * 0.11));
       ctx.strokeRect(gx, gy, gDir * gLen, Math.max(3, bodyH * 0.11));
     }

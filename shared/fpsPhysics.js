@@ -4,7 +4,7 @@
 })(typeof self !== 'undefined' ? self : this, function (cfg) {
   'use strict';
 
-  const { FPS_CONST, FPS_MAP_LAYOUT } = cfg;
+  const { FPS_CONST, FPS_WEAPONS, FPS_MAP_LAYOUT } = cfg;
 
   function parseFpsMap(defOrLayout) {
     const def = (defOrLayout && !Array.isArray(defOrLayout)) ? defOrLayout : null;
@@ -12,12 +12,7 @@
     const rows = rowsArr.length;
     const cols = rowsArr[0].length;
     const T = FPS_CONST.TILE;
-    const grid = [];
-    const tSpawns = [];
-    const ctSpawns = [];
-    const dmSpawns = [];
-    const siteA = [];
-    const siteB = [];
+    const grid = [], tSpawns = [], ctSpawns = [], dmSpawns = [], lootSpawns = [], siteA = [], siteB = [];
 
     for (let gy = 0; gy < rows; gy++) {
       const row = rowsArr[gy];
@@ -25,13 +20,13 @@
       for (let gx = 0; gx < cols; gx++) {
         const ch = row[gx] || '#';
         cells.push(ch);
-        const cx = (gx + 0.5) * T;
-        const cy = (gy + 0.5) * T;
+        const cx = (gx + 0.5) * T, cy = (gy + 0.5) * T;
         if (ch === 'T') { tSpawns.push({ x: cx, y: cy, yaw: 0 }); dmSpawns.push({ x: cx, y: cy, yaw: 0 }); }
         else if (ch === 'K') { ctSpawns.push({ x: cx, y: cy, yaw: Math.PI }); dmSpawns.push({ x: cx, y: cy, yaw: Math.PI }); }
-        else if (ch === '1') { siteA.push({ x: cx, y: cy }); dmSpawns.push({ x: cx, y: cy, yaw: Math.PI * 0.5 }); }
-        else if (ch === '2') { siteB.push({ x: cx, y: cy }); dmSpawns.push({ x: cx, y: cy, yaw: -Math.PI * 0.5 }); }
+        else if (ch === '1') { siteA.push({ x: cx, y: cy }); dmSpawns.push({ x: cx, y: cy, yaw: Math.PI * 0.5 }); lootSpawns.push({ x: cx, y: cy }); }
+        else if (ch === '2') { siteB.push({ x: cx, y: cy }); dmSpawns.push({ x: cx, y: cy, yaw: -Math.PI * 0.5 }); lootSpawns.push({ x: cx, y: cy }); }
         else if (ch === '.' && gx % 4 === 2 && gy % 4 === 2) dmSpawns.push({ x: cx, y: cy, yaw: 0 });
+        if (ch === '.' && ((gx + gy * 2) % 7 === 0) && gx >= 3 && gx <= cols - 4) lootSpawns.push({ x: cx, y: cy });
       }
       grid.push(cells);
     }
@@ -46,12 +41,10 @@
     };
 
     return {
-      id: (def && def.id) || 'dust2',
-      name: (def && def.name) || 'Даст 2',
-      palette: (def && def.palette) || null,
-      routes: (def && def.routes) || null,
+      id: (def && def.id) || 'dust2', name: (def && def.name) || 'Даст 2',
+      palette: (def && def.palette) || null, routes: (def && def.routes) || null,
       cols, rows, tile: T, width: cols * T, height: rows * T, grid,
-      tSpawns, ctSpawns, dmSpawns,
+      tSpawns, ctSpawns, dmSpawns, lootSpawns,
       sites: { A: avg(siteA), B: avg(siteB) }
     };
   }
@@ -138,6 +131,8 @@
     if (wl > 1e-5) { wx /= wl; wy /= wl; }
 
     let speed = crouch ? FPS_CONST.CROUCH_SPEED : FPS_CONST.SPEED;
+    const wSpec = Number.isInteger(input.wIdx) && FPS_WEAPONS && FPS_WEAPONS[input.wIdx];
+    if (!crouch && wSpec && wSpec.speedMult) speed *= wSpec.speedMult;
     if (input.scoped) speed *= 0.76;
 
     const r = FPS_CONST.PLAYER_R;

@@ -1,9 +1,12 @@
 'use strict';
 
+const { canPlayerBuy } = require('./fpsShop');
+
 class FpsSnapshotPacker {
   constructor() {
     this.snapSeq = 0;
     this.lastSentByIdx = new Map();
+    this.lastGroundVer = -1;
     this.cachedFrameSeq = -1;
     this.cachedShared = null;
   }
@@ -11,6 +14,7 @@ class FpsSnapshotPacker {
   reset() {
     this.snapSeq = 0;
     this.lastSentByIdx.clear();
+    this.lastGroundVer = -1;
     this.cachedFrameSeq = -1;
     this.cachedShared = null;
   }
@@ -21,7 +25,7 @@ class FpsSnapshotPacker {
 
   buildInitPayload(engine) {
     return {
-      fpsMode: engine.isDm ? 'fps_dm' : 'fps',
+      fpsMode: engine.modeId,
       fpsMap: {
         id: engine.mapDef.id, name: engine.mapDef.name, icon: engine.mapDef.icon,
         palette: engine.mapDef.palette, cols: engine.map.cols, rows: engine.map.rows,
@@ -43,9 +47,9 @@ class FpsSnapshotPacker {
     if (p.isPlanting) f |= 16;
     if (p.isDefusing) f |= 32;
     if (p.hasC4) f |= 64;
-    f |= ((p.wIdx & 7) << 7);
-    if (p.onGround) f |= 1024;
-    if ((p.spawnShield || 0) > 0) f |= 2048;
+    f |= ((p.wIdx & 15) << 7);
+    if (p.onGround) f |= 2048;
+    if ((p.spawnShield || 0) > 0) f |= 4096;
     return f;
   }
 
@@ -59,21 +63,25 @@ class FpsSnapshotPacker {
     ];
   }
 
-  packHeader(engine, kf, pTuples, tr, kfEv, ev) {
+  packHeader(engine, kf, pTuples, tr, kfEv, ev, includeGround) {
     const phaseCode = engine.phase === 'PREP' ? 0 : (engine.phase === 'LIVE' ? 1 : (engine.phase === 'ROUND_END' ? 2 : 3));
     const winCode = engine.roundWinner === 'CT' ? 1 : (engine.roundWinner === 'T' ? 2 : 0);
     const c4 = engine.c4;
     const c4Code = c4.state === 'carried' ? 0 : (c4.state === 'dropped' ? 1 : (c4.state === 'planted' ? 2 : 3));
     const siteCode = c4.site === 'A' ? 1 : (c4.site === 'B' ? 2 : 0);
-    return {
-      mode: engine.isDm ? 'fps_dm' : 'fps',
-      seq: this.snapSeq, srvTs: Math.round(engine.elapsedMs), kf,
+    const out = {
+      mode: engine.modeId, seq: this.snapSeq, srvTs: Math.round(engine.elapsedMs), kf,
       r: [engine.roundNum, phaseCode, Math.round(engine.phaseLeft * 10), engine.ctWins, engine.tWins, winCode],
       c: [c4Code, c4.carrierIdx >= 0 ? c4.carrierIdx : -1, Math.round(c4.x * 10), Math.round(c4.y * 10), Math.round(c4.bombLeft * 10), siteCode],
       n: (engine.grenades || []).map(g => [g.typeIdx, Math.round(g.x * 10), Math.round(g.y * 10), Math.round(g.z * 10)]),
       sm: (engine.smokes || []).map(s => [Math.round(s.x * 10), Math.round(s.y * 10), Math.round(s.life * 10)]),
       p: pTuples, tr, kfEv, ev
     };
+    if (includeGround) {
+      out.g = (engine.groundItems || []).map(it => [it.id, it.kindCode, it.itemIdx, it.ammo, Math.round(it.x * 10), Math.round(it.y * 10), Math.round(it.z * 10)]);
+    }
+    if (engine.isGg) out.gl = engine.players.map(p => [p.idx, p.ggLevel || 0]);
+    return out;
   }
 
   buildSharedFrame(engine) {
@@ -89,9 +97,11 @@ class FpsSnapshotPacker {
         this.lastSentByIdx.set(p.idx, tuple);
       }
     }
+    const incGround = fullKf || engine.groundVer !== this.lastGroundVer;
+    if (incGround) this.lastGroundVer = engine.groundVer;
     const shared = this.packHeader(
       engine, fullKf ? 1 : 0, pTuples,
-      engine.tickTracers.splice(0), engine.tickKills.splice(0), engine.tickEvents.splice(0)
+      engine.tickTracers.splice(0), engine.tickKills.splice(0), engine.tickEvents.splice(0), incGround
     );
     this.cachedShared = shared;
     this.cachedFrameSeq = this.snapSeq;
@@ -109,7 +119,7 @@ class FpsSnapshotPacker {
       pingTok = v.pingToken;
     }
     const nPack = (v.nades[0] & 3) | ((v.nades[1] & 3) << 2) | ((v.nades[2] & 3) << 4);
-    const magVal = v.wIdx < 3 ? (v.mags[v.wIdx] || 0) : (v.nades[v.wIdx - 3] || 0);
+    const magVal = v.wIdx < 8 ? (v.mags[v.wIdx] || 0) : (v.nades[v.wIdx - 8] || 0);
     const me = [
       v.idx, v.lastAckSeq || 0, magVal,
       Math.round((v.fireCd || 0) * 100), Math.round((v.reloadLeft || 0) * 100),
@@ -118,7 +128,10 @@ class FpsSnapshotPacker {
       v.kills || 0, v.deaths || 0, pingTok,
       v.hurtSeq || 0, Math.round((v.lastHitYaw || 0) * 1000),
       Math.round((v.flashLeft || 0) * 100), Math.round((v.respawnLeft || 0) * 10),
-      nPack, (v.spawnShield || 0) > 0 ? 1 : 0, v.lastDealtDmg || 0
+      nPack, (v.spawnShield || 0) > 0 ? 1 : 0, v.lastDealtDmg || 0,
+      v.money || 0, v.slots.primary === null ? -1 : v.slots.primary,
+      v.slots.secondary === null ? -1 : v.slots.secondary,
+      canPlayerBuy(engine, v) ? 1 : 0, v.ggLevel || 0
     ];
     return { ...base, me };
   }
@@ -130,7 +143,7 @@ class FpsSnapshotPacker {
 
   buildFullKeyframeFor(engine, viewerId) {
     const allTuples = engine.players.map(p => this.encodeTuple(p));
-    const full = this.packHeader(engine, 1, allTuples, [], [], []);
+    const full = this.packHeader(engine, 1, allTuples, [], [], [], true);
     return this.attachMe(full, engine, viewerId);
   }
 }

@@ -1,7 +1,7 @@
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory();
-  else root.PencilGameModes = factory();
-})(typeof self !== 'undefined' ? self : this, function () {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./fpsGameModes'));
+  else root.PencilGameModes = factory(root.PencilFpsGameModes);
+})(typeof self !== 'undefined' ? self : this, function (fpsModes) {
   'use strict';
 
   const GAME_MODES = [
@@ -200,56 +200,7 @@
       hud: { bottomBar: 'modeHudBar', showMiniBoard: false, showLeaderBar: false, allowTouchLayer: false },
       countdown: { emoji: '🐌 🪳 🦆 🦔 🐢', goText: 'НА СТАРТ!', tipHtml: 'Ставь на зверя и кидай тайный <b>❓-токен</b> в любую дорожку!' }
     },
-    {
-      id: 'fps',
-      icon: '🎯',
-      name: 'Контра-Тетрадь 3D',
-      tag: 'КС 1-е лицо',
-      desc: 'Тактический шутер 1-го лица в 2.5D штриховке: Даст 2, Офис, Мираж, Кеш, гранаты, CT vs T!',
-      subTitleHtml: '🎯 КС 1-го лица · Лобби / 2 на <b>Синих (CT)</b> и <b>Красных (T)</b> · Проигравшая команда заказывает!',
-      controlsHint: [
-        '<b>Клик + Мышь</b> — Прицел (<b>[</b> / <b>]</b> или ползунок = сенса) · <b>WASD</b> — Шаг',
-        '<b>[1–3] / [4–6, G]</b> — АК, AWP (ПКМ зум), Степлер + <b>HE / Дым / Флеш гранаты</b>',
-        '<b>[E] / [F]</b> — Поставить / Обезвредить C4 · <b>[R]</b> Перезарядка · <b>[Shift]</b> Присед',
-        '<b>Даст 2 · Офис · Мираж · Кеш:</b> 4 карты в пуле! Меньшинство получает <b>+25 Брони</b>!'
-      ],
-      defaultDuration: 90,
-      defaultRounds: 2,
-      roundsRange: [2, 3],
-      roundsLabel: 'До побед:',
-      lobbySelector: 'none',
-      selectorTitle: 'Автоделение лобби пополам (CT vs T)',
-      randomBtnText: '🎨 Случайный цвет',
-      defaultMap: { w: 960, h: 540 },
-      paperStyle: 'custom',
-      hud: { bottomBar: 'modeHudBar', showMiniBoard: false, showLeaderBar: false, allowTouchLayer: true },
-      countdown: { emoji: '🎯 💣 🛡️', goText: 'В БОЙ!', tipHtml: 'Захвати мышь кликом! <b>[4–6 / G]</b> гранаты · <b>[E]</b> C4 · <b>[ / ]</b> сенса!' }
-    },
-    {
-      id: 'fps_dm',
-      icon: '💀',
-      name: 'Дезматч 3D',
-      tag: 'FFA 1-е лицо',
-      desc: 'Каждый сам за себя от 1-го лица в 2.5D штриховке: мгновенный респавн, гранаты и рандом-карты!',
-      subTitleHtml: '💀 Дезматч 3D (FFA) · Закатывай фраги и гранаты 90 сек — <b>кто последний, тот заказывает!</b>',
-      controlsHint: [
-        '<b>Все против всех:</b> мгновенный респавн + щит 1.5с на случайной из 4 карт (Даст 2 / Офис / Мираж / Кеш)',
-        '<b>[1–3] / [4–6, G]</b> — АК, AWP (ПКМ зум), Степлер + гранаты (пополняются на спавне!)',
-        '<b>Мышь / [ / ]</b> — Прицел и настройка сенсы · <b>WASD + Space + Shift</b> — Движение',
-        '<b>90 секунд мясорубки:</b> кто внизу таблицы по очкам — оплачивает еду!'
-      ],
-      defaultDuration: 90,
-      defaultRounds: null,
-      roundsRange: null,
-      roundsLabel: 'Раунды:',
-      lobbySelector: 'none',
-      selectorTitle: 'Случайная из 4 карт · Каждый сам за себя',
-      randomBtnText: '🎨 Случайный цвет',
-      defaultMap: { w: 960, h: 540 },
-      paperStyle: 'custom',
-      hud: { bottomBar: 'modeHudBar', showMiniBoard: false, showLeaderBar: false, allowTouchLayer: true },
-      countdown: { emoji: '💀 💣 🔫', goText: 'МОЧИ!', tipHtml: 'Каждый сам за себя! <b>[G]</b> быстрая граната · <b>[1–3]</b> смена пушки!' }
-    }
+    ...(fpsModes || [])
   ];
 
   const GAME_MODES_BY_ID = Object.fromEntries(GAME_MODES.map(m => [m.id, m]));

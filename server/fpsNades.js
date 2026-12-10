@@ -2,6 +2,7 @@
 
 const Shared = require('../shared/constants');
 const { FPS_CONST, FPS_GRENADES, tileAt, isTileBlocking, castGridRay } = Shared;
+const { dropOnDeath } = require('./fpsDrops');
 
 function throwGrenade(engine, p, typeIdx) {
   if (!p.alive || !p.nades || p.nades[typeIdx] <= 0) return false;
@@ -78,10 +79,11 @@ function detonateGrenade(engine, g) {
       }
       if (tgt.hp <= 0 && tgt.alive) {
         tgt.alive = false; tgt.deaths++;
-        tgt.respawnLeft = engine.isDm ? FPS_CONST.DM_RESPAWN_SEC : 0;
+        tgt.respawnLeft = engine.isFfa ? FPS_CONST.DM_RESPAWN_SEC : 0;
+        dropOnDeath(engine, tgt);
         if (tgt.hasC4) { tgt.hasC4 = false; engine.c4.state = 'dropped'; engine.c4.carrierIdx = -1; engine.c4.x = tgt.x; engine.c4.y = tgt.y; }
-        if (owner && tgt.id !== owner.id) { owner.kills++; owner.score += 110; engine.onPlayerKill(owner); }
-        engine.tickKills.push([owner ? owner.idx : g.ownerIdx, tgt.idx, 3, 0]);
+        if (owner && tgt.id !== owner.id) { owner.kills++; owner.score += 110; owner.money = Math.min(FPS_CONST.MAX_MONEY, (owner.money || 0) + 300); engine.onPlayerKill(owner, tgt, 8); }
+        engine.tickKills.push([owner ? owner.idx : g.ownerIdx, tgt.idx, 8, 0]);
       }
     }
   } else if (g.typeIdx === 1) {
