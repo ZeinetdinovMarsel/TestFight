@@ -636,8 +636,8 @@ body.in-arena .top {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 26px;
-  height: 26px;
+  width: 18px;
+  height: 18px;
   transform: translate(-50%, -50%);
   z-index: 4;
   display: none;
@@ -653,17 +653,17 @@ body.in-arena .top {
 }
 
 #fpsCrosshair::before {
-  width: 2px;
-  height: 26px;
-  left: 12px;
+  width: 1.5px;
+  height: 18px;
+  left: 8.25px;
   top: 0;
 }
 
 #fpsCrosshair::after {
-  width: 26px;
-  height: 2px;
+  width: 18px;
+  height: 1.5px;
   left: 0;
-  top: 12px;
+  top: 8.25px;
 }
 
 #canvas {

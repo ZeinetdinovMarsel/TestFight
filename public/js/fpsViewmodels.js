@@ -231,7 +231,7 @@
 
     ctx.save();
     ctx.translate(W - 250 + bobX + kick * 0.45, H - 118 + bobY + kick + reloadDrop + drawDrop);
-    ctx.rotate(0.08 + (cam.recoil || 0) * 0.14 + insp);
+    ctx.rotate(0.42 + (cam.recoil || 0) * 0.14 + insp);
     ctx.scale(-1.9, 1.9);
     drawWeaponGeometry(ctx, cam.wIdx, skinId, true);
     ctx.scale(-1, 1);
