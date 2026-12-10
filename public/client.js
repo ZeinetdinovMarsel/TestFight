@@ -27,6 +27,7 @@
 
     const snap = state.latestSnap;
     if (App.pixiArena && App.pixiArena.canRender(state) && App.pixiArena.render(state, snap, now / 1000)) {
+      if (App.threeFps) App.threeFps.hide();
       ctx.clearRect(0, 0, mapW, mapH);
       requestAnimationFrame(frameLoop);
       return;

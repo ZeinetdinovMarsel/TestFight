@@ -237,6 +237,12 @@
     const projDist = (W * 0.5) / Math.tan(fov * 0.5);
     const horizon = H * 0.5 + Math.tan(cam.pitch || 0) * projDist + (cam.recoil || 0) * 14;
 
+    if (App.threeFps && App.threeFps.canRender(net) && App.threeFps.render(net, nowPerf, remote, cam)) {
+      if (App.drawFpsHud) App.drawFpsHud(ctx, cam, remote, nowPerf);
+      return;
+    }
+    if (App.threeFps) App.threeFps.hide();
+
     drawSkyAndFloor(ctx, horizon, net.map.palette);
     castSceneWalls(ctx, net.map, cam, horizon, projDist, fov);
     if (App.drawFpsEntities) App.drawFpsEntities(ctx, net, cam, remote, horizon, projDist, bufs, nowPerf);
