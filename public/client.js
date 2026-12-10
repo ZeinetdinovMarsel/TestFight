@@ -31,6 +31,7 @@
     }
 
     const snap = state.latestSnap;
+    if (App.threeFps && state.gameMode !== 'fps_dm') App.threeFps.hide();
     ctx.clearRect(0, 0, mapW, mapH);
     ctx.save();
     if (state.shakeAmt > 0.2) {

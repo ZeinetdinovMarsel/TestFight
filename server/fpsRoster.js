@@ -61,18 +61,26 @@ function initMatchPlayers(engine, participants) {
   });
 }
 
-function pickDmSpawn(engine, forPlayer) {
+function pickDmSpawn(engine, forPlayer, used) {
   const pool = engine.map.dmSpawns.length ? engine.map.dmSpawns : engine.map.tSpawns;
-  let best = pool[Math.floor(Math.random() * pool.length)];
+  const usedSet = used || new Set();
+  const keyOf = sp => `${sp.x},${sp.y}`;
+  const available = pool.filter(sp => !usedSet.has(keyOf(sp)));
+  const candidates = available.length ? available : pool;
+  let best = candidates[Math.floor(Math.random() * candidates.length)];
   let bestD = -1;
-  for (const sp of pool) {
+  for (const sp of candidates) {
     let minD = 9999;
     for (const o of engine.players) {
-      if (!o.alive || o.id === forPlayer.id) continue;
-      minD = Math.min(minD, Math.hypot(o.x - sp.x, o.y - sp.y));
+      if (!o || o.id === forPlayer.id) continue;
+      const ox = Number.isFinite(o.x) ? o.x : 0;
+      const oy = Number.isFinite(o.y) ? o.y : 0;
+      if (!o.alive && ox === 0 && oy === 0) continue;
+      minD = Math.min(minD, Math.hypot(ox - sp.x, oy - sp.y));
     }
     if (minD > bestD) { bestD = minD; best = sp; }
   }
+  usedSet.add(keyOf(best));
   return best;
 }
 
@@ -93,11 +101,12 @@ function setupRoundSpawns(engine) {
   const tList = engine.isFfa ? [] : engine.players.filter(p => p.team === 'T' && !p.disconnected);
   const carrier = tList.find(p => !p.isBot) || tList[0] || null;
   if (engine.isFfa) for (const p of engine.players) p.alive = false;
+  const usedDmSpawns = new Set();
 
   for (const p of engine.players) {
     const survivedPrev = engine.modeId === 'fps' && engine.roundNum > 1 && p.alive;
     let sp;
-    if (engine.isFfa) sp = pickDmSpawn(engine, p);
+    if (engine.isFfa) sp = pickDmSpawn(engine, p, usedDmSpawns);
     else {
       const spawns = p.team === 'CT' ? engine.map.ctSpawns : engine.map.tSpawns;
       const slot = p.team === 'CT' ? ctIdx++ : tIdx++;

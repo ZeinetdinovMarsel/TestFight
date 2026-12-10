@@ -7,14 +7,56 @@
 
   const App = window.PencilApp = window.PencilApp || {};
   let group = null;
+  let grenadeGroup = null;
   let sceneRef = null;
+  const grenadeViews = new Map();
 
   function ensure(scene) {
     if (sceneRef === scene && group) return;
     sceneRef = scene;
     if (group) scene.remove(group);
+    if (grenadeGroup) scene.remove(grenadeGroup);
     group = new THREE.Group();
-    scene.add(group);
+    grenadeGroup = new THREE.Group();
+    scene.add(group, grenadeGroup);
+  }
+
+  function grenadeColor(typeIdx) {
+    const list = App.Shared && App.Shared.FPS_GRENADES;
+    return (list && list[typeIdx] && list[typeIdx].color) || '#334155';
+  }
+
+  function makeGrenade(typeIdx) {
+    const g = new THREE.Group();
+    const color = grenadeColor(typeIdx);
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(5, 6, 12, 10), new THREE.MeshLambertMaterial({ color: new THREE.Color(color) }));
+    const top = new THREE.Mesh(new THREE.SphereGeometry(4, 8, 6), new THREE.MeshLambertMaterial({ color: 0x1e293b }));
+    top.position.y = 7;
+    const pin = new THREE.Mesh(new THREE.TorusGeometry(4, 1.2, 6, 10), new THREE.MeshLambertMaterial({ color: 0xb45309 }));
+    pin.position.set(5, 7, 0);
+    pin.rotation.y = Math.PI / 2;
+    g.add(body, top, pin);
+    grenadeGroup.add(g);
+    return { group: g, typeIdx: -1 };
+  }
+
+  function updateGrenades(net, now) {
+    const seen = new Set();
+    (net.grenades || []).forEach((g, i) => {
+      const key = String(g.id ?? i);
+      let v = grenadeViews.get(key);
+      if (!v) { v = makeGrenade(g.typeIdx || 0); grenadeViews.set(key, v); }
+      if (v.typeIdx !== g.typeIdx) {
+        v.typeIdx = g.typeIdx;
+        v.group.children[0].material.color.set(grenadeColor(g.typeIdx));
+      }
+      seen.add(key);
+      v.group.visible = true;
+      v.group.position.set(g.x, (g.z || 0) + 7, g.y);
+      v.group.rotation.x = now * 0.006;
+      v.group.rotation.z = now * 0.009;
+    });
+    grenadeViews.forEach((v, key) => { if (!seen.has(key)) v.group.visible = false; });
   }
 
   function disposeChildren() {
@@ -90,8 +132,8 @@
       });
     }
 
-    (net.grenades || []).forEach(g => group.add(sphere(g.x, (g.z || 0) + 8, g.y, 7, '#334155', 0.9)));
     (net.smokes || []).forEach(s => group.add(sphere(s.x, 26, s.y, s.r || 90, '#cbd5e1', 0.22)));
+    updateGrenades(net, nowPerf);
   }
 
   App.threeFpsFx = { render };
