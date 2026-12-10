@@ -5,19 +5,15 @@
  */
 (() => {
   'use strict';
-
   const App = window.PencilApp = window.PencilApp || {};
   const FPS = App.Shared && App.Shared.FPS_CONST;
   const W = (FPS && FPS.RENDER_W) || 960;
   const H = (FPS && FPS.RENDER_H) || 540;
   const T = 64;
-
   let renderer = null, scene = null, camera = null, mapGroup = null, playerGroup = null;
   let ready = false, failed = false, mapRef = null, mapKey = '';
   const playerMeshes = new Map();
-
   const solid = new Set(['#', '^', 'C', 'D', 'B', 'W', 'X', 'H', '=']);
-
   function heightOf(ch) {
     if (ch === '^') return 120;
     if (ch === 'H') return 26;
@@ -28,7 +24,6 @@
     if (ch === 'A') return 92;
     return (FPS && FPS.WALL_H) || 72;
   }
-
   function colorOf(ch, palette) {
     const p = palette || {};
     if (ch === '^') return p.wallBg || '#e5dcc8';
@@ -39,11 +34,9 @@
     if (ch === 'H' || ch === '=') return p.flrTop || '#dcc9a6';
     return p.wallBg || '#f1e7d2';
   }
-
   const textureCache = new Map();
   const geoCache = new Map();
   const materialCache = new Map();
-
   function canvasTexture(key, paint, rx, ry) {
     if (textureCache.has(key)) return textureCache.get(key);
     const c = document.createElement('canvas');
@@ -58,7 +51,6 @@
     textureCache.set(key, tex);
     return tex;
   }
-
   function wallTexture(ch, palette) {
     const base = colorOf(ch, palette);
     const key = `wall:${base}:${ch}`;
@@ -78,7 +70,6 @@
       }
     }, 1, 1);
   }
-
   function floorTexture(palette, cols, rows) {
     const base = (palette && palette.flrTop) || '#dcc9a6';
     return canvasTexture(`floor:${base}`, g => {
@@ -92,7 +83,6 @@
       g.fillRect(0, 0, 128, 4);
     }, cols, rows);
   }
-
   function materialFor(ch, palette) {
     const key = `${ch}:${colorOf(ch, palette)}`;
     if (materialCache.has(key)) return materialCache.get(key);
@@ -100,12 +90,10 @@
     materialCache.set(key, mat);
     return mat;
   }
-
   function boxGeometry(h) {
     if (!geoCache.has(h)) geoCache.set(h, new THREE.BoxGeometry(T, h, T));
     return geoCache.get(h);
   }
-
   function init() {
     if (ready || failed || typeof THREE === 'undefined') return;
     const canvas = document.getElementById('threeCanvas');
@@ -134,7 +122,6 @@
       console.warn('three.js FPS disabled:', err);
     }
   }
-
   let viewmodel = null;
   function buildViewmodel() {
     const g = new THREE.Group();
@@ -161,7 +148,6 @@
     camera.add(g);
     viewmodel = { group: g, flash, body, barrel, grip };
   }
-
   function updateViewmodel(net, cam) {
     if (!viewmodel) return;
     const hidden = cam.scoped || cam.isSpec;
@@ -175,11 +161,9 @@
     viewmodel.flash.visible = recoil > 0.25;
     viewmodel.flash.scale.setScalar(0.8 + recoil * 1.8);
   }
-
   function viewmodelActive() {
     return ready && !failed && App.fpsNet && App.fpsNet.modeId === 'fps_dm';
   }
-
   function buildMap(net) {
     const map = net.map;
     const layout = map && (map.grid || map.layout);
@@ -201,7 +185,6 @@
     floor.rotation.x = -Math.PI / 2;
     floor.position.set(cols * T / 2, 0, rows * T / 2);
     mapGroup.add(floor);
-
     for (let gy = 0; gy < rows; gy++) {
       const row = layout[gy];
       for (let gx = 0; gx < cols; gx++) {
@@ -230,7 +213,6 @@
     });
     scene.background = new THREE.Color(palette.skyTop || '#f5ead6');
   }
-
   function getPlayerMesh(key, color) {
     let v = playerMeshes.get(key);
     if (v) return v;
@@ -247,7 +229,6 @@
     playerMeshes.set(key, v);
     return v;
   }
-
   function updatePlayers(remote, cam) {
     const seen = new Set();
     (remote || []).forEach((p, i) => {
@@ -268,16 +249,13 @@
     });
     playerMeshes.forEach((v, key) => { if (!seen.has(key)) v.group.visible = false; });
   }
-
   function canRender(net) {
     return ready && !failed && Boolean(net) && net.modeId === 'fps_dm' && Boolean(net.map);
   }
-
   function hide() {
     const canvas = document.getElementById('threeCanvas');
     if (canvas) canvas.style.display = 'none';
   }
-
   function render(net, nowPerf, remote, cam) {
     if (!canRender(net) || !cam) return false;
     try {
@@ -303,7 +281,6 @@
       return false;
     }
   }
-
   App.threeFps = { init, canRender, render, hide, viewmodelActive, get ready() { return ready; } };
   window.ThreeFps = App.threeFps;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
