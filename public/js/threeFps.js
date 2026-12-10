@@ -40,6 +40,72 @@
     return p.wallBg || '#f1e7d2';
   }
 
+  const textureCache = new Map();
+  const geoCache = new Map();
+  const materialCache = new Map();
+
+  function canvasTexture(key, paint, rx, ry) {
+    if (textureCache.has(key)) return textureCache.get(key);
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 128;
+    const g = c.getContext('2d');
+    paint(g);
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(rx || 1, ry || 1);
+    if ('colorSpace' in tex) tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 2;
+    textureCache.set(key, tex);
+    return tex;
+  }
+
+  function wallTexture(ch, palette) {
+    const base = colorOf(ch, palette);
+    const key = `wall:${base}:${ch}`;
+    return canvasTexture(key, g => {
+      g.fillStyle = base; g.fillRect(0, 0, 128, 128);
+      g.strokeStyle = 'rgba(45,38,56,0.30)'; g.lineWidth = 2;
+      for (let y = 0; y <= 128; y += 32) {
+        g.beginPath(); g.moveTo(0, y); g.lineTo(128, y); g.stroke();
+        const off = (y / 32) % 2 ? 32 : 0;
+        for (let x = off; x <= 128; x += 64) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 32); g.stroke(); }
+      }
+      g.fillStyle = 'rgba(255,253,245,0.16)';
+      for (let y = 4; y < 128; y += 32) g.fillRect(2, y, 124, 3);
+      if (ch === 'B' || ch === 'X') {
+        g.fillStyle = 'rgba(92,64,33,0.20)';
+        for (let x = 8; x < 128; x += 24) g.fillRect(x, 0, 3, 128);
+      }
+    }, 1, 1);
+  }
+
+  function floorTexture(palette, cols, rows) {
+    const base = (palette && palette.flrTop) || '#dcc9a6';
+    return canvasTexture(`floor:${base}`, g => {
+      g.fillStyle = base; g.fillRect(0, 0, 128, 128);
+      g.strokeStyle = 'rgba(71,85,105,0.22)'; g.lineWidth = 2;
+      for (let i = 0; i <= 128; i += 32) {
+        g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 128); g.stroke();
+        g.beginPath(); g.moveTo(0, i); g.lineTo(128, i); g.stroke();
+      }
+      g.fillStyle = 'rgba(255,253,245,0.12)';
+      g.fillRect(0, 0, 128, 4);
+    }, cols, rows);
+  }
+
+  function materialFor(ch, palette) {
+    const key = `${ch}:${colorOf(ch, palette)}`;
+    if (materialCache.has(key)) return materialCache.get(key);
+    const mat = new THREE.MeshLambertMaterial({ map: wallTexture(ch, palette) });
+    materialCache.set(key, mat);
+    return mat;
+  }
+
+  function boxGeometry(h) {
+    if (!geoCache.has(h)) geoCache.set(h, new THREE.BoxGeometry(T, h, T));
+    return geoCache.get(h);
+  }
+
   function init() {
     if (ready || failed || typeof THREE === 'undefined') return;
     const canvas = document.getElementById('threeCanvas');
@@ -47,12 +113,13 @@
     try {
       renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
       renderer.setSize(W, H, false);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       scene = new THREE.Scene();
       scene.background = new THREE.Color(0xf5ead6);
       camera = new THREE.PerspectiveCamera(60, W / H, 1, 5000);
       camera.rotation.order = 'YXZ';
+      scene.add(camera);
       scene.add(new THREE.AmbientLight(0xffffff, 1.35));
       const sun = new THREE.DirectionalLight(0xfff4d6, 1.25);
       sun.position.set(-1, 2, 1);
@@ -60,11 +127,55 @@
       mapGroup = new THREE.Group();
       playerGroup = new THREE.Group();
       scene.add(mapGroup, playerGroup);
+      buildViewmodel();
       ready = true;
     } catch (err) {
       failed = true;
       console.warn('three.js FPS disabled:', err);
     }
+  }
+
+  let viewmodel = null;
+  function buildViewmodel() {
+    const g = new THREE.Group();
+    const dark = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+    const metal = new THREE.MeshLambertMaterial({ color: 0x64748b });
+    const wood = new THREE.MeshLambertMaterial({ color: 0x92400e });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(12, 12, 48), metal);
+    body.position.set(0, 0, -48);
+    const barrel = new THREE.Mesh(new THREE.BoxGeometry(6, 6, 62), dark);
+    barrel.position.set(0, 2, -92);
+    const grip = new THREE.Mesh(new THREE.BoxGeometry(8, 20, 10), wood);
+    grip.position.set(0, -13, -32);
+    grip.rotation.x = 0.22;
+    const flash = new THREE.Mesh(
+      new THREE.SphereGeometry(9, 8, 6),
+      new THREE.MeshBasicMaterial({ color: 0xffd27f, transparent: true, opacity: 0.9 })
+    );
+    flash.position.set(0, 2, -124);
+    flash.visible = false;
+    g.add(body, barrel, grip, flash);
+    g.position.set(22, -16, -55);
+    camera.add(g);
+    viewmodel = { group: g, flash, body, barrel, grip };
+  }
+
+  function updateViewmodel(net, cam) {
+    if (!viewmodel) return;
+    const hidden = cam.scoped || cam.isSpec;
+    viewmodel.group.visible = !hidden;
+    if (hidden) return;
+    const bob = Math.sin(net.bobPhase || 0) * 2.4;
+    const recoil = cam.recoil || 0;
+    const reload = net.meHud && net.meHud.reloadLeft > 0 ? Math.sin(net.meHud.reloadLeft * 5) : 0;
+    viewmodel.group.position.set(22 + bob, -16 + Math.abs(Math.cos(net.bobPhase || 0)) * 1.6 - reload * 18, -55 + recoil * 10);
+    viewmodel.group.rotation.set(-0.04 - recoil * 0.12, 0.02, 0.06 + reload * 0.35);
+    viewmodel.flash.visible = recoil > 0.25;
+    viewmodel.flash.scale.setScalar(0.8 + recoil * 1.8);
+  }
+
+  function viewmodelActive() {
+    return ready && !failed && App.fpsNet && App.fpsNet.modeId === 'fps_dm';
   }
 
   function buildMap(net) {
@@ -76,27 +187,23 @@
     mapRef = map;
     mapGroup.clear();
     const palette = map.palette || {};
+    const cols = map.layout[0].length;
+    const rows = map.layout.length;
     const floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(map.layout[0].length * T, map.layout.length * T),
-      new THREE.MeshLambertMaterial({ color: new THREE.Color(palette.flrTop || '#dcc9a6') })
+      new THREE.PlaneGeometry(cols * T, rows * T),
+      new THREE.MeshLambertMaterial({ map: floorTexture(palette, cols, rows) })
     );
     floor.rotation.x = -Math.PI / 2;
-    floor.position.set(map.layout[0].length * T / 2, 0, map.layout.length * T / 2);
+    floor.position.set(cols * T / 2, 0, rows * T / 2);
     mapGroup.add(floor);
 
-    const materials = new Map();
-    function material(ch) {
-      if (!materials.has(ch)) materials.set(ch, new THREE.MeshLambertMaterial({ color: new THREE.Color(colorOf(ch, palette)) }));
-      return materials.get(ch);
-    }
-
-    for (let gy = 0; gy < map.layout.length; gy++) {
+    for (let gy = 0; gy < rows; gy++) {
       const row = map.layout[gy];
-      for (let gx = 0; gx < row.length; gx++) {
+      for (let gx = 0; gx < cols; gx++) {
         const ch = row[gx];
         if (!solid.has(ch)) continue;
         const h = heightOf(ch);
-        const box = new THREE.Mesh(new THREE.BoxGeometry(T, h, T), material(ch));
+        const box = new THREE.Mesh(boxGeometry(h), materialFor(ch, palette));
         box.position.set((gx + 0.5) * T, h / 2, (gy + 0.5) * T);
         mapGroup.add(box);
       }
@@ -165,6 +272,8 @@
       camera.aspect = W / H;
       camera.updateProjectionMatrix();
       updatePlayers(remote, cam);
+      updateViewmodel(net, cam);
+      if (App.threeFpsFx) App.threeFpsFx.render(scene, net, camera, nowPerf);
       renderer.render(scene, camera);
       return true;
     } catch (err) {
@@ -175,7 +284,7 @@
     }
   }
 
-  App.threeFps = { init, canRender, render, hide, get ready() { return ready; } };
+  App.threeFps = { init, canRender, render, hide, viewmodelActive, get ready() { return ready; } };
   window.ThreeFps = App.threeFps;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();

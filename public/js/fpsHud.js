@@ -152,7 +152,8 @@
   App.drawFpsHud = function (ctx, cam, remote, nowPerf) {
     const net = App.fpsNet;
     if (!net) return;
-    if (App.drawFpsViewmodel) App.drawFpsViewmodel(ctx, cam, net);
+    const threeVm = App.threeFps && App.threeFps.viewmodelActive && App.threeFps.viewmodelActive();
+    if (!threeVm && App.drawFpsViewmodel) App.drawFpsViewmodel(ctx, cam, net);
     if ((net.inSmokeAlpha || 0) > 0.05) { ctx.fillStyle = `rgba(203,213,225,${net.inSmokeAlpha.toFixed(2)})`; ctx.fillRect(0, 0, W, H); }
     drawScopeAndCrosshair(ctx, cam, net, nowPerf);
     if (!cam.isSpec && net.meHud.flashLeft > 0) { ctx.fillStyle = `rgba(255,253,245,${Math.min(0.95, net.meHud.flashLeft * 0.7).toFixed(2)})`; ctx.fillRect(0, 0, W, H); }
