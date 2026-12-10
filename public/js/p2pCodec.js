@@ -10,11 +10,9 @@
     { urls: 'stun:stun.l.google.com:19302' },
     { urls: 'stun:stun1.l.google.com:19302' },
     { urls: 'stun:stun.cloudflare.com:3478' },
-    { urls: 'stun:openrelay.metered.ca:80' },
-    { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
-    { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
-    { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' },
-    { urls: 'turns:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }
+    { urls: 'turn:109.69.20.104:3478?transport=udp', username: 'turnkollegi', credential: 'Kx7mQ2vN8pR4tY6z' },
+    { urls: 'turn:109.69.20.104:3478?transport=tcp', username: 'turnkollegi', credential: 'Kx7mQ2vN8pR4tY6z' },
+    { urls: 'turn:109.69.20.104:443?transport=tcp', username: 'turnkollegi', credential: 'Kx7mQ2vN8pR4tY6z' }
   ];
 
   function utf8Len(str) {
@@ -26,7 +24,7 @@
       const raw = typeof localStorage !== 'undefined' && localStorage.getItem('pencil_ice_config');
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length) return parsed;
+        if (Array.isArray(parsed) && parsed.length) return [...DEFAULT_ICE_SERVERS, ...parsed];
         if (parsed && typeof parsed === 'object' && parsed.urls) return [...DEFAULT_ICE_SERVERS, parsed];
       }
     } catch {}
