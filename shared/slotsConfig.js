@@ -15,13 +15,13 @@
   };
 
   const SLOT_SYMBOLS = {
-    diamond: { id: 'diamond', icon: '💎', name: 'Алмаз', bg: '#bae6fd', desc: '+3★ (2x:+8 / 3x:+14)' },
-    coin: { id: 'coin', icon: '🪙', name: 'Монета', bg: '#fef08a', desc: '+1★ (2x:+4 / 3x:+8)' },
-    shield: { id: 'shield', icon: '🛡️', name: 'Щит', bg: '#bbf7d0', desc: 'Щит от атак +1★' },
-    grenade: { id: 'grenade', icon: '💥', name: 'Граната', bg: '#fed7aa', desc: 'Удар по врагам без щита' },
-    vampire: { id: 'vampire', icon: '🧛', name: 'Вампир', bg: '#e9d5ff', desc: 'Кража звёзд у #1 лидера' },
-    bomb: { id: 'bomb', icon: '💣', name: 'Бомба', bg: '#fecaca', desc: 'Минус себе! (3x=Камикадзе!)' },
-    seven: { id: 'seven', icon: '7️⃣', name: '777', bg: '#fde047', desc: 'Джекпот + Щит при паре/тройке!' }
+    diamond: { id: 'diamond', icon: '', name: 'Алмаз', bg: '#bae6fd', desc: '+3 зв. (2x:+8 / 3x:+14)' },
+    coin: { id: 'coin', icon: '', name: 'Монета', bg: '#fef08a', desc: '+1 зв. (2x:+4 / 3x:+8)' },
+    shield: { id: 'shield', icon: '[Щит]', name: 'Щит', bg: '#bbf7d0', desc: 'Щит от атак +1 зв.' },
+    grenade: { id: 'grenade', icon: '', name: 'Граната', bg: '#fed7aa', desc: 'Удар по врагам без щита' },
+    vampire: { id: 'vampire', icon: '', name: 'Вампир', bg: '#e9d5ff', desc: 'Кража звёзд у #1 лидера' },
+    bomb: { id: 'bomb', icon: '', name: 'Бомба', bg: '#fecaca', desc: 'Минус себе! (3x=Камикадзе!)' },
+    seven: { id: 'seven', icon: '777', name: '777', bg: '#fde047', desc: 'Джекпот + Щит при паре/тройке!' }
   };
 
   const NORMAL_REEL_WEIGHTS = [
@@ -33,10 +33,10 @@
 
   const SLOTS_ROUND_MODS = [
     { id: 'normal', name: 'Стандартная ставка', desc: 'Классические барабаны и центр-сюрприз!' },
-    { id: 'blood_moon', name: 'Кровавая Луна', desc: '🧛 Вампиры крадут на +1★ больше!' },
-    { id: 'lucky_seven', name: 'Охота за 777', desc: 'Чаще 7️⃣ и выше накал на ре-ролле!' },
-    { id: 'generous', name: 'Щедрое казино', desc: '💎 и 🪙 дают +1★ сверху!' },
-    { id: 'all_in', name: '🔥 ВА-БАНК x2!', desc: 'Все эффекты удвоены, а у дна 2 ре-ролла!' }
+    { id: 'blood_moon', name: 'Кровавая Луна', desc: ' Вампиры крадут на +1 зв. больше!' },
+    { id: 'lucky_seven', name: 'Охота за 777', desc: 'Чаще 777 и выше накал на ре-ролле!' },
+    { id: 'generous', name: 'Щедрое казино', desc: ' и  дают +1 зв. сверху!' },
+    { id: 'all_in', name: '[x2] ВА-БАНК x2!', desc: 'Все эффекты удвоены, а у дна 2 ре-ролла!' }
   ];
 
   function rollWeightedSymbol(isHardcore, extraSeven) {

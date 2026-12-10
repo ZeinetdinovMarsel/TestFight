@@ -29,7 +29,7 @@ function damageEraser(eng, obs, rawDmg, attackerId) {
     const killer = attackerId ? eng.fighterById.get(attackerId) : null;
     if (killer) eng.addXp(killer, 10);
 
-    const label = erasedZones > 0 ? `🧼 СТЁРТО (-${erasedZones} ловушек)!` : '🧼 СТЁРТО!';
+    const label = erasedZones > 0 ? ` СТЁРТО (-${erasedZones} ловушек)!` : ' СТЁРТО!';
     eng.effects.push({ id: eng.nextEntityId++, kind: 'boom', x: cx, y: cy, radius: 95, color: '#f4b6c2', t: 0.38, maxT: 0.38 });
     eng.effects.push({ id: eng.nextEntityId++, kind: 'text', x: cx, y: cy - 16, color: '#be185d', text: label, t: 1.0, maxT: 1.0 });
     eng.events.push({ kind: 'eraser_pop', x: cx, y: cy });
@@ -72,7 +72,7 @@ function stepMapFeatures(eng, dt) {
           f.jumpFlyTimer = flyDur; f.jumpVx = dx / flyDur; f.jumpVy = dy / flyDur;
           f.dashIFrameTimer = Math.max(f.dashIFrameTimer, flyDur); f.padCooldown = 2.4;
           eng.effects.push({ id: eng.nextEntityId++, kind: 'ring', x: pad.x, y: pad.y, radius: 42, color: '#0284c7', t: 0.4, maxT: 0.4 });
-          eng.effects.push({ id: eng.nextEntityId++, kind: 'text', x: f.x, y: f.y - 22, color: '#0284c7', text: '🌀 ПРЫЖОК!', t: 0.65, maxT: 0.65 });
+          eng.effects.push({ id: eng.nextEntityId++, kind: 'text', x: f.x, y: f.y - 22, color: '#0284c7', text: ' ПРЫЖОК!', t: 0.65, maxT: 0.65 });
           eng.events.push({ kind: 'spring', playerId: f.id, x: pad.x, y: pad.y });
           break;
         }
@@ -105,7 +105,7 @@ function stepMapFeatures(eng, dt) {
             f.portalCd = 4.2;
             f.dashIFrameTimer = Math.max(f.dashIFrameTimer, 0.25);
             eng.effects.push({ id: eng.nextEntityId++, kind: 'ring', x: dest.x, y: dest.y, radius: 42, color: dest.color, t: 0.4, maxT: 0.4 });
-            eng.effects.push({ id: eng.nextEntityId++, kind: 'text', x: f.x, y: f.y - 24, color: '#7c3aed', text: '🌀 ПОРТАЛ!', t: 0.75, maxT: 0.75 });
+            eng.effects.push({ id: eng.nextEntityId++, kind: 'text', x: f.x, y: f.y - 24, color: '#7c3aed', text: ' ПОРТАЛ!', t: 0.75, maxT: 0.75 });
             eng.events.push({ kind: 'blink', playerId: f.id, x: f.x, y: f.y });
           }
           break;
@@ -120,7 +120,7 @@ function stepMapFeatures(eng, dt) {
           f.sharpenCd = 8.0;
           f.sharpenTimer = 3.5;
           eng.effects.push({ id: eng.nextEntityId++, kind: 'ring', x: obs.cx, y: obs.cy, radius: obs.radius + 12, color: '#0284c7', t: 0.35, maxT: 0.35 });
-          eng.effects.push({ id: eng.nextEntityId++, kind: 'text', x: f.x, y: f.y - 24, color: '#0369a1', text: '✏️ ЗАТОЧЕН! +УРОН', t: 0.9, maxT: 0.9 });
+          eng.effects.push({ id: eng.nextEntityId++, kind: 'text', x: f.x, y: f.y - 24, color: '#0369a1', text: ' ЗАТОЧЕН! +УРОН', t: 0.9, maxT: 0.9 });
           eng.events.push({ kind: 'dodge', playerId: f.id });
           break;
         }

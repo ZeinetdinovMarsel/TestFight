@@ -12,7 +12,7 @@
   }
 
   function connectP2PClient(roomCode, cbs) {
-    const { getIceServers, sendDataChannelMsg, createChunkAssembler, postSignal } = App.p2pCodec;
+    const { getIceServers, sendDataChannelMsg, createChunkAssembler, encodeRelayChunks, isDroppableTick, postSignal } = App.p2pCodec;
     const code = String(roomCode || '').trim().toUpperCase();
     const asm = createChunkAssembler();
     const pc = new RTCPeerConnection({ iceServers: getIceServers() });
@@ -27,8 +27,9 @@
         if (closed) return false;
         if (useRelay) {
           if (typeof raw !== 'string') return false;
-          if (relayOut.length > 48 && raw.startsWith('{"type":"input"')) return false;
-          relayOut.push(raw);
+          if (relayOut.length > 40 && isDroppableTick(raw)) return false;
+          const frames = encodeRelayChunks(raw, () => ++sock._seq);
+          for (const f of frames) relayOut.push(f);
           if (!relayTimer) relayTimer = setTimeout(flushRelay, 45);
           return true;
         }
@@ -39,7 +40,7 @@
     };
 
     let guestId = '', guestToken = '', pollTimer = null, joinTimer = null, discTimer = null, iceTimer = null;
-    let relayTimer = null, relayFallbackTimer = null;
+    let relayTimer = null, relayFallbackTimer = null, sawRelayCand = false;
     let closed = false, opened = false, useRelay = false, switching = false;
     const iceOut = [], remoteIceQ = [], relayOut = [];
 
@@ -82,7 +83,7 @@
       if (closed || !guestId || !iceOut.length) return;
       const cands = iceOut.splice(0, 24);
       try { await postSignal('signal', { code, role: 'guest', guestId, token: guestToken, type: 'ice', candidates: cands }); } catch {}
-      if (!closed && iceOut.length && !iceTimer) iceTimer = setTimeout(flushIce, 90);
+      if (!closed && iceOut.length && !iceTimer) iceTimer = setTimeout(flushIce, 45);
     }
 
     async function flushRelay() {
@@ -111,7 +112,9 @@
         useRelay = true; switching = false; opened = true; sock.readyState = 1;
         if (joinTimer) { clearTimeout(joinTimer); joinTimer = null; }
         if (sock.onopen) sock.onopen();
-        if (!pollTimer) pollTimer = setTimeout(poll, 85);
+        pollSeq++;
+        if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
+        pollTimer = setTimeout(poll, 85);
       } catch {
         fail('ice_failed');
       }
@@ -120,11 +123,16 @@
     pc.onicecandidate = e => {
       if (closed || opened || useRelay || switching) return;
       if (e.candidate) {
+        if (String(e.candidate.candidate || '').includes(' typ relay')) sawRelayCand = true;
         iceOut.push({ candidate: e.candidate.candidate, sdpMid: e.candidate.sdpMid, sdpMLineIndex: e.candidate.sdpMLineIndex });
-        if (guestId && !iceTimer) iceTimer = setTimeout(flushIce, 90);
+        if (guestId && !iceTimer) iceTimer = setTimeout(flushIce, 45);
       } else if (guestId && iceOut.length && !iceTimer) {
         flushIce();
       }
+    };
+
+    pc.oniceconnectionstatechange = () => {
+      if (!closed && !opened && !useRelay && !switching && pc.iceConnectionState === 'failed' && guestId) switchToRelay();
     };
 
     pc.onconnectionstatechange = () => {
@@ -153,7 +161,9 @@
     dc.onerror = () => { if (!useRelay && !switching && !opened && guestId) switchToRelay(); else if (!useRelay && !switching) fail('ice_failed'); };
     dc.onclose = () => { if (!useRelay && !switching) cleanup('channel_closed'); };
 
+    let pollSeq = 0;
     async function poll() {
+      const mySeq = ++pollSeq;
       pollTimer = null;
       if (closed || (opened && !useRelay)) return;
       try {
@@ -174,15 +184,15 @@
         }
         if (data && data.ok && useRelay && Array.isArray(data.relayMsgs)) {
           for (const raw of data.relayMsgs) {
-            if (!closed && sock.onmessage) sock.onmessage({ data: raw });
+            if (!closed) asm.onRaw(raw, full => { if (!closed && sock.onmessage) sock.onmessage({ data: full }); });
           }
         }
       } catch {}
-      if (!closed && (!opened || useRelay) && !pollTimer) pollTimer = setTimeout(poll, useRelay ? 85 : 350);
+      if (mySeq === pollSeq && !closed && (!opened || useRelay) && !pollTimer) pollTimer = setTimeout(poll, useRelay ? 85 : 120);
     }
 
     (async () => {
-      joinTimer = setTimeout(() => { if (!useRelay && !opened && guestId) switchToRelay(); else fail('timeout'); }, 18000);
+      joinTimer = setTimeout(() => { if (!useRelay && !opened && guestId) switchToRelay(); else fail('timeout'); }, 16000);
       try {
         const offer = await pc.createOffer();
         await pc.setLocalDescription(offer);
@@ -190,8 +200,13 @@
         if (closed) return;
         if (status >= 400 || !data || !data.ok) { fail(mapSignalError(status, data && data.error)); return; }
         guestId = data.guestId; guestToken = data.guestToken;
-        relayFallbackTimer = setTimeout(() => { if (!closed && !opened) switchToRelay(); }, 7000);
-        if (iceOut.length && !iceTimer) iceTimer = setTimeout(flushIce, 90);
+        relayFallbackTimer = setTimeout(() => {
+          if (!closed && !opened) {
+            if (!sawRelayCand) switchToRelay();
+            else relayFallbackTimer = setTimeout(() => { if (!closed && !opened) switchToRelay(); }, 3000);
+          }
+        }, 4200);
+        if (iceOut.length && !iceTimer) iceTimer = setTimeout(flushIce, 45);
         poll();
       } catch {
         fail('signal_error');

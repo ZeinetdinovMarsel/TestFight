@@ -65,7 +65,7 @@ class DerbyEngine {
       p.aiCd = 0.5 + Math.random() * 1.6;
     });
     const mod = DERBY_ROUND_MODS[(this.round - 1) % DERBY_ROUND_MODS.length];
-    this.bannerText = `Забег ${this.round}/${this.totalRounds}: ${mod.name} — поставь ставку и ❓-токен!`;
+    this.bannerText = `Забег ${this.round}/${this.totalRounds}: ${mod.name} — поставь ставку и ?-токен!`;
   }
 
   _placeBoxOnLane(player, laneIdx) {
@@ -119,11 +119,11 @@ class DerbyEngine {
     counts.forEach((c, idx) => {
       if (c > this.players.length * 0.5 && c >= 2) {
         this.racers[idx].speedMult = 0.90;
-        heavyNote = ` 🏋️ На ${this.racers[idx].icon} толпа (-10% ск.)!`;
+        heavyNote = `На ${this.racers[idx].icon} толпа (-10% ск.)!`;
       }
     });
     this.events.push({ type: 'derby_whistle' });
-    this.bannerText = `🏁 ПОНЕСЛИСЬ!${heavyNote}`;
+    this.bannerText = ` ПОНЕСЛИСЬ!${heavyNote}`;
   }
 
   _beginPayout() {
@@ -160,7 +160,7 @@ class DerbyEngine {
       p.lastDelta = gained;
     });
 
-    this.bannerText = `🏁 Победил забег ${finishOrder[0].icon} ${finishOrder[0].name}!${mult > 1 ? ' (x2 ЗОЛОТО!)' : ''}`;
+    this.bannerText = ` Победил забег ${finishOrder[0].icon} ${finishOrder[0].name}!${mult > 1 ? ' (x2 ЗОЛОТО!)' : ''}`;
   }
 
   _finishOrTiebreak() {
@@ -181,7 +181,7 @@ class DerbyEngine {
       if (p.diceVal < minRoll) { minRoll = p.diceVal; loser = p; }
     });
     this.tieLoserId = loser.id;
-    this.bannerText = `⚖️ ФОТОФИНИШ-НИЧЬЯ! Не повезло ${loser.name} (билет #${minRoll})!`;
+    this.bannerText = ` ФОТОФИНИШ-НИЧЬЯ! Не повезло ${loser.name} (билет #${minRoll})!`;
     this.events.push({ type: 'dice_roll' });
   }
 

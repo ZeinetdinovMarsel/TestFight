@@ -11,7 +11,7 @@
     wrap.dataset.rendered = '1';
     wrap.innerHTML = (GAME_MODES || []).map(m => `
       <button type="button" class="mode-card" data-mode="${m.id}">
-        <span class="mode-icon">${m.icon}</span>
+        <span class="mode-icon">${App.sketchIconSvg ? App.sketchIconSvg(m.id, 20) : escapeHtml(m.icon || '')}</span>
         <span class="mode-body">
           <span class="mode-name">${escapeHtml(m.name)} <small class="mode-tag">${escapeHtml(m.tag)}</small></span>
           <span class="mode-desc">${escapeHtml(m.desc)}</span>
@@ -42,7 +42,7 @@
     const hint = $('modeAdminHint');
     if (hint) {
       hint.classList.toggle('is-admin', state.isAdmin);
-      hint.textContent = state.isAdmin ? '🔑 Вы организатор — выбирайте режим и стартуйте!' : '🔒 Режим и старт выбирает админ';
+      hint.textContent = state.isAdmin ? 'Вы организатор — выбирайте режим и стартуйте!' : 'Режим и старт выбирает админ';
     }
     if ($('subTitle')) $('subTitle').innerHTML = meta.subTitleHtml || '';
 
@@ -56,7 +56,7 @@
     if ($('autoRolesContainer')) $('autoRolesContainer').classList.toggle('hidden', meta.lobbySelector !== 'autoRoles');
     if ($('raceKartsContainer')) $('raceKartsContainer').classList.toggle('hidden', meta.lobbySelector !== 'raceKarts');
     if ($('raceTrackPickerWrap')) $('raceTrackPickerWrap').classList.toggle('hidden', mode !== 'race');
-    const isFps = mode === 'fps' || mode === 'fps_dm' || mode === 'fps_gg' || mode === 'fps_loot';
+    const isFps = typeof mode === 'string' && mode.startsWith('fps');
     if ($('fpsMapPickerWrap')) $('fpsMapPickerWrap').classList.toggle('hidden', !isFps);
     if ($('btnRandomTrack')) $('btnRandomTrack').classList.toggle('hidden', mode !== 'race' || !state.isAdmin);
     if ($('raceTrackAdminNote')) $('raceTrackAdminNote').textContent = state.isAdmin ? '— нажмите на карту' : '— выбирает админ';
@@ -65,7 +65,7 @@
     if ($('roundsPillsLabel')) $('roundsPillsLabel').textContent = meta.roundsLabel || 'Раунды:';
     if ($('autoRaceLegend')) $('autoRaceLegend').classList.toggle('hidden', mode !== 'autobattle');
     if ($('selectorTitle')) $('selectorTitle').textContent = meta.selectorTitle || '';
-    if ($('btnRandomWeapon')) $('btnRandomWeapon').textContent = meta.randomBtnText || '🎲 Случайный выбор';
+    if ($('btnRandomWeapon')) $('btnRandomWeapon').textContent = meta.randomBtnText || ' Случайный выбор';
     if (mode === 'race' && App.renderRaceTracks) App.renderRaceTracks();
     if (isFps && App.renderFpsMaps) App.renderFpsMaps();
     if (App.updateAutoStatDisplays) App.updateAutoStatDisplays();
@@ -88,13 +88,13 @@
     const activeHumans = state.lobbyPlayers.filter(p => !p.isSpectator);
     const readyCount = activeHumans.filter(p => p.ready).length;
     if (state.isSpectator) {
-      btnReady.disabled = true; btnReady.textContent = '👁 Вы в режиме зрителя'; btnReady.classList.remove('ready-active');
+      btnReady.disabled = true; btnReady.textContent = ' Вы в режиме зрителя'; btnReady.classList.remove('ready-active');
     } else {
-      btnReady.disabled = false; btnReady.textContent = state.isReady ? '✓ ГОТОВ (ОТМЕНА)' : '⚔ ГОТОВ'; btnReady.classList.toggle('ready-active', state.isReady);
+      btnReady.disabled = false; btnReady.textContent = state.isReady ? '[OK] ГОТОВ (ОТМЕНА)' : ' ГОТОВ'; btnReady.classList.toggle('ready-active', state.isReady);
     }
     const canStartDirect = state.isAdmin && state.roomStatus === 'LOBBY' && (activeHumans.length + state.currentBotCount >= 2);
     const canStartBots = state.isAdmin && state.roomStatus === 'LOBBY' && activeHumans.length <= 1 && state.currentBotCount === 0;
-    if (btnStart) { btnStart.classList.toggle('hidden', !canStartDirect); btnStart.textContent = `▶ НАЧАТЬ ИГРУ (${readyCount}/${activeHumans.length} готовы)`; }
+    if (btnStart) { btnStart.classList.toggle('hidden', !canStartDirect); btnStart.textContent = `> НАЧАТЬ ИГРУ (${readyCount}/${activeHumans.length} готовы)`; }
     if (btnSolo) btnSolo.classList.toggle('hidden', !canStartBots);
     if (waitNote) waitNote.classList.toggle('hidden', state.isAdmin);
   }
@@ -102,7 +102,7 @@
   function updateSpectatorButton() {
     const btn = $('btnToggleSpectator'), rndBtn = $('btnRandomWeapon');
     if (rndBtn) rndBtn.disabled = state.isSpectator;
-    btn.textContent = state.isSpectator ? '⚔ Хочу участвовать в битве!' : '👁️ Смотреть без участия';
+    btn.textContent = state.isSpectator ? ' Хочу участвовать в битве!' : ' Смотреть без участия';
     btn.classList.toggle('ready-active', state.isSpectator);
   }
 
@@ -133,15 +133,15 @@
     const list = $('rosterList');
     list.replaceChildren();
     const active = state.lobbyPlayers.filter(p => !p.isSpectator), specs = state.lobbyPlayers.filter(p => p.isSpectator);
-    $('lobbyCount').textContent = specs.length > 0 ? `${active.length} игр. · 👁 ${specs.length}` : `${active.length} игр.`;
+    $('lobbyCount').textContent = specs.length > 0 ? `${active.length} игр. ·  ${specs.length}` : `${active.length} игр.`;
     state.lobbyPlayers.forEach(p => {
       const w = WEAPONS.find(x => x.id === p.weaponId) || WEAPONS[0];
       const ar = (AUTOBATTLE_ROLES || []).find(x => x.id === p.autoRoleId);
       const rk = (RACE_KARTS || []).find(x => x.id === p.kartId) || (RACE_KARTS && RACE_KARTS[0]);
-      const roleIcon = state.gameMode === 'autobattle' ? (ar ? ar.raceIcon : '❔') : state.gameMode === 'race' ? (rk ? rk.icon : '🏎️') : w.icon;
+      const roleIcon = state.gameMode === 'autobattle' ? (ar ? ar.raceIcon : '?') : state.gameMode === 'race' ? (rk ? rk.icon : '') : w.icon;
       const chip = document.createElement('div');
       chip.className = 'roster-chip' + (p.ready ? ' is-ready' : '');
-      chip.innerHTML = `<span class="roster-dot" style="background:${p.color};"></span><span>${p.isAdmin ? '🔑 ' : ''}<b>${escapeHtml(p.name || 'Без имени')}</b> ${p.id === state.myId ? '(Вы)' : ''}</span><span style="color:#666;">${p.isSpectator ? '' : roleIcon} ${p.isSpectator ? '👁 Смотрит' : p.ready ? '✓ Готов' : '⏳'}</span>`;
+      chip.innerHTML = `<span class="roster-dot" style="background:${p.color};"></span><span>${p.isAdmin ? ' ' : ''}<b>${escapeHtml(p.name || 'Без имени')}</b> ${p.id === state.myId ? '(Вы)' : ''}</span><span style="color:#666;">${p.isSpectator ? '' : roleIcon} ${p.isSpectator ? ' Смотрит' : p.ready ? '[OK] Готов' : ''}</span>`;
       list.appendChild(chip);
     });
   }

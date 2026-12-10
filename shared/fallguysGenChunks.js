@@ -132,8 +132,7 @@
       return;
     }
 
-    // Default: 'tubes_zerog'
-    out.walls.push({ x: x0 + 20, y: flip ? 32 : 265, w: 34, h: 363 });
+    // Default: 'tubes_zerog'out.walls.push({ x: x0 + 20, y: flip ? 32 : 265, w: 34, h: 363 });
     out.tubes.push({ x1: x0 + 90, y1: flip ? 515 : 145, x2: x0 + len - 95, y2: flip ? 175 : 485, r: 30, boostVx: 290, boostVy: 0 });
     out.lowGravZones.push({ x: x0 + 120, y: 60, w: len - 210, h: 540 });
     out.geysers.push({ x: midX - 20, y: 210, r: 42, period: 2.3, phase: 0, fx: 330, fy: 60 });

@@ -129,9 +129,10 @@
       [-7.5, 7.5].forEach(side => {
         const tx = -18 * ca - side * sa;
         const ty = (-18 * sa + side * ca) * tilt - 7;
-        g.fillStyle = '#ef4444'; g.shadowColor = '#ef4444'; g.shadowBlur = 7;
-        g.beginPath(); g.arc(tx, ty, 3, 0, Math.PI * 2); g.fill();
-        g.shadowBlur = 0;
+        g.fillStyle = 'rgba(239, 68, 68, 0.34)';
+        g.beginPath(); g.arc(tx, ty, 6.2, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#ef4444';
+        g.beginPath(); g.arc(tx, ty, 2.8, 0, Math.PI * 2); g.fill();
       });
     }
 

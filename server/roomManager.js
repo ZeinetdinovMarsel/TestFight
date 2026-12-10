@@ -14,6 +14,7 @@ require('./boardSeries');
 require('./slotsSeries');
 require('./derbySeries');
 require('./fpsSeries');
+require('./kothSeries');
 
 const BOT_NAMES = ['[Бот] Шустрик', '[Бот] Снайпи', '[Бот] Карандаш', '[Бот] Бублик', '[Бот] Ластик'];
 

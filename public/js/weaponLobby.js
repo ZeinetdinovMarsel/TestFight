@@ -37,7 +37,7 @@
           <span class="weapon-badge">${w.icon} ${w.badge}</span>
           <h4 class="weapon-name">${w.name}</h4>
           <div class="weapon-desc">${w.desc}</div>
-          <div class="weapon-special">⚡ [E] ${w.specialName}: <span style="font-weight:normal; color:#555;">${w.specialDesc}</span></div>
+          <div class="weapon-special">[!] [E] ${w.specialName}: <span style="font-weight:normal; color:#555;">${w.specialDesc}</span></div>
         </div>
       `;
       card.onclick = () => selectWeapon(w.id);

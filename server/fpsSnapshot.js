@@ -86,7 +86,7 @@ class FpsSnapshotPacker {
 
   buildSharedFrame(engine) {
     this.snapSeq++;
-    const fullKf = (this.snapSeq % 15 === 1) || this.lastSentByIdx.size === 0;
+    const fullKf = (this.snapSeq % 45 === 1) || this.lastSentByIdx.size === 0;
     const pTuples = [];
     for (let i = 0; i < engine.players.length; i++) {
       const p = engine.players[i];
@@ -112,6 +112,7 @@ class FpsSnapshotPacker {
     const v = viewerId ? engine.playersById.get(viewerId) : null;
     if (!v) return base;
     let pingTok = 0;
+    if (v.pingToken && (engine.elapsedMs - (v.pingSentMs || 0)) > 1800) v.pingToken = 0;
     if ((this.snapSeq % 15 === 1 || !v.pingSentMs) && !v.pingToken) {
       v.pingToken = ((this.snapSeq << 6) ^ (v.idx * 31 + 19)) & 0x7fffff;
       if (v.pingToken === 0) v.pingToken = 1;

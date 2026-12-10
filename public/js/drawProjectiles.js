@@ -131,7 +131,7 @@
       } else if (p.kind === 'bard') {
         ctx.fillStyle = 'rgba(16, 185, 129, 0.3)'; ctx.strokeStyle = '#059669'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(0, 0, p.r + 2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.font = '13px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#065f46'; ctx.fillText('♪', 0, 0);
+        ctx.font = '13px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#065f46'; ctx.fillText('', 0, 0);
       } else {
         drawCircleShot(p.crit ? '#facc15' : p.color, p.crit ? '#b45309' : '#2d2638', p.r, 1.5);
       }

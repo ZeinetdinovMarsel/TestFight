@@ -78,7 +78,7 @@ class RouletteEngine {
       p.aiTargetTile = randInt(16);
     });
     this.eventSummary = this.round === this.totalRounds
-      ? '🔥 ФИНАЛЬНЫЙ РАУНД! Все события x2! Жми на плитку или [WASD]!'
+      ? '[x2] ФИНАЛЬНЫЙ РАУНД! Все события x2! Жми на плитку или [WASD]!'
       : `Раунд ${this.round}/${this.totalRounds}: встань на плитку и жди барабан Судьбы!`;
   }
 
@@ -107,8 +107,8 @@ class RouletteEngine {
     p.card = null;
     if (cid === 'shield' || cid === 'lucky_die') {
       p.shielded = true;
-      if (cid === 'lucky_die') addDelta(this, p, 1, '🎲 КАРТА');
-      else this.popups.push({ x: p.x, y: p.y - 42, text: '🛡️ Зонтик активен!', color: '#0284c7', ttl: 1.5 });
+      if (cid === 'lucky_die') addDelta(this, p, 1, ' КАРТА');
+      else this.popups.push({ x: p.x, y: p.y - 42, text: '[Щит] Зонтик активен!', color: '#0284c7', ttl: 1.5 });
       return;
     }
     const others = this.players.filter(o => o.id !== p.id);
@@ -118,10 +118,10 @@ class RouletteEngine {
     const target = pool[randInt(pool.length)];
     if (cid === 'swap') {
       const t = p.tileIdx; p.tileIdx = target.tileIdx; target.tileIdx = t;
-      this.popups.push({ x: p.x, y: p.y - 42, text: `🔀 Свап с ${target.name}!`, color: '#a855f7', ttl: 1.6 });
+      this.popups.push({ x: p.x, y: p.y - 42, text: ` Свап с ${target.name}!`, color: '#a855f7', ttl: 1.6 });
     } else if (cid === 'magnet') {
       target.tileIdx = p.tileIdx;
-      this.popups.push({ x: p.x, y: p.y - 42, text: `🧲 Притянул ${target.name}!`, color: '#ec4899', ttl: 1.6 });
+      this.popups.push({ x: p.x, y: p.y - 42, text: ` Притянул ${target.name}!`, color: '#ec4899', ttl: 1.6 });
     }
     this.events.push({ type: 'chest_open', id: p.id, x: p.x, y: p.y });
   }
@@ -134,10 +134,10 @@ class RouletteEngine {
       if (onBonus.length > 0) {
         const chosen = onBonus[randInt(onBonus.length)];
         if (Math.random() < 0.65) {
-          addDelta(this, chosen, 1, '🎁 КОТ В МЕШКЕ');
+          addDelta(this, chosen, 1, ' КОТ В МЕШКЕ');
           if (!chosen.card && Math.random() < 0.7) grantRandomCard(this, chosen);
         } else {
-          addDelta(this, chosen, -1, '😼 ЦАРАПНУЛ');
+          addDelta(this, chosen, -1, '>:3 ЦАРАПНУЛ');
         }
       }
     }
@@ -153,7 +153,7 @@ class RouletteEngine {
     this.spinStartAngle = this.wheelAngle;
     this.spinEndAngle = this.wheelAngle + Math.PI * 6 + diff;
     this.lastTickStep = Math.floor(this.wheelAngle / segAngle);
-    this.eventSummary = '🎡 Колесо Судьбы крутится...';
+    this.eventSummary = ' Колесо Судьбы крутится...';
   }
 
   _beginResolve() {
@@ -181,11 +181,11 @@ class RouletteEngine {
     tied.forEach((p, idx) => {
       const roll = dicePool[idx];
       p.diceVal = roll;
-      this.popups.push({ x: p.x, y: p.y - 45, text: `🎲 #${roll}`, color: '#f59e0b', ttl: 2.2 });
+      this.popups.push({ x: p.x, y: p.y - 45, text: ` #${roll}`, color: '#f59e0b', ttl: 2.2 });
       if (roll < minRoll) { minRoll = roll; loser = p; }
     });
     this.tieLoserId = loser.id;
-    this.eventSummary = `⚖️ НИЧЬЯ НА ДНЕ! Короткая спичка: не повезло ${loser.name} (число ${minRoll})!`;
+    this.eventSummary = ` НИЧЬЯ НА ДНЕ! Короткая спичка: не повезло ${loser.name} (число ${minRoll})!`;
     this.events.push({ type: 'dice_roll' });
   }
 

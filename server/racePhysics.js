@@ -73,7 +73,7 @@ function stepRacerPhysics(eng, r, inp, dt) {
       r.nitro = clamp(r.nitro + bonus[r.driftLevel], 0, 100);
       r.vx += Math.cos(r.angle) * (45 + r.driftLevel * 22);
       r.vy += Math.sin(r.angle) * (45 + r.driftLevel * 22);
-      eng.effects.push({ id: eng.nextId++, kind: 'text', x: r.x, y: r.y - 22, color: r.driftLevel >= 3 ? '#9333ea' : '#0284c7', text: r.driftLevel === 3 ? '🟣 УЛЬТРА!' : r.driftLevel === 2 ? '🟠 СУПЕР!' : '🔵 ТУРБО!', t: 0.55, maxT: 0.55 });
+      eng.effects.push({ id: eng.nextId++, kind: 'text', x: r.x, y: r.y - 22, color: r.driftLevel >= 3 ? '#9333ea' : '#0284c7', text: r.driftLevel === 3 ? ' УЛЬТРА!' : r.driftLevel === 2 ? ' СУПЕР!' : ' ТУРБО!', t: 0.55, maxT: 0.55 });
       eng.events.push({ kind: 'dash', playerId: r.id, x: r.x, y: r.y });
     }
     r.driftDir = 0; r.driftCharge = 0; r.driftLevel = 0;
@@ -166,7 +166,7 @@ function stepTrackInteractions(eng, r, after) {
     for (const ramp of eng.track.jumpRamps) {
       if (Math.hypot(r.x - ramp.x, r.y - ramp.y) <= ramp.r + 14) {
         r.airTimer = 0.68; r.boostTimer = Math.max(r.boostTimer, 1.3); r.nitro = clamp(r.nitro + 18, 0, 100);
-        eng.effects.push({ id: eng.nextId++, kind: 'text', x: r.x, y: r.y - 24, color: '#0284c7', text: '🦘 ТРЮК!', t: 0.65, maxT: 0.65 });
+        eng.effects.push({ id: eng.nextId++, kind: 'text', x: r.x, y: r.y - 24, color: '#0284c7', text: ' ТРЮК!', t: 0.65, maxT: 0.65 });
         eng.events.push({ kind: 'spring', playerId: r.id, x: r.x, y: r.y });
       }
     }
@@ -188,7 +188,7 @@ function stepTrackInteractions(eng, r, after) {
         const a = sp.angle + k * Math.PI;
         const bx = sp.x + Math.cos(a) * (sp.arm * 0.55), by = sp.y + Math.sin(a) * (sp.arm * 0.55);
         if (Math.hypot(r.x - bx, r.y - by) <= 24) {
-          hitRacer(eng, r, 0.55, '⚙️ ТОЧИЛКА!');
+          hitRacer(eng, r, 0.55, ' ТОЧИЛКА!');
           break;
         }
       }
@@ -202,7 +202,7 @@ function stepTrackInteractions(eng, r, after) {
       r.boostTimer = Math.max(r.boostTimer, 1.15);
       r.sector = pt.exitSec;
       eng.effects.push({ id: eng.nextId++, kind: 'ring', x: pt.outX, y: pt.outY, radius: 44, color: '#8b5cf6', t: 0.4, maxT: 0.4 });
-      eng.effects.push({ id: eng.nextId++, kind: 'text', x: pt.outX, y: pt.outY - 26, color: '#7c3aed', text: '🌀 СРЕЗКА!', t: 0.75, maxT: 0.75 });
+      eng.effects.push({ id: eng.nextId++, kind: 'text', x: pt.outX, y: pt.outY - 26, color: '#7c3aed', text: ' СРЕЗКА!', t: 0.75, maxT: 0.75 });
       eng.events.push({ kind: 'blink', playerId: r.id, x: pt.outX, y: pt.outY });
     }
     for (const ink of eng.track.inkPatches) {
@@ -222,9 +222,9 @@ function stepTrackInteractions(eng, r, after) {
         r.finishOrder = ++eng.finishCounter;
         r.finishTime = eng.elapsed;
         if (eng.finishCountdown === null && eng.racers.filter(x => !x.finished).length > 1) eng.finishCountdown = 20;
-        eng.effects.push({ id: eng.nextId++, kind: 'text', x: r.x, y: r.y - 28, color: '#16a34a', text: `🏁 ФИНИШ #${r.finishOrder}!`, t: 1.4, maxT: 1.4 });
+        eng.effects.push({ id: eng.nextId++, kind: 'text', x: r.x, y: r.y - 28, color: '#16a34a', text: ` ФИНИШ #${r.finishOrder}!`, t: 1.4, maxT: 1.4 });
       } else {
-        eng.effects.push({ id: eng.nextId++, kind: 'text', x: r.x, y: r.y - 26, color: '#2563eb', text: `🏁 КРУГ ${r.lap}/${eng.lapsTotal}`, t: 1.0, maxT: 1.0 });
+        eng.effects.push({ id: eng.nextId++, kind: 'text', x: r.x, y: r.y - 26, color: '#2563eb', text: ` КРУГ ${r.lap}/${eng.lapsTotal}`, t: 1.0, maxT: 1.0 });
       }
     }
     r.sector = sec;

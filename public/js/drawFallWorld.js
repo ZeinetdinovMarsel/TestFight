@@ -93,7 +93,7 @@
         ctx.beginPath(); ctx.ellipse(sx, sy + 6, rr, rr * T, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#38bdf8';
         ctx.beginPath(); ctx.ellipse(sx, sy - (tr.bounceT > 0 ? 9 : 4), rr, rr * T, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.font = '15px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🚀', sx, sy - 1);
+        ctx.font = '15px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('', sx, sy - 1);
       });
     });
 
@@ -105,7 +105,7 @@
         ctx.beginPath(); ctx.ellipse(sx, sy + 5, fl.r * sc, fl.r * sc * T, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.fillStyle = fl.snapT > 0 ? '#f97316' : '#fbbf24';
         ctx.beginPath(); ctx.ellipse(sx, sy - (fl.snapT > 0 ? 8 : 2), fl.r * sc, fl.r * sc * T, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.font = '15px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('⚡', sx, sy + 2);
+        ctx.font = '15px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('[!]', sx, sy + 2);
       });
     });
 
@@ -115,7 +115,7 @@
         const [sx, sy] = proj(pad.x, pad.y, 2, camX);
         ctx.fillStyle = 'rgba(56, 189, 248, 0.35)'; ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 2.2;
         ctx.beginPath(); ctx.ellipse(sx, sy, pad.r, pad.r * T, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.font = '15px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('⏫', sx, sy + 4);
+        ctx.font = '15px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('^', sx, sy + 4);
       });
     });
 
@@ -145,7 +145,7 @@
         ctx.setLineDash([]);
         ctx.fillStyle = 'rgba(34, 211, 238, 0.42)'; ctx.strokeStyle = '#0e7490'; ctx.lineWidth = 2.2;
         ctx.beginPath(); ctx.ellipse(ax, ay, tb.r, tb.r * 0.72, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.font = '16px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🌀', ax, ay + 5);
+        ctx.font = '16px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('', ax, ay + 5);
         ctx.restore();
       });
     });
@@ -156,7 +156,7 @@
         const [sx, sy] = proj(hp.x, hp.y, 26, camX);
         ctx.strokeStyle = '#eab308'; ctx.lineWidth = 4.2; ctx.setLineDash([7, 4]); ctx.lineDashOffset = -now * 32;
         ctx.beginPath(); ctx.ellipse(sx, sy, 14, hp.r * 0.85, 0, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
-        ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('⚡', sx, sy + 5);
+        ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('[!]', sx, sy + 5);
       });
     });
 
@@ -178,7 +178,7 @@
         box(d.x - camX, d.y, d.w, d.h, 0, 44, d.revealFake ? '#94a3b8' : '#f472b6', d.revealFake ? '#475569' : '#be185d', '#3f3848');
         const [cx, cy] = proj(d.x + d.w * 0.5, d.y + d.h * 0.5, 22, camX);
         ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
-        ctx.fillText(d.revealFake ? '✖' : '?', cx, cy + 5);
+        ctx.fillText(d.revealFake ? 'X' : '?', cx, cy + 5);
       });
     });
 
@@ -193,7 +193,7 @@
         poly([p0, p1, p2, p3], Math.abs(tilt) > 0.35 ? '#fb923c' : '#fde047', '#78350f', 2, 0.44);
         const [cx, cy] = proj(sw.x + sw.w * 0.5, sw.y + sw.h * 0.5, 16, camX);
         ctx.fillStyle = '#451a03'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText(tilt > 0.08 ? '▼▼' : (tilt < -0.08 ? '▲▲' : '⚖'), cx, cy + 4);
+        ctx.fillText(tilt > 0.08 ? 'vv' : (tilt < -0.08 ? '^' : ''), cx, cy + 4);
       });
     });
   };

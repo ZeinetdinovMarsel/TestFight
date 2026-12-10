@@ -228,15 +228,18 @@ class AutobattleEngine {
         id: f.id, socketId: f.socketId, name: f.name, roleId: f.roleId,
         weaponKind: f.weapon.kind, weaponName: f.weaponName, color: f.color,
         race: f.race, raceName: f.raceName, raceIcon: f.raceIcon, scale: f.scale,
-        x: f.x, y: f.y, vx: f.vx, vy: f.vy, hp: f.hp, maxHp: f.maxHp, alive: f.alive,
-        angle: f.angle, flash: f.flash, attack: f.attack, guard: f.guard, slow: f.slow,
-        ultCharge: f.ultCharge, kills: f.kills, specialGlow: f.specialGlow, leap: f.leap
+        x: Math.round(f.x * 10) / 10, y: Math.round(f.y * 10) / 10,
+        vx: Math.round(f.vx), vy: Math.round(f.vy),
+        hp: Math.round(f.hp), maxHp: f.maxHp, alive: f.alive,
+        angle: Number((f.angle || 0).toFixed(2)), flash: Number((f.flash || 0).toFixed(2)),
+        attack: Number((f.attack || 0).toFixed(2)), guard: f.guard, slow: Number((f.slow || 0).toFixed(2)),
+        ultCharge: Math.round(f.ultCharge || 0), kills: f.kills || 0, specialGlow: Number((f.specialGlow || 0).toFixed(2)), leap: Number((f.leap || 0).toFixed(2))
       })),
       shots: this.shots.map(s => ({
-        x: s.x, y: s.y, vx: s.vx, vy: s.vy, kind: s.kind, small: s.small, color: s.owner ? s.owner.color : '#333'
+        x: Math.round(s.x), y: Math.round(s.y), vx: Math.round(s.vx), vy: Math.round(s.vy), kind: s.kind, small: s.small, color: s.owner ? s.owner.color : '#333'
       })),
       zones: this.zones.map(z => ({
-        kind: z.kind, x: z.x, y: z.y, r: z.r, t: z.t, max: z.max, color: z.owner ? z.owner.color : '#333'
+        kind: z.kind, x: Math.round(z.x), y: Math.round(z.y), r: Math.round(z.r), t: Number(z.t.toFixed(2)), max: z.max, color: z.owner ? z.owner.color : '#333'
       })),
       effects: this.effects.map(e => ({ ...e }))
     };

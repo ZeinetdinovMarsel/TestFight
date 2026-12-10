@@ -14,7 +14,7 @@ const MAX_OFFERS = 24;
 const MAX_ICE_QUEUE = 48;
 const MAX_RELAY_IN = 120;
 const MAX_RELAY_OUT = 60;
-const MAX_GUEST_ICE_PUSHES = 10;
+const MAX_GUEST_ICE_PUSHES = 20;
 const GUARD_LINE = "<?php http_response_code(403); exit; ?>\n";
 
 function respond(array $data, int $code = 200): void {
@@ -240,9 +240,21 @@ if ($role === 'host') {
         if (!is_string($m) || strlen($m) > 24576) continue;
         if (count($out) >= MAX_RELAY_OUT) {
           foreach ($out as $idx => $old) {
-            if (strpos($old, '{"type":"tick"') === 0) { array_splice($out, $idx, 1); break; }
+            if (strpos($old, '{"type":"tick"') === 0 && strpos($old, '"kf":1') === false
+              && (strpos($old, '"kfEv":[') === false || strpos($old, '"kfEv":[]') !== false)
+              && (strpos($old, '"g":[') === false || strpos($old, '"g":[]') !== false)
+              && (strpos($old, '"ev":[') === false || strpos($old, '"ev":[]') !== false)) {
+              array_splice($out, $idx, 1); break;
+            }
           }
-          if (count($out) >= MAX_RELAY_OUT) array_shift($out);
+          if (count($out) >= MAX_RELAY_OUT) {
+            $first = array_shift($out);
+            if (is_string($first) && strpos($first, "\x01C:") === 0) {
+              $parts = explode(':', $first, 4);
+              $cid = $parts[1] ?? '';
+              while ($cid !== '' && count($out) > 0 && strpos($out[0], "\x01C:" . $cid . ':') === 0) array_shift($out);
+            }
+          }
         }
         $out[] = $m;
       }

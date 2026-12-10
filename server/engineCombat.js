@@ -77,7 +77,7 @@ function knockoutFighter(eng, target, attacker) {
       eng.addXp(attacker, 24);
       eng.effects.push({
         id: eng.nextEntityId++, kind: 'text', x: attacker.x, y: attacker.y - 32, color: '#b45309',
-        text: isLeaderKill ? `👑 КОРОЛЬ СВЕРГНУТ! +${killPts}★` : attacker.streak >= 3 ? `🔥 СЕРИЯ x${attacker.streak}! +${killPts}★` : `💥 +${killPts}★`,
+        text: isLeaderKill ? `[1] КОРОЛЬ СВЕРГНУТ! +${killPts} зв.` : attacker.streak >= 3 ? `[x2] СЕРИЯ x${attacker.streak}! +${killPts} зв.` : ` +${killPts} зв.`,
         t: 1.25, maxT: 1.25
       });
     }

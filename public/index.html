@@ -4,20 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <title>Тетрадный Замес — Кто заказывает?</title>
-  <link rel="stylesheet" href="style.css?v=fix9">
+  <link rel="stylesheet" href="style.css?v=r21">
 </head>
 <body>
   <div class="page" id="appRoot">
     <!-- Top Header -->
     <header class="top" id="topHeader">
       <div class="top-left">
-        <h1 class="title">✏️ Тетрадный <span>Замес</span></h1>
+        <h1 class="title">Тетрадный <span>Замес</span></h1>
         <p class="sub" id="subTitle">Быстрая катка ~90 сек · Кто последний по очкам — <b>тот заказывает!</b></p>
       </div>
       <div class="top-right">
-        <button type="button" id="btnSound" class="button secondary btn-sm" title="Включить/выключить звук">🔊 Звук</button>
-        <button type="button" id="btnServerConfig" class="button secondary btn-sm" title="Адрес сервера">⚙ Сервер</button>
-        <button type="button" id="btnOpenAdmin" class="button secondary btn-sm" title="Панель организатора">🔑 Админ</button>
+        <button type="button" id="btnSound" class="button secondary btn-sm" title="Включить/выключить звук">Звук</button>
+        <button type="button" id="btnServerConfig" class="button secondary btn-sm" title="Адрес сервера">Сервер</button>
+        <button type="button" id="btnOpenAdmin" class="button secondary btn-sm" title="Панель организатора">Админ</button>
       </div>
     </header>
 
@@ -26,15 +26,15 @@
     <!-- Screen 1: Unified Gartic-Style Lobby -->
     <main id="lobbyView" class="lobby-view">
       <section class="card p2p-gate hidden" id="p2pGate">
-        <h2 class="section-title" style="margin-bottom:6px;">🌐 Игровая комната P2P (Beget)</h2>
+        <h2 class="section-title" style="margin-bottom:6px;">Игровая комната P2P (Beget)</h2>
         <p class="p2p-gate-sub">Хост запускает игру прямо в браузере, друзья заходят по 4-значному коду или ссылке.</p>
         <div class="p2p-gate-row">
           <input type="text" id="p2pGateName" class="input-text" maxlength="18" placeholder="Ваш никнейм...">
-          <button type="button" id="btnP2pCreate" class="button btn-primary-lg" style="margin:0;">🏠 Создать комнату</button>
+          <button type="button" id="btnP2pCreate" class="button btn-primary-lg" style="margin:0;">Создать комнату</button>
         </div>
         <div class="p2p-gate-join">
           <input type="text" id="p2pRoomInput" class="input-text p2p-code-input" maxlength="4" placeholder="КОД">
-          <button type="button" id="btnP2pJoin" class="button secondary">🚀 Войти по коду</button>
+          <button type="button" id="btnP2pJoin" class="button secondary">Войти по коду</button>
         </div>
         <div id="p2pGateStatus" class="p2p-gate-status hidden"></div>
       </section>
@@ -42,16 +42,16 @@
       <div class="p2p-banner hidden" id="p2pBanner">
         <div class="p2p-banner-left">
           <span>Комната: <strong id="p2pRoomCode" class="p2p-code-tag">----</strong></span>
-          <button type="button" id="btnP2pCopy" class="button secondary btn-xs">📋 Ссылка</button>
-          <span id="p2pHostWarn" class="p2p-host-warn hidden">⚠ Вы хост — не закрывайте и не сворачивайте вкладку</span>
+          <button type="button" id="btnP2pCopy" class="button secondary btn-xs">Ссылка</button>
+          <span id="p2pHostWarn" class="p2p-host-warn hidden">Вы хост — не закрывайте и не сворачивайте вкладку</span>
         </div>
-        <button type="button" id="btnP2pLeave" class="button danger btn-xs">✖ Выйти</button>
+        <button type="button" id="btnP2pLeave" class="button danger btn-xs">Выйти</button>
       </div>
 
       <section class="card mode-bar" id="modeBar">
         <div class="mode-bar-head">
-          <h2 class="section-title">🎮 Режим игры</h2>
-          <span class="mode-admin-hint" id="modeAdminHint">🔒 Режим и старт выбирает админ</span>
+          <h2 class="section-title">Режим игры</h2>
+          <span class="mode-admin-hint" id="modeAdminHint">Режим и старт выбирает админ</span>
         </div>
         <div class="mode-cards" id="modeCards"></div>
       </section>
@@ -69,13 +69,13 @@
               <label for="inputCustomColor">Цвет чернил</label>
               <div class="color-tools">
                 <span id="colorCurrentTag" class="color-hex-tag">#e11d48</span>
-                <button type="button" id="btnRandomColor" class="button secondary btn-xs" title="Случайный цвет чернил">🎲</button>
+                <button type="button" id="btnRandomColor" class="button secondary btn-xs" title="Случайный цвет чернил">Случайный</button>
               </div>
             </div>
             <div class="color-picker-wrap">
               <div id="colorSwatches" class="color-swatches"></div>
               <label class="color-picker-btn" id="customColorBtn" title="Выбрать любой цвет в палитре">
-                <span class="color-picker-inner" id="customColorPreview">🎨</span>
+                <span class="color-picker-inner" id="customColorPreview">RGB</span>
                 <input type="color" id="inputCustomColor" value="#e11d48" aria-label="Свой цвет чернил">
               </label>
             </div>
@@ -121,11 +121,11 @@
           </div>
 
           <div class="lobby-actions">
-            <button type="button" id="btnReady" class="button btn-primary-lg">⚔ ГОТОВ</button>
-            <button type="button" id="btnStartGame" class="button btn-start-admin hidden">▶ НАЧАТЬ ИГРУ</button>
-            <button type="button" id="btnSoloPractice" class="button secondary hidden">🤖 Начать с ботами</button>
-            <div id="nonAdminWaitNote" class="wait-admin-note">⏳ Игру запускает организатор (кнопка 🔑 Админ)</div>
-            <button type="button" id="btnToggleSpectator" class="button ghost">👁️ Смотреть без участия</button>
+            <button type="button" id="btnReady" class="button btn-primary-lg">ГОТОВ</button>
+            <button type="button" id="btnStartGame" class="button btn-start-admin hidden">НАЧАТЬ ИГРУ</button>
+            <button type="button" id="btnSoloPractice" class="button secondary hidden">Начать с ботами</button>
+            <div id="nonAdminWaitNote" class="wait-admin-note">Игру запускает организатор (кнопка Админ)</div>
+            <button type="button" id="btnToggleSpectator" class="button ghost">Смотреть без участия</button>
           </div>
         </section>
 
@@ -134,7 +134,7 @@
           <div class="section-head" style="flex-wrap:wrap; gap:8px;">
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
               <h2 class="section-title" id="selectorTitle">Выберите персонажа</h2>
-              <button type="button" id="btnRandomWeapon" class="button secondary btn-xs" title="Выбрать случайного персонажа">🎲 Случайная роль</button>
+              <button type="button" id="btnRandomWeapon" class="button secondary btn-xs" title="Выбрать случайного персонажа">Случайная роль</button>
             </div>
             <div style="display:flex; align-items:center; gap:8px;">
               <div class="rounds-pills" id="lobbyRoundsGroup" title="Количество раундов/кругов (меняет только админ)">
@@ -143,29 +143,29 @@
                 <button type="button" class="round-pill" data-rounds="2" disabled>2</button>
                 <button type="button" class="round-pill" data-rounds="3" disabled>3</button>
               </div>
-              <span class="race-legend hidden" id="autoRaceLegend">🛡️ Титаны · ⚡ Тени · 🔮 Мистики</span>
-              <span class="pill-info" id="durationPill">⏱ 1:30</span>
+              <span class="race-legend hidden" id="autoRaceLegend">Титаны · Тени · Мистики</span>
+              <span class="pill-info" id="durationPill">1:30</span>
             </div>
           </div>
           <div id="raceTrackPickerWrap" class="race-tracks-wrap hidden">
             <div class="race-tracks-head">
-              <span>🗺️ Трасса гонки (пул 10 карт) <small id="raceTrackAdminNote" style="color:#64748b;">— выбирает админ</small></span>
-              <button type="button" id="btnRandomTrack" class="button secondary btn-xs hidden" title="Выбрать случайную из 10 трасс">🎲 Выбрать случайно</button>
+              <span>Трасса гонки (пул 10 карт) <small id="raceTrackAdminNote" style="color:#64748b;">— выбирает админ</small></span>
+              <button type="button" id="btnRandomTrack" class="button secondary btn-xs hidden" title="Выбрать случайную из 10 трасс">Выбрать случайно</button>
             </div>
             <div id="raceTracksContainer" class="race-tracks-grid"></div>
           </div>
           <div id="fpsMapPickerWrap" class="race-tracks-wrap hidden">
             <div class="race-tracks-head">
-              <span>🗺️ Карта боя (Даст 2 · Офис · Мираж · Кеш) <small id="fpsMapAdminNote" style="color:#64748b;">— выбирает админ</small></span>
+              <span>Карта боя (Даст 2 · Офис · Мираж · Кеш) <small id="fpsMapAdminNote" style="color:#64748b;">— выбирает админ</small></span>
               <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;">
-                <span>🎯 Сенса мыши:</span>
+                <span>Сенса мыши:</span>
                 <input type="range" id="fpsSensLobby" min="0.3" max="3.0" step="0.1" value="1.0" style="width:95px;accent-color:#1e293b;" />
                 <span id="fpsSensLobbyVal" style="min-width:34px;">1.0x</span>
               </label>
             </div>
             <div id="fpsMapsContainer" class="race-tracks-grid"></div>
             <div class="race-tracks-head" style="margin-top:8px;">
-              <span>🎨 Скин оружия <small id="fpsSkinSelectedName" style="color:#0284c7;"></small></span>
+              <span>Скин оружия <small id="fpsSkinSelectedName" style="color:#0284c7;"></small></span>
             </div>
             <div id="fpsSkinsContainer" class="race-tracks-grid"></div>
           </div>
@@ -190,17 +190,17 @@
       <div class="hud-top">
         <div class="hud-left">
           <div id="hudRoundBadge" class="hud-pill round-badge hidden">Раунд 1/3</div>
-          <div id="hudTimer" class="hud-pill timer-pill">⏱ 1:30</div>
-          <div id="hudPhaseBadge" class="hud-pill phase-pill hidden">⚡ ЖАРА x2!</div>
-          <div id="hudSpectatorBadge" class="hud-pill spec-pill hidden">👁️ Зритель</div>
+          <div id="hudTimer" class="hud-pill timer-pill">1:30</div>
+          <div id="hudPhaseBadge" class="hud-pill phase-pill hidden">ЖАРА x2!</div>
+          <div id="hudSpectatorBadge" class="hud-pill spec-pill hidden">Зритель</div>
         </div>
 
         <div class="hud-center" id="hudLastWarning">
-          👑 Король арены: <strong id="hudLeaderName">—</strong>
+          Король арены: <strong id="hudLeaderName">—</strong>
         </div>
 
         <div class="hud-right">
-          <div class="hud-pill" id="hudMyStats">🏆 — · ★ 0</div>
+          <div class="hud-pill" id="hudMyStats">— · 0</div>
           <button type="button" id="btnArenaExitSpec" class="button secondary btn-xs hidden">В лобби</button>
         </div>
       </div>
@@ -220,11 +220,11 @@
             <div class="touch-base" id="moveBase"><div class="touch-knob" id="moveKnob"></div></div>
           </div>
           <div id="touchAimZone" class="touch-stick-zone right">
-            <div class="touch-base aim-base" id="aimBase"><div class="touch-knob aim-knob" id="aimKnob">🔥</div></div>
+            <div class="touch-base aim-base" id="aimBase"><div class="touch-knob aim-knob" id="aimKnob">ОГОНЬ</div></div>
           </div>
-          <button type="button" id="btnTouchSpecial" class="touch-skill-btn touch-e">⚡ E</button>
-          <button type="button" id="btnTouchReflect" class="touch-skill-btn touch-q">🛡️ Q</button>
-          <button type="button" id="btnTouchDash" class="touch-dash-btn">💨 РЫВОК</button>
+          <button type="button" id="btnTouchSpecial" class="touch-skill-btn touch-e">E</button>
+          <button type="button" id="btnTouchReflect" class="touch-skill-btn touch-q">Q</button>
+          <button type="button" id="btnTouchDash" class="touch-dash-btn">РЫВОК</button>
         </div>
       </div>
 
@@ -242,15 +242,15 @@
 
         <div class="abilities-bar">
           <button type="button" class="ab-chip" id="hudDashChip" title="Пробел / ПКМ — Рывок">
-            <span>[Пробел] <b id="hudDashLabel">💨</b></span>
+            <span>[Пробел] <b id="hudDashLabel">Рывок</b></span>
             <div class="dash-bar-track"><div id="hudDashFill" class="dash-bar-fill"></div></div>
           </button>
           <button type="button" class="ab-chip ab-e" id="hudSpecialChip" title="E — Спецприём оружия">
-            <span>[E] <b id="hudSpecialLabel">⚡</b></span>
+            <span>[E] <b id="hudSpecialLabel">Скилл</b></span>
             <div class="dash-bar-track"><div id="hudSpecialFill" class="dash-bar-fill spec-fill"></div></div>
           </button>
           <button type="button" class="ab-chip ab-q" id="hudReflectChip" title="Q — Отразить вражеские пули">
-            <span>[Q] <b id="hudReflectLabel">🛡️</b></span>
+            <span>[Q] <b id="hudReflectLabel">Щит</b></span>
             <div class="dash-bar-track"><div id="hudReflectFill" class="dash-bar-fill ref-fill"></div></div>
           </button>
         </div>
@@ -259,21 +259,21 @@
       <!-- Slim Race Telemetry & Skills Bar -->
       <div class="hud-bottom hidden" id="raceHudBar">
         <div class="race-stats-strip">
-          <div class="hud-pill" id="racePlacePill">🏆 #1 / 4</div>
-          <div class="hud-pill" id="raceLapPill">🏁 Круг 1/2</div>
+          <div class="hud-pill" id="racePlacePill">#1 / 4</div>
+          <div class="hud-pill" id="raceLapPill">Круг 1/2</div>
           <div class="hud-pill" id="raceSpeedPill">0 км/ч</div>
           <div class="hud-pill hidden" id="raceEventPill"></div>
         </div>
         <div class="nitro-block">
-          <div class="xp-head"><span>🔥 НИТРО [Shift]</span><span id="raceDriftTag" style="color:#0284c7;"></span></div>
+          <div class="xp-head"><span>НИТРО [Shift]</span><span id="raceDriftTag" style="color:#0284c7;"></span></div>
           <div class="xp-bar-track"><div id="raceNitroFill" class="nitro-bar-fill"></div></div>
         </div>
         <div class="abilities-bar">
           <button type="button" class="ab-chip ab-e" id="raceItemChip" title="[E / ЛКМ] Предмет из коробки">
-            <span>[E] Предмет: <b id="raceItemLabel">❓ —</b></span>
+            <span>[E] Предмет: <b id="raceItemLabel">—</b></span>
           </button>
           <button type="button" class="ab-chip ab-q" id="raceSkillChip" title="[Q] Уникальный скилл карта">
-            <span>[Q] <b id="raceSkillLabel">⚡ ✓</b></span>
+            <span>[Q] <b id="raceSkillLabel">Готов</b></span>
             <div class="dash-bar-track"><div id="raceSkillFill" class="dash-bar-fill ref-fill"></div></div>
           </button>
         </div>
@@ -294,7 +294,7 @@
     <div class="admin-panel-box">
       <div class="section-head">
         <h3 style="margin:0;">Панель Организатора</h3>
-        <button type="button" id="btnCloseAdmin" class="btn-step">✕</button>
+        <button type="button" id="btnCloseAdmin" class="btn-step">X</button>
       </div>
 
       <form id="adminLoginForm" onsubmit="return false;" style="margin-top:12px;">
@@ -310,8 +310,8 @@
       </form>
 
       <div id="adminControls" class="admin-actions hidden">
-        <button type="button" id="btnAdminStart" class="button">▶ Запустить матч сейчас</button>
-        <button type="button" id="btnAdminReset" class="button danger">↺ Вернуть всех в лобби</button>
+        <button type="button" id="btnAdminStart" class="button">Запустить матч сейчас</button>
+        <button type="button" id="btnAdminReset" class="button danger">Вернуть всех в лобби</button>
 
         <div class="admin-settings-grid">
           <div>
@@ -350,94 +350,101 @@
     </div>
   </div>
 
-  <script src="/shared/arenaConfig.js"></script>
-  <script src="/shared/weaponsCore.js"></script>
-  <script src="/shared/weaponsExpanded.js"></script>
-  <script src="/shared/weaponsMore.js"></script>
-  <script src="/shared/physics.js"></script>
-  <script src="/shared/mapGenerator.js"></script>
-  <script src="/shared/autobattleRoles.js"></script>
-  <script src="/shared/raceKarts.js"></script>
-  <script src="/shared/raceTracks.js"></script>
-  <script src="/shared/raceConfig.js"></script>
-  <script src="/shared/fallguysExtraCourses.js"></script>
-  <script src="/shared/fallguysMoreCourses.js"></script>
-  <script src="/shared/fallguysGenChunks.js"></script>
-  <script src="/shared/fallguysGenerator.js"></script>
-  <script src="/shared/fallguysCourses.js"></script>
-  <script src="/shared/rouletteConfig.js"></script>
-  <script src="/shared/boardConfig.js"></script>
-  <script src="/shared/slotsConfig.js"></script>
-  <script src="/shared/derbyConfig.js"></script>
-  <script src="/shared/randomFairness.js"></script>
-  <script src="/shared/fpsMaps.js"></script>
-  <script src="/shared/fpsConfig.js"></script>
-  <script src="/shared/fpsPhysics.js"></script>
-  <script src="/shared/fpsGameModes.js"></script>
-  <script src="/shared/gameModes.js"></script>
-  <script src="/shared/constants.js"></script>
-  <script src="js/appState.js"></script>
-  <script src="js/sound.js"></script>
-  <script src="js/raceAudio.js"></script>
-  <script src="js/sketchEngine.js"></script>
-  <script src="js/drawWeapons.js"></script>
-  <script src="js/drawProjectiles.js"></script>
-  <script src="js/drawWorld.js"></script>
-  <script src="js/drawActors.js"></script>
-  <script src="js/drawAutoZones.js"></script>
-  <script src="js/drawAutobattle.js"></script>
-  <script src="js/drawRaceDecor.js"></script>
-  <script src="js/drawRaceTrack.js"></script>
-  <script src="js/drawRaceEvents.js"></script>
-  <script src="js/drawCarBodies.js"></script>
-  <script src="js/drawKartModels.js"></script>
-  <script src="js/drawRaceActors.js"></script>
-  <script src="js/drawFallGeo25D.js"></script>
-  <script src="js/drawFallWorld.js"></script>
-  <script src="js/drawFallTraps.js"></script>
-  <script src="js/drawFallActors.js"></script>
-  <script src="js/drawRoulette.js"></script>
-  <script src="js/drawBoard.js"></script>
-  <script src="js/drawSlots.js"></script>
-  <script src="js/drawDerby.js"></script>
-  <script src="js/fpsNetcode.js"></script>
-  <script src="js/fpsTextures.js"></script>
-  <script src="js/fpsSoldiers.js"></script>
-  <script src="js/fpsFx.js"></script>
-  <script src="js/fpsSprites.js"></script>
-  <script src="js/fpsRaycast.js?v=three1"></script>
-  <script src="js/fpsViewmodels.js?v=view9"></script>
-  <script src="js/fpsHud.js?v=three7"></script>
-  <script src="js/fpsBuyMenu.js"></script>
-  <script src="js/modeRegistry.js"></script>
-  <script src="js/weaponLobby.js"></script>
-  <script src="js/arenaUi.js"></script>
-  <script src="js/autobattleUi.js"></script>
-  <script src="js/raceUi.js"></script>
-  <script src="js/fallUi.js"></script>
-  <script src="js/rouletteUi.js"></script>
-  <script src="js/boardUi.js"></script>
-  <script src="js/slotsUi.js"></script>
-  <script src="js/derbyUi.js"></script>
-  <script src="js/fpsUi.js"></script>
-  <script src="js/autobattleLobby.js"></script>
-  <script src="js/raceLobby.js"></script>
-  <script src="js/fpsLobby.js"></script>
-  <script src="js/colorPicker.js"></script>
-  <script src="js/lobbyUi.js"></script>
-  <script src="js/hudOverlays.js"></script>
-  <script src="js/eventsSync.js"></script>
-  <script src="js/p2pCodec.js?v=turn1"></script>
-  <script src="js/p2pRequire.js"></script>
-  <script src="js/p2pHost.js"></script>
-  <script src="js/p2pClient.js"></script>
-  <script src="js/p2pLobby.js"></script>
-  <script src="js/network.js?v=dedicated1"></script>
-  <script src="js/inputControls.js"></script>
+  <script src="/shared/arenaConfig.js?v=r21"></script>
+  <script src="/shared/weaponsCore.js?v=r21"></script>
+  <script src="/shared/weaponsExpanded.js?v=r21"></script>
+  <script src="/shared/weaponsMore.js?v=r21"></script>
+  <script src="/shared/physics.js?v=r21"></script>
+  <script src="/shared/mapGenerator.js?v=r21"></script>
+  <script src="/shared/autobattleRoles.js?v=r21"></script>
+  <script src="/shared/raceKarts.js?v=r21"></script>
+  <script src="/shared/raceTracks.js?v=r21"></script>
+  <script src="/shared/raceConfig.js?v=r21"></script>
+  <script src="/shared/fallguysExtraCourses.js?v=r21"></script>
+  <script src="/shared/fallguysMoreCourses.js?v=r21"></script>
+  <script src="/shared/fallguysGenChunks.js?v=r21"></script>
+  <script src="/shared/fallguysGenerator.js?v=r21"></script>
+  <script src="/shared/fallguysCourses.js?v=r21"></script>
+  <script src="/shared/rouletteConfig.js?v=r21"></script>
+  <script src="/shared/boardConfig.js?v=r21"></script>
+  <script src="/shared/slotsConfig.js?v=r21"></script>
+  <script src="/shared/derbyConfig.js?v=r21"></script>
+  <script src="/shared/randomFairness.js?v=r21"></script>
+  <script src="/shared/fpsMaps.js?v=r21"></script>
+  <script src="/shared/fpsConfig.js?v=r21"></script>
+  <script src="/shared/fpsPhysics.js?v=r21"></script>
+  <script src="/shared/kothConfig.js?v=r21"></script>
+  <script src="/shared/fpsGameModes.js?v=r21"></script>
+  <script src="/shared/gameModes.js?v=r21"></script>
+  <script src="/shared/constants.js?v=r21"></script>
+  <script src="js/appState.js?v=r21"></script>
+  <script src="js/sketchIcons.js?v=r21"></script>
+  <script src="js/sound.js?v=r21"></script>
+  <script src="js/raceAudio.js?v=r21"></script>
+  <script src="js/sketchEngine.js?v=r21"></script>
+  <script src="js/drawWeapons.js?v=r21"></script>
+  <script src="js/drawProjectiles.js?v=r21"></script>
+  <script src="js/drawWorld.js?v=r21"></script>
+  <script src="js/drawActors.js?v=r21"></script>
+  <script src="js/drawAutoZones.js?v=r21"></script>
+  <script src="js/drawAutobattle.js?v=r21"></script>
+  <script src="js/drawRaceDecor.js?v=r21"></script>
+  <script src="js/drawRaceTrack.js?v=r21"></script>
+  <script src="js/drawRaceEvents.js?v=r21"></script>
+  <script src="js/drawCarBodies.js?v=r21"></script>
+  <script src="js/drawKartModels.js?v=r21"></script>
+  <script src="js/drawRaceActors.js?v=r21"></script>
+  <script src="js/drawFallGeo25D.js?v=r21"></script>
+  <script src="js/drawFallWorld.js?v=r21"></script>
+  <script src="js/drawFallTraps.js?v=r21"></script>
+  <script src="js/drawFallActors.js?v=r21"></script>
+  <script src="js/drawRoulette.js?v=r21"></script>
+  <script src="js/drawBoard.js?v=r21"></script>
+  <script src="js/drawSlots.js?v=r21"></script>
+  <script src="js/drawDerby.js?v=r21"></script>
+  <script src="js/fpsNetcode.js?v=r21"></script>
+  <script src="js/fpsTextures.js?v=r21"></script>
+  <script src="js/fpsSoldiers.js?v=r21"></script>
+  <script src="js/fpsFx.js?v=r21"></script>
+  <script src="js/fpsSprites.js?v=r21"></script>
+  <script src="js/fpsRaycast.js?v=r21"></script>
+  <script src="js/fpsViewmodels.js?v=r21"></script>
+  <script src="js/fpsHud.js?v=r21"></script>
+  <script src="js/fpsBuyMenu.js?v=r21"></script>
+  <script src="js/modeRegistry.js?v=r21"></script>
+  <script src="js/weaponLobby.js?v=r21"></script>
+  <script src="js/arenaUi.js?v=r21"></script>
+  <script src="js/autobattleUi.js?v=r21"></script>
+  <script src="js/raceUi.js?v=r21"></script>
+  <script src="js/fallUi.js?v=r21"></script>
+  <script src="js/rouletteUi.js?v=r21"></script>
+  <script src="js/boardUi.js?v=r21"></script>
+  <script src="js/slotsUi.js?v=r21"></script>
+  <script src="js/derbyUi.js?v=r21"></script>
+  <script src="js/fpsUi.js?v=r21"></script>
+  <script src="js/kothUi.js?v=r21"></script>
+  <script src="js/autobattleLobby.js?v=r21"></script>
+  <script src="js/raceLobby.js?v=r21"></script>
+  <script src="js/fpsLobby.js?v=r21"></script>
+  <script src="js/colorPicker.js?v=r21"></script>
+  <script src="js/lobbyUi.js?v=r21"></script>
+  <script src="js/hudOverlays.js?v=r21"></script>
+  <script src="js/eventsSync.js?v=r21"></script>
+  <script src="js/p2pCodec.js?v=r21"></script>
+  <script src="js/p2pRequire.js?v=r21"></script>
+  <script src="js/p2pHost.js?v=r21"></script>
+  <script src="js/p2pClient.js?v=r21"></script>
+  <script src="js/p2pLobby.js?v=r21"></script>
+  <script src="js/network.js?v=r21"></script>
+  <script src="js/inputControls.js?v=r21"></script>
   <script src="vendor/three.min.js"></script>
-  <script src="js/threeFpsFx.js?v=three5"></script>
-  <script src="js/threeFpsPlayers.js?v=three8"></script>
-  <script src="js/threeFps.js?v=three7"></script>
-  <script src="client.js?v=canvas1"></script>
+  <script src="js/threeSketch.js?v=r21"></script>
+  <script src="js/threeFpsWeapons.js?v=r21"></script>
+  <script src="js/threeFpsMap.js?v=r21"></script>
+  <script src="js/threeFpsPlayers.js?v=r21"></script>
+  <script src="js/threeFpsFx.js?v=r21"></script>
+  <script src="js/threeFps.js?v=r21"></script>
+  <script src="js/threePartyKoth.js?v=r21"></script>
+  <script src="client.js?v=r21"></script>
 </body>
 </html>

@@ -6,23 +6,23 @@
 
   const BIOMES = [
     {
-      id: 'slime_factory', name: 'Слизневый Завод', icon: '🧪',
+      id: 'slime_factory', name: 'Слизневый Завод', icon: '',
       palette: { floorBg: 'rgba(255, 253, 244, 0.72)', gridCol: 'rgba(130, 165, 195, 0.24)', cliffCol: '#64748b', pitWallA: '#334155', pitWallB: '#475569', pitFloor: '#581c87', bubbleCol: 'rgba(232, 121, 249, 0.42)', rimCol: '#facc15', dark: false }
     },
     {
-      id: 'volcano_lava', name: 'Лавовый Каньон', icon: '🌋',
+      id: 'volcano_lava', name: 'Лавовый Каньон', icon: '',
       palette: { floorBg: 'rgba(254, 243, 199, 0.76)', gridCol: 'rgba(217, 119, 6, 0.22)', cliffCol: '#44403c', pitWallA: '#292524', pitWallB: '#57534e', pitFloor: '#991b1b', bubbleCol: 'rgba(251, 146, 60, 0.56)', rimCol: '#fb923c', dark: false }
     },
     {
-      id: 'ice_peaks', name: 'Ледяные Пики', icon: '❄️',
+      id: 'ice_peaks', name: 'Ледяные Пики', icon: '',
       palette: { floorBg: 'rgba(240, 249, 255, 0.80)', gridCol: 'rgba(56, 189, 248, 0.25)', cliffCol: '#0284c7', pitWallA: '#0c4a6e', pitWallB: '#0369a1', pitFloor: '#164e63', bubbleCol: 'rgba(125, 211, 252, 0.45)', rimCol: '#e0f2fe', dark: false }
     },
     {
-      id: 'cosmic_neon', name: 'Космо-Неон', icon: '🪐',
+      id: 'cosmic_neon', name: 'Космо-Неон', icon: '',
       palette: { floorBg: 'rgba(30, 41, 59, 0.88)', gridCol: 'rgba(56, 189, 248, 0.20)', cliffCol: '#4338ca', pitWallA: '#1e1b4b', pitWallB: '#312e81', pitFloor: '#090d16', bubbleCol: 'rgba(34, 211, 238, 0.44)', rimCol: '#22d3ee', dark: true }
     },
     {
-      id: 'castle_moat', name: 'Замок Бонкуса', icon: '🏰',
+      id: 'castle_moat', name: 'Замок Бонкуса', icon: '',
       palette: { floorBg: 'rgba(245, 239, 224, 0.78)', gridCol: 'rgba(120, 113, 108, 0.24)', cliffCol: '#57534e', pitWallA: '#44403c', pitWallB: '#78716c', pitFloor: '#064e3b', bubbleCol: 'rgba(52, 211, 153, 0.40)', rimCol: '#fde047', dark: false }
     }
   ];

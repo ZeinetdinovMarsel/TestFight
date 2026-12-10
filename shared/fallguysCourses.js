@@ -6,7 +6,7 @@
 
   const BASE_COURSES = [
     {
-      id: 'whirly_yeet', name: 'Вертушка и Перчатки', icon: '🔨',
+      id: 'whirly_yeet', name: 'Вертушка и Перчатки', icon: '',
       desc: 'Зигзаг через стены, боксёрские перчатки и переправа по платформам!',
       w: 3650, h: 660, finishX: 3440, checkpoints: [1080, 2180, 2940],
       walls: [{ x: 420, y: 240, w: 34, h: 388 }, { x: 820, y: 32, w: 34, h: 388 }, { x: 1620, y: 32, w: 34, h: 210 }, { x: 1620, y: 418, w: 34, h: 210 }, { x: 2660, y: 210, w: 34, h: 418 }],
@@ -24,7 +24,7 @@
       yeetuses: [{ x: 2800, y: 130, arm: 82, speed: 4.9 }]
     },
     {
-      id: 'door_hoops', name: 'Двери и Кольца', icon: '🚪',
+      id: 'door_hoops', name: 'Двери и Кольца', icon: '',
       desc: 'Пробивай верные двери, хватай золотые кольца и берегись вентиляторов!',
       w: 3550, h: 660, finishX: 3350, checkpoints: [1120, 2240],
       walls: [{ x: 1320, y: 260, w: 34, h: 368 }, { x: 2440, y: 32, w: 34, h: 358 }],
@@ -40,7 +40,7 @@
       doorRows: [{ x: 640, lanes: 5, realCount: 2 }, { x: 990, lanes: 5, realCount: 2 }, { x: 1680, lanes: 5, realCount: 2 }, { x: 2180, lanes: 5, realCount: 2 }, { x: 2740, lanes: 5, realCount: 2 }]
     },
     {
-      id: 'lily_leapers', name: 'Лили-Прыг', icon: '🌸',
+      id: 'lily_leapers', name: 'Лили-Прыг', icon: '',
       desc: 'Огромное озеро слизи! Прыгай по барабанам-лилиям под ветром вентиляторов!',
       w: 3550, h: 660, finishX: 3340, checkpoints: [1100, 2240],
       walls: [{ x: 340, y: 32, w: 32, h: 320 }, { x: 1160, y: 290, w: 32, h: 338 }, { x: 2340, y: 32, w: 32, h: 320 }],
@@ -57,7 +57,7 @@
       geysers: [{ x: 1290, y: 410, r: 42, period: 2.4, phase: 0, fx: 340, fy: 0 }]
     },
     {
-      id: 'hex_tile_mania', name: 'Хрупкий Мост и Катки', icon: '🟦',
+      id: 'hex_tile_mania', name: 'Хрупкий Мост и Катки', icon: '',
       desc: 'Ломающиеся плитки, катки для прыжков и стены-ловушки!',
       w: 3550, h: 660, finishX: 3340, checkpoints: [1080, 2120, 2860],
       walls: [{ x: 380, y: 240, w: 32, h: 388 }, { x: 1120, y: 32, w: 32, h: 200 }, { x: 1120, y: 428, w: 32, h: 200 }, { x: 2040, y: 32, w: 32, h: 360 }],
@@ -73,7 +73,7 @@
       tiles: [{ x: 500, cols: 6, rows: 5, tileW: 90, tileH: 108, startY: 60 }, { x: 1260, cols: 7, rows: 5, tileW: 90, tileH: 108, startY: 60 }, { x: 2220, cols: 6, rows: 5, tileW: 90, tileH: 108, startY: 60 }]
     },
     {
-      id: 'fruit_chute', name: 'Пушечный Штурм', icon: '💣',
+      id: 'fruit_chute', name: 'Пушечный Штурм', icon: '',
       desc: 'Залпы ядрами по всем полосам, обратные ленты и ледяной финиш!',
       w: 3650, h: 660, finishX: 3450, checkpoints: [1100, 2200, 2940],
       walls: [{ x: 760, y: 32, w: 34, h: 210 }, { x: 760, y: 418, w: 34, h: 210 }, { x: 1580, y: 230, w: 34, h: 398 }, { x: 2560, y: 32, w: 34, h: 398 }],

@@ -68,7 +68,7 @@
     if (customBtn && customPrev) {
       customBtn.classList.toggle('selected', !isPreset);
       customPrev.style.background = isPreset ? 'rgba(255, 253, 244, 0.92)' : state.myColor;
-      customPrev.textContent = isPreset ? '🎨' : '';
+      customPrev.textContent = isPreset ? '' : '';
     }
     if (customInput && syncInput && customInput.value.toLowerCase() !== state.myColor) {
       customInput.value = state.myColor;

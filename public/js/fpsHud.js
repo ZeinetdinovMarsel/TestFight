@@ -14,27 +14,32 @@
       ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(0, H / 2); ctx.lineTo(W, H / 2); ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, H); ctx.stroke();
     } else if (!cam.isSpec) {
-      const gap = 6 + (cam.recoil || 0) * 14;
-      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.6;
+      const cw = FPS_WEAPONS[cam.wIdx] || {};
+      const spreadGap = (cw.spread || 0.015) * 240 + (cam.recoil || 0) * 16 + (Math.abs(net.camKickPitch || 0) * 110);
+      const gap = Math.max(4, Math.min(28, spreadGap));
+      ctx.strokeStyle = '#fffdf5'; ctx.lineWidth = 3.2;
       ctx.beginPath();
-      ctx.moveTo(W / 2 - gap - 9, H / 2); ctx.lineTo(W / 2 - gap, H / 2);
-      ctx.moveTo(W / 2 + gap, H / 2); ctx.lineTo(W / 2 + gap + 9, H / 2);
-      ctx.moveTo(W / 2, H / 2 - gap - 9); ctx.lineTo(W / 2, H / 2 - gap);
-      ctx.moveTo(W / 2, H / 2 + gap); ctx.lineTo(W / 2, H / 2 + gap + 9);
+      ctx.moveTo(W / 2 - gap - 8, H / 2); ctx.lineTo(W / 2 - gap, H / 2);
+      ctx.moveTo(W / 2 + gap, H / 2); ctx.lineTo(W / 2 + gap + 8, H / 2);
+      ctx.moveTo(W / 2, H / 2 - gap - 8); ctx.lineTo(W / 2, H / 2 - gap);
+      ctx.moveTo(W / 2, H / 2 + gap); ctx.lineTo(W / 2, H / 2 + gap + 8);
+      ctx.stroke();
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.6;
       ctx.stroke();
     }
     if (net.meHud.hitMarker > 0) {
       const hs = net.meHud.hitHs;
+      const hm = 5 + (net.meHud.hitMarker / 0.25) * 4;
       ctx.strokeStyle = hs ? '#dc2626' : '#0f172a'; ctx.lineWidth = hs ? 3.5 : 2.5;
       ctx.beginPath();
-      ctx.moveTo(W / 2 - 14, H / 2 - 14); ctx.lineTo(W / 2 - 5, H / 2 - 5);
-      ctx.moveTo(W / 2 + 14, H / 2 - 14); ctx.lineTo(W / 2 + 5, H / 2 - 5);
-      ctx.moveTo(W / 2 - 14, H / 2 + 14); ctx.lineTo(W / 2 - 5, H / 2 + 5);
-      ctx.moveTo(W / 2 + 14, H / 2 + 14); ctx.lineTo(W / 2 + 5, H / 2 + 5);
+      ctx.moveTo(W / 2 - 14, H / 2 - 14); ctx.lineTo(W / 2 - hm, H / 2 - hm);
+      ctx.moveTo(W / 2 + 14, H / 2 - 14); ctx.lineTo(W / 2 + hm, H / 2 - hm);
+      ctx.moveTo(W / 2 - 14, H / 2 + 14); ctx.lineTo(W / 2 - hm, H / 2 + hm);
+      ctx.moveTo(W / 2 + 14, H / 2 + 14); ctx.lineTo(W / 2 + hm, H / 2 + hm);
       ctx.stroke();
       if (net.meHud.hitDmg > 0) {
-        ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = hs ? '#facc15' : '#ef4444';
-        ctx.fillText(hs ? `🎯 HEADSHOT -${net.meHud.hitDmg}` : `-${net.meHud.hitDmg}`, W / 2, H / 2 + 30);
+        ctx.font = 'bold 14px "Comic Sans MS", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = hs ? '#facc15' : '#ef4444';
+        ctx.fillText(hs ? `В ГОЛОВУ -${net.meHud.hitDmg}` : `-${net.meHud.hitDmg}`, W / 2, H / 2 + 30);
       }
     }
     if (nowPerf < net.meHud.dmgUntil && net.meHud.dmgDir !== null) {
@@ -94,10 +99,16 @@
     if (net.isGg) {
       const cw = FPS_WEAPONS[cam.wIdx] || FPS_WEAPONS[0];
       const lv = cam.isSpec ? (net.ggLevels.get(cam.idx) ?? net.ggLevel) : net.ggLevel;
-      ctx.fillStyle = '#0f172a'; ctx.fillText(`🏆 Ур.${Math.min(8, lv + 1)}/8: ${cw.short} · ${net.map.name}`, W / 2 - 126, 32);
+      ctx.fillStyle = '#0f172a'; ctx.fillText(`Ур.${Math.min(8, lv + 1)}/8: ${cw.short} · ${net.map.name}`, W / 2 - 126, 32);
     } else if (net.isFfa) {
       const top = remote.slice().sort((a, b) => b.score - a.score)[0];
-      ctx.fillStyle = '#0f172a'; ctx.fillText(`${net.isLoot ? '🎒' : '💀'} ${net.map.name} · 👑 ${top ? top.name.slice(0, 8) : '—'} (${top ? top.score : 0})`, W / 2 - 128, 32);
+      ctx.fillStyle = '#0f172a'; ctx.fillText(`${net.isLoot ? 'ЛУТ' : 'DM'} · ${net.map.name} · ${top ? top.name.slice(0, 8) : '—'} (${top ? top.score : 0})`, W / 2 - 128, 32);
+    } else if (net.isInfect) {
+      const zCnt = remote.filter(p => p.alive && p.team === 'T').length;
+      const hCnt = remote.filter(p => p.alive && p.team === 'CT').length;
+      ctx.fillStyle = '#2563eb'; ctx.fillText(`Выж ${hCnt}`, W / 2 - 126, 32);
+      ctx.fillStyle = '#0f172a'; ctx.fillText(`Вирус ${net.map.name.slice(0, 6)}`, W / 2 - 48, 32);
+      ctx.fillStyle = '#7e22ce'; ctx.fillText(`${zCnt} Зомби`, W / 2 + 64, 32);
     } else {
       ctx.fillStyle = '#2563eb'; ctx.fillText(`CT ${net.roundInfo.ctWins}`, W / 2 - 126, 32);
       ctx.fillStyle = '#0f172a'; ctx.fillText(`${net.map.name.slice(0, 7)} R${net.roundInfo.num}`, W / 2 - 48, 32);
@@ -105,31 +116,37 @@
     }
     if (net.modeId === 'fps' && net.c4.state === 'planted') {
       ctx.fillStyle = '#dc2626'; ctx.fillRect(W / 2 - 80, 48, 160, 22);
-      ctx.fillStyle = '#fff'; ctx.fillText(`💣 C4 (${net.c4.site}): ${Math.ceil(net.c4.bombLeft)}с`, W / 2 - 66, 64);
+      ctx.fillStyle = '#fff'; ctx.fillText(`C4 (${net.c4.site}): ${Math.ceil(net.c4.bombLeft)}с`, W / 2 - 58, 64);
     }
     if (!cam.isSpec && net.meHud.interactProg > 0) {
       ctx.fillStyle = 'rgba(15,23,42,0.85)'; ctx.fillRect(W / 2 - 110, H - 108, 220, 22);
       ctx.fillStyle = '#facc15'; ctx.fillRect(W / 2 - 106, H - 104, 212 * net.meHud.interactProg, 14);
-      ctx.fillStyle = '#fff'; ctx.font = 'bold 12px sans-serif';
-      ctx.fillText(cam.team === 'T' ? '💣 СТАВИМ C4...' : '✂️ ОБЕЗВРЕЖИВАЕМ...', W / 2 - 64, H - 93);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 12px "Comic Sans MS", sans-serif';
+      ctx.fillText(cam.team === 'T' ? 'СТАВИМ C4...' : 'ОБЕЗВРЕЖИВАЕМ...', W / 2 - 64, H - 93);
     }
     net.killfeed.forEach((k, i) => {
-      const y = 16 + i * 24, wn = k.wIdx === 8 ? '💣HE' : ((FPS_WEAPONS[k.wIdx] || {}).short || '🔫');
+      const y = 16 + i * 24, wn = k.wIdx === 8 ? 'HE' : ((FPS_WEAPONS[k.wIdx] || {}).short || 'КИЛЛ');
       ctx.fillStyle = 'rgba(255,255,255,0.88)'; ctx.fillRect(W - 266, y, 254, 20);
-      ctx.font = 'bold 12px sans-serif'; ctx.fillStyle = net.isFfa ? '#0f172a' : (k.kTeam === 'CT' ? '#2563eb' : '#dc2626');
-      ctx.fillText(`${k.kName.slice(0, 9)} [${wn}${k.hs ? '🎯' : ''}] ${k.vName.slice(0, 9)}`, W - 260, y + 14);
+      ctx.font = 'bold 12px "Comic Sans MS", sans-serif'; ctx.fillStyle = net.isFfa ? '#0f172a' : (k.kTeam === 'CT' ? '#2563eb' : '#dc2626');
+      ctx.fillText(`${k.kName.slice(0, 9)} [${wn}${k.hs ? ' HS' : ''}] ${k.vName.slice(0, 9)}`, W - 260, y + 14);
     });
     if (nowPerf < net.banner.until) {
       ctx.fillStyle = 'rgba(15,23,42,0.88)'; ctx.fillRect(W / 2 - 190, 82, 380, 32);
-      ctx.fillStyle = '#fde047'; ctx.font = 'bold 15px sans-serif'; ctx.fillText(net.banner.text, W / 2 - 160, 103);
+      ctx.fillStyle = '#fde047'; ctx.font = 'bold 15px "Comic Sans MS", sans-serif'; ctx.textAlign = 'center'; ctx.fillText(net.banner.text, W / 2, 103); ctx.textAlign = 'left';
+    }
+    if (net.killBanner && nowPerf < net.killBanner.until) {
+      ctx.fillStyle = net.killBanner.hs ? 'rgba(185,28,28,0.9)' : 'rgba(15,23,42,0.85)';
+      ctx.fillRect(W / 2 - 120, H - 142, 240, 26); ctx.strokeStyle = '#fff'; ctx.strokeRect(W / 2 - 120, H - 142, 240, 26);
+      ctx.fillStyle = net.killBanner.hs ? '#fde047' : '#fff'; ctx.font = 'bold 13px "Comic Sans MS", sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(net.killBanner.text, W / 2, H - 124); ctx.textAlign = 'left';
     }
     if (!cam.isSpec) {
       const pN = net.slots.primary !== null ? FPS_WEAPONS[net.slots.primary].short : '—';
       const sN = net.slots.secondary !== null ? FPS_WEAPONS[net.slots.secondary].short : '—';
-      const hint = `[1]${pN} [2]${sN} [3]Нож · [Q]Брос [T]Скин · 💣${net.nades[0]}💨${net.nades[1]}⚡${net.nades[2]}`;
-      ctx.font = 'bold 11px sans-serif';
+      const hint = `[1]${pN} [2]${sN} [3]Нож · [Q]Брос [R]Перезар. [T]Скин · HE:${net.nades[0]} Дым:${net.nades[1]} Флеш:${net.nades[2]}`;
+      ctx.font = 'bold 11px "Comic Sans MS", sans-serif';
       const mw = (ctx.measureText && ctx.measureText(hint)) ? (ctx.measureText(hint).width || 0) : 0;
-      const hintW = Math.max(328, Math.ceil(mw) + 16);
+      const hintW = Math.max(350, Math.ceil(mw) + 16);
       ctx.fillStyle = 'rgba(250,247,240,0.88)'; ctx.fillRect(12, H - 40, hintW, 28); ctx.strokeRect(12, H - 40, hintW, 28);
       ctx.fillStyle = '#0f172a'; ctx.fillText(hint, 18, H - 22);
       const near = net.groundItems
@@ -137,13 +154,13 @@
         .sort((a, b) => Math.hypot(a.x - cam.x, a.y - cam.y) - Math.hypot(b.x - cam.x, b.y - cam.y))[0];
       if (near && near.kindCode === 0) {
         ctx.fillStyle = 'rgba(15,23,42,0.85)'; ctx.fillRect(W / 2 - 125, H - 78, 250, 24);
-        ctx.fillStyle = '#fde047'; ctx.font = 'bold 12px sans-serif';
+        ctx.fillStyle = '#fde047'; ctx.font = 'bold 12px "Comic Sans MS", sans-serif';
         ctx.fillText(`[E] Взять ${FPS_WEAPONS[near.itemIdx].name}`, W / 2 - 108, H - 62);
       }
     } else {
       ctx.fillStyle = 'rgba(15,23,42,0.84)'; ctx.fillRect(W / 2 - 165, H - 46, 330, 28);
-      ctx.fillStyle = '#fff'; ctx.font = 'bold 13px sans-serif';
-      const msg = net.isFfa && net.meHud.respawnLeft > 0 ? `💀 Убил ${net.killedBy || 'враг'} · Респавн ${net.meHud.respawnLeft.toFixed(1)}с` : `👁 Камера: ${cam.specName} (ЛКМ)`;
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 13px "Comic Sans MS", sans-serif';
+      const msg = (net.isFfa || net.isInfect) && net.meHud.respawnLeft > 0 ? `Убил ${net.killedBy || 'враг'} · Респавн ${net.meHud.respawnLeft.toFixed(1)}с` : `Камера: ${cam.specName} (ЛКМ)`;
       ctx.fillText(msg, W / 2 - 148, H - 27);
     }
     ctx.restore();
@@ -152,7 +169,9 @@
   App.drawFpsHud = function (ctx, cam, remote, nowPerf) {
     const net = App.fpsNet;
     if (!net) return;
-    if (App.drawFpsViewmodel) App.drawFpsViewmodel(ctx, cam, net);
+    if (!(App.threeFps && App.threeFps.viewmodelActive && App.threeFps.viewmodelActive()) && App.drawFpsViewmodel) {
+      App.drawFpsViewmodel(ctx, cam, net);
+    }
     if ((net.inSmokeAlpha || 0) > 0.05) { ctx.fillStyle = `rgba(203,213,225,${net.inSmokeAlpha.toFixed(2)})`; ctx.fillRect(0, 0, W, H); }
     drawScopeAndCrosshair(ctx, cam, net, nowPerf);
     if (!cam.isSpec && net.meHud.flashLeft > 0) { ctx.fillStyle = `rgba(255,253,245,${Math.min(0.95, net.meHud.flashLeft * 0.7).toFixed(2)})`; ctx.fillRect(0, 0, W, H); }

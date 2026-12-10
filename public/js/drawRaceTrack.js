@@ -214,14 +214,15 @@
   }
 
   function draw3DPortal(pt, camX, camY, now) {
-    [[pt.inX, pt.inY, '#7c3aed', '🌀'], [pt.outX, pt.outY, '#06b6d4', '✨']].forEach(([px, py, col, ico]) => {
+    [[pt.inX, pt.inY, '#7c3aed', 'IN'], [pt.outX, pt.outY, '#06b6d4', 'OUT']].forEach(([px, py, col, tag]) => {
       const sx = px - camX, sy = (py - camY) * RACE_TILT;
       for (let k = 0; k < 3; k++) {
         const z = ((now * 28 + k * 14) % 42);
-        ctx.save(); ctx.globalAlpha = 1 - z / 44; ctx.strokeStyle = col; ctx.lineWidth = 2.4;
-        ctx.beginPath(); ctx.ellipse(sx, sy - z, pt.r * (1 - z * 0.008), pt.r * 0.65 * (1 - z * 0.008), 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+        ctx.globalAlpha = 1 - z / 44; ctx.strokeStyle = col; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.ellipse(sx, sy - z, pt.r * (1 - z * 0.008), pt.r * 0.65 * (1 - z * 0.008), 0, 0, Math.PI * 2); ctx.stroke();
       }
-      ctx.font = '15px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(ico, sx, sy - 16);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = col; ctx.font = 'bold 11px "Comic Sans MS", cursive'; ctx.textAlign = 'center'; ctx.fillText(tag, sx, sy - 14);
     });
   }
 
@@ -238,7 +239,7 @@
     isoPoly(ctx, [[lx - 8, ly - 58], [rx + 8, ry - 58], [rx + 8, ry - 40], [lx - 8, ly - 40]], '#facc15', '#0f172a', 2.2);
     isoPoly(ctx, [[lx - 8, ly - 63], [rx + 8, ry - 63], [rx + 8, ry - 58], [lx - 8, ly - 58]], '#fde047', '#0f172a', 1.6);
     ctx.fillStyle = '#0f172a'; ctx.font = 'bold 12px "Comic Sans MS", cursive'; ctx.textAlign = 'center';
-    ctx.fillText('🏁 ТЕТРАДНЫЙ СТАРТ 🏁', (lx + rx) / 2, (ly + ry) / 2 - 45);
+    ctx.fillText('ТЕТРАДНЫЙ СТАРТ', (lx + rx) / 2, (ly + ry) / 2 - 45);
   }
 
   function ensureTrackCache(tr) {

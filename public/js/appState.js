@@ -72,6 +72,9 @@
         canvas.height = map.h;
         if (App.resetPaperCache) App.resetPaperCache();
       }
+      const tc = App.$('threeCanvas');
+      if (tc && (tc.width !== map.w || tc.height !== map.h)) { tc.width = map.w; tc.height = map.h; }
+      if (App.threeSketch && App.threeSketch.syncSize) App.threeSketch.syncSize(map.w, map.h);
       if (wrap) {
         wrap.style.aspectRatio = `${map.w} / ${map.h}`;
         wrap.style.width = '';

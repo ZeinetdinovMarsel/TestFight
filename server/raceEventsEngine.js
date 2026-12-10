@@ -93,7 +93,7 @@ function stepTrackEvent(eng, dt) {
       ev.waveTimer = ev.windPower > 0 ? 3.2 : 5.4;
       if (ev.windPower > 0) {
         ev.windAngle += 1.3 + Math.random() * 1.4;
-        setBanner(ev, ev.type === 'blizzard_ice' ? '❄️ ЛЁГКАЯ МЕТЕЛЬ!' : ev.type === 'storm_rain' ? '🌊 ПОРЫВ ШТОРМА!' : '💨 ПОПЫТНЫЙ ВЕТЕР!', 2.0);
+        setBanner(ev, ev.type === 'blizzard_ice' ? ' ЛЁГКАЯ МЕТЕЛЬ!' : ev.type === 'storm_rain' ? ' ПОРЫВ ШТОРМА!' : ' ПОПЫТНЫЙ ВЕТЕР!', 2.0);
         eng.events.push({ kind: 'gust', x: 0, y: 0 });
       }
     }
@@ -127,7 +127,7 @@ function stepTrackEvent(eng, dt) {
         r.angle += 0.9 * tor.dir;
         r.nitro = clamp(r.nitro + 16, 0, 100);
         eng.events.push({ kind: 'gust', playerId: r.id, x: tor.x, y: tor.y });
-        hitRacer(eng, r, 0.45, '🌪️ В СМЕРЧЕ!', null);
+        hitRacer(eng, r, 0.45, ' В СМЕРЧЕ!', null);
       }
     }
   }
@@ -140,7 +140,7 @@ function stepTrackEvent(eng, dt) {
       const sk = ev.type === 'thunderstorm' ? 'lightning' : ev.type === 'meteor_eruption' ? 'meteor' : 'cannon';
       spawnStrikeAhead(eng, ev, sk);
       if (Math.random() < 0.65) spawnStrikeAhead(eng, ev, sk);
-      setBanner(ev, sk === 'lightning' ? '⚡ ГРОЗОВОЙ РАЗРЯД!' : sk === 'meteor' ? '🌋 ИЗВЕРЖЕНИЕ!' : '💣 ЗАЛП ГАЛЕОНА!', 1.8);
+      setBanner(ev, sk === 'lightning' ? '[!] ГРОЗОВОЙ РАЗРЯД!' : sk === 'meteor' ? ' ИЗВЕРЖЕНИЕ!' : ' ЗАЛП ГАЛЕОНА!', 1.8);
     }
     for (let i = ev.strikes.length - 1; i >= 0; i--) {
       const st = ev.strikes[i];
@@ -152,7 +152,7 @@ function stepTrackEvent(eng, dt) {
           for (const r of eng.racers) {
             if (r.finished || r.airTimer > 0) continue;
             const d = Math.hypot(r.x - st.x, r.y - st.y);
-            if (d <= st.r) hitRacer(eng, r, 0.75, st.kind === 'lightning' ? '⚡ МОЛНИЯ!' : st.kind === 'meteor' ? '🌋 МЕТЕОР!' : '💣 ЯДРО!', null);
+            if (d <= st.r) hitRacer(eng, r, 0.75, st.kind === 'lightning' ? '[!] МОЛНИЯ!' : st.kind === 'meteor' ? ' МЕТЕОР!' : ' ЯДРО!', null);
             else if (st.kind === 'lightning' && d <= st.r + 65) r.nitro = clamp(r.nitro + 12, 0, 100);
           }
           if (st.kind === 'cannon' && ev.nodes.length < 8) {
@@ -197,7 +197,7 @@ function stepTrackEvent(eng, dt) {
         r.coins = Math.min(10, (r.coins || 0) + 1);
         r.nitro = clamp(r.nitro + 18, 0, 100);
         r.boostTimer = Math.max(r.boostTimer, nd.kind === 'candy' ? 1.1 : 0.75);
-        eng.effects.push({ id: eng.nextId++, kind: 'text', x: r.x, y: r.y - 22, color: '#db2777', text: nd.kind === 'candy' ? '🍬 БУСТ!' : '🪙 КЛАД!', t: 0.7, maxT: 0.7 });
+        eng.effects.push({ id: eng.nextId++, kind: 'text', x: r.x, y: r.y - 22, color: '#db2777', text: nd.kind === 'candy' ? ' БУСТ!' : ' КЛАД!', t: 0.7, maxT: 0.7 });
         eng.events.push({ kind: 'pickup', playerId: r.id, x: nd.x, y: nd.y });
         ev.nodes.splice(i, 1);
         break;
@@ -214,7 +214,7 @@ function stepTrackEvent(eng, dt) {
           }
         } else if (nd.kind === 'ufo_shock' || nd.kind === 'emp_hazard') {
           r.eventHitCd = 1.6;
-          hitRacer(eng, r, 0.6, nd.kind === 'ufo_shock' ? '🛸 ЛУЧ!' : '⚡ СБОЙ!', null);
+          hitRacer(eng, r, 0.6, nd.kind === 'ufo_shock' ? ' ЛУЧ!' : '[!] СБОЙ!', null);
         }
       }
     }

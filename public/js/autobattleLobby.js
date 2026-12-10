@@ -97,8 +97,8 @@
           <span class="weapon-badge">${r.raceIcon} ${r.raceName} · ${r.weaponName}</span>
           <h4 class="weapon-name">${r.roleName}</h4>
           <div class="weapon-desc">${r.skill1.name}: ${r.skill1.desc}</div>
-          <div class="weapon-special">★ Ульта: <span style="font-weight:normal; color:#555;">${r.ult.name} — ${r.ult.desc}</span></div>
-          ${isTakenByOther ? `<div class="taken-badge">🔒 Занято (${App.escapeHtml(holder.name || 'игрок')})</div>` : ''}
+          <div class="weapon-special"> зв. Ульта: <span style="font-weight:normal; color:#555;">${r.ult.name} — ${r.ult.desc}</span></div>
+          ${isTakenByOther ? `<div class="taken-badge"> Занято (${App.escapeHtml(holder.name || 'игрок')})</div>` : ''}
         </div>
       `;
       if (!isTakenByOther) card.onclick = () => selectAutoRole(r.id);

@@ -56,15 +56,15 @@
       const me = racers.find(r => r.id === state.myId) || racers[0];
       if ($('hudPhaseBadge')) {
         if (snap.finishCountdown !== null && snap.finishCountdown !== undefined) {
-          $('hudPhaseBadge').textContent = `🏁 ФИНИШ ЧЕРЕЗ ${snap.finishCountdown}с!`;
+          $('hudPhaseBadge').textContent = ` ФИНИШ ЧЕРЕЗ ${snap.finishCountdown}с!`;
           $('hudPhaseBadge').classList.remove('hidden');
         } else $('hudPhaseBadge').classList.add('hidden');
       }
-      if ($('hudMyStats')) $('hudMyStats').textContent = me ? `🏆 #${me.place}/${racers.length} · 🪙 ${me.coins || 0}/10` : '🏎️ Гонка';
+      if ($('hudMyStats')) $('hudMyStats').textContent = me ? ` #${me.place}/${racers.length} ·  ${me.coins || 0}/10` : ' Гонка';
       if (me && !state.isSpectator) {
-        if ($('racePlacePill')) $('racePlacePill').textContent = `🏆 #${me.place} / ${racers.length}`;
-        if ($('raceLapPill')) $('raceLapPill').textContent = `🏁 Круг ${me.lap}/${snap.lapsTotal}`;
-        if ($('raceSpeedPill')) $('raceSpeedPill').textContent = `${Math.round(Math.abs(me.speed) * 0.55)} км/ч · 🪙 ${me.coins || 0}`;
+        if ($('racePlacePill')) $('racePlacePill').textContent = ` #${me.place} / ${racers.length}`;
+        if ($('raceLapPill')) $('raceLapPill').textContent = ` Круг ${me.lap}/${snap.lapsTotal}`;
+        if ($('raceSpeedPill')) $('raceSpeedPill').textContent = `${Math.round(Math.abs(me.speed) * 0.55)} км/ч ·  ${me.coins || 0}`;
         const evEl = $('raceEventPill');
         if (evEl) {
           const te = snap.trackEvent, lbl = (te && (te.banner || te.badge)) || '';
@@ -72,36 +72,36 @@
           evEl.style.background = te && te.banner ? '#fef08a' : '';
         }
         if ($('raceNitroFill')) $('raceNitroFill').style.width = `${clamp(me.nitro, 0, 100)}%`;
-        if ($('raceDriftTag')) $('raceDriftTag').textContent = me.driftLevel === 3 ? '🟣 УЛЬТРА' : me.driftLevel === 2 ? '🟠 СУПЕР' : me.driftLevel === 1 ? '🔵 ТУРБО' : me.slipstream ? '💨 СЛИПСТРИМ' : '';
+        if ($('raceDriftTag')) $('raceDriftTag').textContent = me.driftLevel === 3 ? ' УЛЬТРА' : me.driftLevel === 2 ? ' СУПЕР' : me.driftLevel === 1 ? ' ТУРБО' : me.slipstream ? ' СЛИПСТРИМ' : '';
         const itDef = me.item && RACE_ITEMS ? RACE_ITEMS[me.item] : null;
-        if ($('raceItemLabel')) $('raceItemLabel').textContent = itDef ? `${itDef.icon} ${itDef.name}` : '❓ —';
+        if ($('raceItemLabel')) $('raceItemLabel').textContent = itDef ? itDef.name : '—';
         if ($('raceItemChip')) $('raceItemChip').classList.toggle('ready', Boolean(itDef));
         const skReady = (me.skillCd || 0) <= 0.05;
         if ($('raceSkillFill')) $('raceSkillFill').style.width = `${skReady ? 100 : clamp(1 - me.skillCd / Math.max(1, me.skillMaxCd), 0, 1) * 100}%`;
-        if ($('raceSkillLabel')) $('raceSkillLabel').textContent = skReady ? '⚡ ✓' : `${me.skillCd.toFixed(1)}с`;
+        if ($('raceSkillLabel')) $('raceSkillLabel').textContent = skReady ? '[!] [OK]' : `${me.skillCd.toFixed(1)}с`;
         if ($('raceSkillChip')) $('raceSkillChip').classList.toggle('ready', skReady);
       }
     },
     renderCountdownHtml(left) {
       return `
-        <div style="font-size:16px; font-weight:bold; color:#0284c7; margin-bottom:4px;">🏎️ Гонка · ${state.currentRoundsTotal} круга</div>
-        <div style="font-size:34px; margin-bottom:6px;">🏁 🏎️ 🏁</div>
+        <div style="font-size:16px; font-weight:bold; color:#0284c7; margin-bottom:4px;"> Гонка · ${state.currentRoundsTotal} круга</div>
+        <div style="font-size:34px; margin-bottom:6px;">  </div>
         <div style="font-size:56px; font-weight:bold; color:#d95d4c; line-height:1;">${left > 0 ? left : 'СТАРТ!'}</div>
         <p style="margin:8px 0 0; color:#666;"><b>WASD</b> руль/газ · <b>Пробел</b> дрифт · <b>Shift</b> нитро · <b>[E]</b> коробка · <b>[Q]</b> скилл!</p>
       `;
     },
     renderGameOverHtml(res) {
       const loser = res.loser || {};
-      const kDef = (RACE_KARTS || []).find(x => x.id === loser.kartId) || { icon: '🏎️' };
+      const kDef = (RACE_KARTS || []).find(x => x.id === loser.kartId) || { icon: '' };
       const rows = (res.standings || []).map(s => `
         <tr class="${s.isLoser ? 'row-loser' : ''}">
-          <td>${s.rank === 1 ? '🏆' : s.isLoser ? '🍕' : s.rank}</td>
+          <td>${s.rank === 1 ? '#1' : (s.isLoser ? '[Заказ]' : s.rank)}</td>
           <td><span class="roster-dot" style="display:inline-block; width:9px; height:9px; background:${s.color}; margin-right:5px;"></span>${escapeHtml(s.name)}</td>
-          <td>${s.kartIcon || '🏎️'}</td><td>${s.lap}/${res.lapsTotal || 2}</td>
+          <td>${escapeHtml(s.kartName || s.kartId || '-')}</td><td>${s.lap}/${res.lapsTotal || 2}</td>
           <td><b>${s.finished ? `${s.finishTime}с` : 'Не доехал'}</b></td>
         </tr>`).join('');
       return renderVerdictShell({
-        stamp: `🏁 ФИНИШ ЗАЕЗДА · ${escapeHtml(res.trackName || 'Трасса')}`,
+        stamp: ` ФИНИШ ЗАЕЗДА · ${escapeHtml(res.trackName || 'Трасса')}`,
         subtitle: 'Приехал последним и заказывает:',
         loserIcon: kDef.icon, loserName: loser.name, loserColor: loser.color || '#dc2626',
         tableHtml: buildStandingsTable(['#', 'Гонщик', 'Болид', 'Круг', 'Время'], rows),

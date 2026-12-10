@@ -13,15 +13,15 @@
     const champ = res.champion || {}, loser = res.loser || {};
     const rows = (res.standings || []).map(s => `
       <tr class="${s.isLoser ? 'row-loser' : ''}">
-        <td>${s.rank === 1 ? '👑' : s.isLoser ? '🍕' : s.rank}</td>
+        <td>${s.rank === 1 ? '[1]' : s.isLoser ? '[Заказ]' : s.rank}</td>
         <td><span class="roster-dot" style="display:inline-block; width:9px; height:9px; background:${esc(s.color)}; margin-right:5px;"></span>${esc(s.name)}</td>
-        <td><b>${s.stars}★</b>${s.diceVal ? ` (🎲 ${s.diceVal})` : ''}</td>
-        <td>${s.isLoser ? '🍔 ЗАКАЗЫВАЕТ' : (s.rank === 1 ? 'Король хаоса!' : 'Спасён')}</td>
+        <td><b>${s.stars} зв.</b>${s.diceVal ? ` ( ${s.diceVal})` : ''}</td>
+        <td>${s.isLoser ? ' ЗАКАЗЫВАЕТ' : (s.rank === 1 ? 'Король хаоса!' : 'Спасён')}</td>
       </tr>`).join('');
     return renderVerdictShell({
-      stamp: `🎲 РУЛЕТКА ХАОСА · ЛИДЕР: 👑 ${esc(champ.name || '—')} (${champ.stars ?? 0}★)`,
+      stamp: ` РУЛЕТКА ХАОСА · ЛИДЕР: [1] ${esc(champ.name || '—')} (${champ.stars ?? 0} зв.)`,
       subtitle: 'На дне табло по итогам удачи — заказывает еду:',
-      loserIcon: '🍕', loserName: loser.name || '—', loserColor: loser.color || '#dc2626',
+      loserIcon: '[Заказ]', loserName: loser.name || '—', loserColor: loser.color || '#dc2626',
       tableHtml: buildStandingsTable(['#', 'Игрок', 'Звёзды', 'Вердикт'], rows),
       orderSuggestion: res.orderSuggestion
     });
@@ -30,9 +30,9 @@
   function mountRouletteHud(bar) {
     if (!bar) return;
     bar.innerHTML = `
-      <div class="hud-pill" id="rHudStars">⭐ 10★ · Место #1</div>
-      <div class="hud-pill" id="rHudDanger" style="background:#fee2e2;color:#b91c1c;border-color:#fca5a5;">🍕 Пока заказывает: —</div>
-      <button type="button" id="rHudCardBtn" class="button" style="background:#0284c7;color:#fff;padding:7px 14px;font-size:13px;">🃏 Карты пока нет</button>
+      <div class="hud-pill" id="rHudStars">10 зв. · Место #1</div>
+      <div class="hud-pill" id="rHudDanger" style="background:#fee2e2;color:#b91c1c;border-color:#fca5a5;">Пока заказывает: —</div>
+      <button type="button" id="rHudCardBtn" class="button" style="background:#0284c7;color:#fff;padding:7px 14px;font-size:13px;">Карты пока нет</button>
     `;
     const btn = $('rHudCardBtn');
     if (btn) btn.onclick = useRouletteCard;
@@ -52,25 +52,25 @@
     const tiedAtBottom = bottom ? cont.filter(p => p.stars === bottom.stars).length : 0;
 
     if ($('hudMyStats')) {
-      $('hudMyStats').textContent = me ? `⭐ ${me.stars}★ · #${rank}/${sorted.length}${me.shielded ? ' · 🛡️' : ''}` : `👁 Зритель · Раунд ${snap.round}/${snap.roundsTotal}`;
+      $('hudMyStats').textContent = me ? `${me.stars} зв. · #${rank}/${sorted.length}${me.shielded ? ' · [Щит]' : ''}` : `Зритель · Раунд ${snap.round}/${snap.roundsTotal}`;
     }
     const badge = $('hudPhaseBadge');
     if (badge) {
       const ev = snap.activeEvent;
-      badge.textContent = snap.phase === 'PICK' ? `👆 Жми на плитку! (${snap.phaseLeft}с)` : snap.phase === 'SPIN' ? '🎡 Крутим...' : ev ? `${ev.icon} ${ev.name}` : '🎲 Рулетка';
+      badge.textContent = snap.phase === 'PICK' ? ` Жми на плитку! (${snap.phaseLeft}с)` : snap.phase === 'SPIN' ? ' Крутим...' : ev ? `${ev.icon} ${ev.name}` : ' Рулетка';
       badge.classList.remove('hidden');
     }
-    if ($('rHudStars')) $('rHudStars').textContent = me ? `⭐ ${me.stars}★ · Место #${rank}/${sorted.length}${me.shielded ? ' · 🛡️ Щит' : ''}` : '👁 Зритель';
+    if ($('rHudStars')) $('rHudStars').textContent = me ? `${me.stars} зв. · Место #${rank}/${sorted.length}${me.shielded ? ' · [Щит]' : ''}` : 'Зритель';
     if ($('rHudDanger') && bottom) {
       $('rHudDanger').textContent = tiedAtBottom > 1
-        ? `🍕 Ничья на дне (${bottom.stars}★): ${tiedAtBottom} чел.`
-        : `🍕 Сейчас заказывает: ${bottom.name} (${bottom.stars}★)`;
+        ? `Ничья на дне (${bottom.stars} зв.): ${tiedAtBottom} чел.`
+        : `Сейчас заказывает: ${bottom.name} (${bottom.stars} зв.)`;
     }
     const btn = $('rHudCardBtn');
     if (btn && me) {
       btn.disabled = !me.card || snap.phase !== 'PICK';
       btn.title = me.card ? (me.card.desc || '') : '';
-      btn.textContent = me.card ? `${me.card.icon} ${me.card.name} — ${me.card.desc}` : '🃏 Карты пока нет';
+      btn.textContent = me.card ? `${me.card.name} — ${me.card.desc}` : 'Карты пока нет';
     }
   }
 
@@ -98,7 +98,7 @@
     onCanvasMove(x, y) {
       state.rouletteHoverTile = App.rouletteHitTestTile ? App.rouletteHitTestTile(x, y) : -1;
     },
-    getRoundBadge(snap) { return snap ? `🎲 Раунд ${snap.round}/${snap.roundsTotal}` : ''; },
+    getRoundBadge(snap) { return snap ? ` Раунд ${snap.round}/${snap.roundsTotal}` : ''; },
     mountHud: mountRouletteHud,
     updateHud: updateRouletteHudStats,
     renderGameOverHtml: renderRouletteGameOverHtml

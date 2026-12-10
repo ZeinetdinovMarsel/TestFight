@@ -5,16 +5,7 @@
   const { $, state, remoteInterp, particles, touchState, escapeHtml, formatTime, SoundFX, Shared } = App;
   const { ARENA, GAME_MODES_BY_ID } = Shared;
 
-  const DEDICATED_WS = 'ws://109.69.20.104:3000';
-
-  function isProductionHost() {
-    if (typeof WebSocket === 'undefined') return false;
-    const host = window.location.hostname;
-    return host !== 'localhost' && host !== '127.0.0.1' && host !== '[::1]';
-  }
-
   function getWsUrl() {
-    if (isProductionHost()) return DEDICATED_WS;
     const custom = localStorage.getItem('pencil_server_url');
     if (custom) return custom.replace(/^http:/, 'ws:').replace(/^https:/, 'wss:');
     const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -93,10 +84,10 @@
         if ($('durationPill')) {
           const meta = GAME_MODES_BY_ID && GAME_MODES_BY_ID[state.gameMode];
           const botLabel = state.currentBotCount > 0 ? ` · +${state.currentBotCount} бот` : '';
-          if (meta && !meta.roundsRange && meta.defaultRounds) $('durationPill').textContent = `🎲 ${meta.defaultRounds} раунд.${botLabel}`;
+          if (meta && !meta.roundsRange && meta.defaultRounds) $('durationPill').textContent = ` ${meta.defaultRounds} раунд.${botLabel}`;
           else {
             const rLbl = (meta && meta.roundsRange && state.currentRoundsTotal > 1) ? ` · ${state.currentRoundsTotal} ${(meta.roundsLabel || 'раунда').replace(':', '').toLowerCase()}` : '';
-            $('durationPill').textContent = `⏱ ${formatTime(state.currentDuration)}${rLbl}${botLabel}`;
+            $('durationPill').textContent = ` ${formatTime(state.currentDuration)}${rLbl}${botLabel}`;
           }
         }
         if (state.roomStatus === 'LOBBY' && !$('toastBanner').dataset.sticky) $('toastBanner').classList.add('hidden');
@@ -191,20 +182,20 @@
 
       case 'kicked':
         state.isKicked = true;
-        $('overlayBox').innerHTML = `<div style="font-size:36px;">🚫</div><h2 style="color:#dc2626; margin:8px 0;">Отключено</h2><p>${escapeHtml(msg.reason || 'Вы были удалены из комнаты.')}</p><button type="button" class="button" style="margin-top:10px;" onclick="window.PencilApp.exitKickedOverlay()">Вернуться</button>`;
+        $('overlayBox').innerHTML = `<div style="font-size:36px;"></div><h2 style="color:#dc2626; margin:8px 0;">Отключено</h2><p>${escapeHtml(msg.reason || 'Вы были удалены из комнаты.')}</p><button type="button" class="button" style="margin-top:10px;" onclick="window.PencilApp.exitKickedOverlay()">Вернуться</button>`;
         $('overlay').classList.remove('hidden');
         break;
 
       case 'room_full':
         state.isKicked = true;
-        $('overlayBox').innerHTML = `<div style="font-size:36px;">🔒</div><h2>Комната заполнена</h2><p>Достигнут лимит игроков.</p><button type="button" class="button" style="margin-top:10px;" onclick="window.PencilApp.exitKickedOverlay()">Вернуться</button>`;
+        $('overlayBox').innerHTML = `<div style="font-size:36px;"></div><h2>Комната заполнена</h2><p>Достигнут лимит игроков.</p><button type="button" class="button" style="margin-top:10px;" onclick="window.PencilApp.exitKickedOverlay()">Вернуться</button>`;
         $('overlay').classList.remove('hidden');
         break;
 
       case 'admin_ok':
         state.isAdmin = true;
         $('adminLoginForm').classList.add('hidden'); $('adminControls').classList.remove('hidden');
-        $('btnOpenAdmin').textContent = '★ Админ'; $('btnOpenAdmin').classList.add('ready-active');
+        $('btnOpenAdmin').textContent = 'Админ [OK]'; $('btnOpenAdmin').classList.add('ready-active');
         App.updateGameModeUI(); App.updateRoundPills(); App.updateReadyAndSoloButtons(); App.renderRoster(); App.syncAdminControls();
         break;
 
@@ -235,15 +226,18 @@
   async function detectTransportMode() {
     if (typeof window === 'undefined') return 'ws';
     const qp = new URLSearchParams(window.location.search);
-    if (qp.get('ws')) { localStorage.setItem('pencil_server_url', qp.get('ws')); return 'ws'; }
-    if (isProductionHost()) return 'ws';
+    const qWs = qp.get('ws');
+    if (qWs) {
+      if (qWs === 'clear') localStorage.removeItem('pencil_server_url');
+      else { localStorage.setItem('pencil_server_url', qWs); return 'ws'; }
+    }
     if (qp.get('room') || qp.get('p2p') === '1') return 'p2p';
     if (localStorage.getItem('pencil_server_url')) return 'ws';
     const host = window.location.hostname;
     if (host === 'localhost' || host === '127.0.0.1' || host === '[::1]') return 'ws';
     try {
       const ac = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const t = ac ? setTimeout(() => ac.abort(), 2500) : null;
+      const t = ac ? setTimeout(() => ac.abort(), 1400) : null;
       const res = await fetch('api/signal.php?action=ping', { cache: 'no-store', signal: ac ? ac.signal : undefined });
       if (t) clearTimeout(t);
       const ct = (res.headers && res.headers.get('content-type')) || '';
@@ -266,7 +260,11 @@
       App.p2pLobby.initGate();
       return;
     }
-    bindSocketHandlers(new WebSocket(getWsUrl()), false);
+    try {
+      bindSocketHandlers(new WebSocket(getWsUrl()), false);
+    } catch {
+      if (App.p2pLobby) { state.transport = 'p2p'; App.p2pLobby.initGate(); }
+    }
   }
 
   function rawData(evt) { return evt.data; }

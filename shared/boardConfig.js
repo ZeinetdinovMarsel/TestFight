@@ -20,23 +20,23 @@
 
   const BOARD_TILE_META = {
     empty: { icon: '', label: '', bg: '#fef9c3', side: '#ca8a04' },
-    start: { icon: '🚩', label: 'Старт', bg: '#dbeafe', side: '#2563eb' },
-    hole: { icon: '🕳️', label: 'Яма!', bg: '#e2e8f0', side: '#475569' },
-    ladder: { icon: '🪜', label: '+4', bg: '#bbf7d0', side: '#15803d' },
-    snake: { icon: '🐍', label: '-4', bg: '#fecaca', side: '#b91c1c' },
-    chest: { icon: '🎁', label: 'Клад', bg: '#fed7aa', side: '#c2410c' },
-    bomb: { icon: '💣', label: 'Бум!', bg: '#fca5a5', side: '#991b1b' },
-    sticky: { icon: '🕸️', label: 'Вязко', bg: '#f5d0fe', side: '#86198f' },
-    swap1: { icon: '🔀', label: '⇄#1', bg: '#fbcfe8', side: '#be185d' },
-    mystery: { icon: '❓', label: 'Сюрприз', bg: '#ddd6fe', side: '#6d28d9' },
-    finish: { icon: '👑', label: 'Подиум', bg: '#fde047', side: '#b45309' }
+    start: { icon: '', label: 'Старт', bg: '#dbeafe', side: '#2563eb' },
+    hole: { icon: '', label: 'Яма!', bg: '#e2e8f0', side: '#475569' },
+    ladder: { icon: '', label: '+4', bg: '#bbf7d0', side: '#15803d' },
+    snake: { icon: '', label: '-4', bg: '#fecaca', side: '#b91c1c' },
+    chest: { icon: '', label: 'Клад', bg: '#fed7aa', side: '#c2410c' },
+    bomb: { icon: '', label: 'Бум!', bg: '#fca5a5', side: '#991b1b' },
+    sticky: { icon: '', label: 'Вязко', bg: '#f5d0fe', side: '#86198f' },
+    swap1: { icon: '', label: '⇄#1', bg: '#fbcfe8', side: '#be185d' },
+    mystery: { icon: '?', label: 'Сюрприз', bg: '#ddd6fe', side: '#6d28d9' },
+    finish: { icon: '[1]', label: 'Подиум', bg: '#fde047', side: '#b45309' }
   };
 
   const BOARD_ITEMS = {
-    rocket: { id: 'rocket', icon: '🚀', name: 'Ранец +3', desc: '+3 шага к броску этого раунда' },
-    shield: { id: 'shield', icon: '🛡️', name: 'Зонтик', desc: 'Блокирует змею, бомбу или чужой свап' },
-    banana: { id: 'banana', icon: '🍌', name: 'Банан', desc: 'Ставит ловушку (-3) прямо перед #1' },
-    double: { id: 'double', icon: '🎲', name: '2 Кубика', desc: 'Бросает 2 кубика и берёт больший' }
+    rocket: { id: 'rocket', icon: '', name: 'Ранец +3', desc: '+3 шага к броску этого раунда' },
+    shield: { id: 'shield', icon: '[Щит]', name: 'Зонтик', desc: 'Блокирует змею, бомбу или чужой свап' },
+    banana: { id: 'banana', icon: '', name: 'Банан', desc: 'Ставит ловушку (-3) прямо перед #1' },
+    double: { id: 'double', icon: '', name: '2 Кубика', desc: 'Бросает 2 кубика и берёт больший' }
   };
 
   // Winding 4x7 S-snake board layout on 1120x660 canvas

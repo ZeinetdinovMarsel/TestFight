@@ -168,7 +168,7 @@ class FallGuysEngine {
         r.finishOrder = ++this.finishedCount;
         r.finishTime = Number(this.elapsed.toFixed(1));
         r.progress = 1e6 - r.finishOrder * 100;
-        engEffect(this, { kind: 'text', x: r.x - 20, y: r.y - 28, color: '#16a34a', text: `🏆 #${r.finishOrder}!`, t: 1.4, maxT: 1.4 });
+        engEffect(this, { kind: 'text', x: r.x - 20, y: r.y - 28, color: '#16a34a', text: ` #${r.finishOrder}!`, t: 1.4, maxT: 1.4 });
         this.events.push({ kind: 'pickup', playerId: r.id, x: r.x, y: r.y });
       }
     }

@@ -168,7 +168,7 @@
     ctx.restore();
 
     const tagY = f.y - 45 * scale;
-    const label = `${isMe ? '★ ' : ''}${f.name} ${f.raceIcon || ''}`;
+    const label = `${isMe ? ' зв. ' : ''}${f.name} ${f.raceIcon || ''}`;
     ctx.save();
     ctx.textAlign = 'center'; ctx.font = 'bold 12px "Comic Sans MS", cursive';
     ctx.lineWidth = 3; ctx.strokeStyle = '#fffef8'; ctx.strokeText(label, f.x, tagY);

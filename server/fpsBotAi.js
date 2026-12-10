@@ -91,7 +91,7 @@ function buildBotInput(bot, engine, dt) {
   let bestEnemy = null, bestDist = 1e9;
   const eyeZ = (bot.z || 0) + FPS_CONST.EYE_H;
   for (const e of engine.players) {
-    if (!e.alive || e.id === bot.id || (!engine.isFfa && e.team === bot.team)) continue;
+    if (!e.alive || e.id === bot.id || ((!engine.isFfa || engine.isInfect) && e.team === bot.team)) continue;
     const d = Math.hypot(e.x - bot.x, e.y - bot.y);
     if (d < bestDist && canSeeTarget(engine, bot, e)) { bestDist = d; bestEnemy = e; }
   }

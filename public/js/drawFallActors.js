@@ -62,7 +62,7 @@
     ctx.ellipse(lx - px, ly - py - 5, 2.2, 3.2, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    const tag = r.finished ? `✓ #${r.finishOrder} ${r.name}` : isMe ? `★ ${r.name}` : r.name;
+    const tag = r.finished ? `[OK] #${r.finishOrder} ${r.name}` : isMe ? ` зв. ${r.name}` : r.name;
     ctx.font = isMe || r.finished ? 'bold 11.5px "Comic Sans MS", cursive' : '11px "Comic Sans MS", cursive';
     ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#fffdf4'; ctx.strokeText(tag, 0, -34);
     ctx.fillStyle = r.finished ? '#15803d' : isMe ? '#1d4ed8' : '#334155';
@@ -75,7 +75,7 @@
     ctx.save();
     ctx.fillStyle = 'rgba(255, 253, 244, 0.92)'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.8;
     ctx.beginPath(); ctx.roundRect(bx, by - 9, bw, 18, 9); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#fef08a'; ctx.fillText('👑', bx + bw - 14, by + 4);
+    ctx.fillStyle = '#fef08a'; ctx.fillText('[1]', bx + bw - 14, by + 4);
     (snap.runners || []).forEach(r => {
       const isMe = r.id === state.myId;
       const rx = bx + 12 + clamp(r.x / course.finishX, 0, 1) * (bw - 32);

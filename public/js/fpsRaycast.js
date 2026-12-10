@@ -38,7 +38,7 @@
       return {
         idx: net.myIdx, team: 'SPEC', x: net.localPred.x, y: net.localPred.y, z: -22 * drop,
         yaw: net.yaw + drop * 0.22, pitch: -0.18 * drop, crouch: true, scoped: false,
-        wIdx: net.wIdx, recoil: 0, isSpec: true, specName: '💀 Повержен'
+        wIdx: net.wIdx, recoil: 0, isSpec: true, specName: ' Повержен'
       };
     }
     const team = (net.rosterByIdx.get(net.myIdx) || {}).team;
@@ -238,7 +238,7 @@
     const horizon = H * 0.5 + Math.tan(cam.pitch || 0) * projDist + (cam.recoil || 0) * 14;
 
     if (App.threeFps && App.threeFps.canRender(net) && App.threeFps.render(net, nowPerf, remote, cam)) {
-      if (App.drawFpsHud) App.drawFpsHud(ctx, cam, remote, nowPerf);
+      if (App.drawFpsHud) App.drawFpsHud(ctx, App.threeFps.getCameraPose ? App.threeFps.getCameraPose(net, remote) : cam, remote, nowPerf);
       return;
     }
     if (App.threeFps) App.threeFps.hide();

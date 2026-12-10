@@ -43,37 +43,37 @@ function rollDieForPlayer(eng, p, isTopHalf, mult) {
     const faces = isTopHalf ? HEAVY_SAFE_DIE : SAFE_DIE;
     let roll = faces[randInt(faces.length)];
     if (p.stickyCap) roll = Math.min(roll, 2);
-    return { steps: roll * mult, label: `🎲 Тихий: ${roll}${mult > 1 ? '×2' : ''}`, extra: null };
+    return { steps: roll * mult, label: ` Тихий: ${roll}${mult > 1 ? '×2' : ''}`, extra: null };
   }
   const face = CHAOS_DIE[randInt(CHAOS_DIE.length)];
   if (face !== '?') {
     const st = p.stickyCap ? Math.min(face, 2) : face;
-    return { steps: st * mult, label: `🔥 Хаос: ${st >= 0 ? '+' + st : st}${mult > 1 ? '×2' : ''}`, extra: null };
+    return { steps: st * mult, label: `[x2] Хаос: ${st >= 0 ? '+' + st : st}${mult > 1 ? '×2' : ''}`, extra: null };
   }
   const kind = randInt(4);
   if (kind === 0) {
     const st = p.stickyCap ? 2 : 5;
-    return { steps: st * mult, label: `🚀 СУПЕР +${st * mult}!`, extra: 'rocket' };
+    return { steps: st * mult, label: ` СУПЕР +${st * mult}!`, extra: 'rocket' };
   }
   if (kind === 1) {
     const ahead = eng.players.filter(o => o.pos > p.pos).sort((a, b) => a.pos - b.pos)[0];
     const diff = ahead ? Math.max(2, ahead.pos - p.pos) : 4;
     const steps = (p.stickyCap ? Math.min(diff, 2) : diff) * (ahead ? 1 : mult);
-    return { steps, label: ahead ? `🦘 ПРЫЖОК к ${ahead.name}!` : `🦘 +${steps}!`, extra: 'leap' };
+    return { steps, label: ahead ? ` ПРЫЖОК к ${ahead.name}!` : ` +${steps}!`, extra: 'leap' };
   }
   if (kind === 2) {
     grantItem(eng, p);
-    return { steps: -1 * mult, label: '🌀 Откат + Предмет!', extra: 'wind' };
+    return { steps: -1 * mult, label: ' Откат + Предмет!', extra: 'wind' };
   }
-  return { steps: 2 * mult, label: '🌪️ БУРЯ ВЕТРА!', extra: 'storm_all' };
+  return { steps: 2 * mult, label: ' БУРЯ ВЕТРА!', extra: 'storm_all' };
 }
 
 function resolveTileLanding(eng, p) {
   if (eng.bananas.includes(p.pos)) {
     eng.bananas = eng.bananas.filter(x => x !== p.pos);
-    if (p.shielded) { p.shielded = false; pushPopup(eng, p, '🛡️ Щит от банана!', '#0284c7'); return; }
+    if (p.shielded) { p.shielded = false; pushPopup(eng, p, '[Щит] Щит от банана!', '#0284c7'); return; }
     p.pos = clamp(p.pos - 3, 0, 35);
-    pushPopup(eng, p, '🍌 БАНАН! -3', '#eab308');
+    pushPopup(eng, p, ' БАНАН! -3', '#eab308');
     eng.events.push({ type: 'banana_slip', x: p.x, y: p.y });
     return;
   }
@@ -83,29 +83,29 @@ function resolveTileLanding(eng, p) {
 
   if (tile.type === 'hole') {
     grantItem(eng, p);
-    pushPopup(eng, p, '🕳️ Яма! Утешение', '#64748b');
+    pushPopup(eng, p, ' Яма! Утешение', '#64748b');
     return;
   }
   if (tile.type === 'ladder') {
     p.pos += 4;
-    pushPopup(eng, p, '🪜 ЛЕСТНИЦА +4!', '#16a34a');
+    pushPopup(eng, p, ' ЛЕСТНИЦА +4!', '#16a34a');
     eng.events.push({ type: 'ladder', x: p.x, y: p.y });
     return;
   }
   if (tile.type === 'chest') {
-    if (!grantItem(eng, p)) { p.pos += 3; pushPopup(eng, p, '🎁 Клад: +3 шага!', '#ea580c'); }
+    if (!grantItem(eng, p)) { p.pos += 3; pushPopup(eng, p, ' Клад: +3 шага!', '#ea580c'); }
     return;
   }
   if (tile.type === 'sticky') {
     p.stickyNext = true;
     grantItem(eng, p);
-    pushPopup(eng, p, '🕸️ Липучка + Предмет', '#9333ea');
+    pushPopup(eng, p, ' Липучка + Предмет', '#9333ea');
     return;
   }
   if (tile.type === 'snake') {
-    if (p.shielded) { p.shielded = false; pushPopup(eng, p, '🛡️ Зонтик спас от змеи!', '#0284c7'); return; }
+    if (p.shielded) { p.shielded = false; pushPopup(eng, p, '[Щит] Зонтик спас от змеи!', '#0284c7'); return; }
     p.pos = clamp(p.pos - 4, 0, 35);
-    pushPopup(eng, p, '🐍 ЗМЕЯ -4!', '#dc2626');
+    pushPopup(eng, p, ' ЗМЕЯ -4!', '#dc2626');
     eng.events.push({ type: 'snake', x: p.x, y: p.y });
     return;
   }
@@ -113,8 +113,8 @@ function resolveTileLanding(eng, p) {
     eng.events.push({ type: 'explosion_wave', x: p.x, y: p.y });
     eng.players.forEach(o => {
       if (Math.abs(o.pos - p.pos) <= 1) {
-        if (o.shielded) { o.shielded = false; pushPopup(eng, o, '🛡️ Блок бомбы!', '#0284c7'); }
-        else { o.pos = clamp(o.pos - 3, 0, 35); pushPopup(eng, o, '💣 БУМ -3!', '#dc2626'); }
+        if (o.shielded) { o.shielded = false; pushPopup(eng, o, '[Щит] Блок бомбы!', '#0284c7'); }
+        else { o.pos = clamp(o.pos - 3, 0, 35); pushPopup(eng, o, ' БУМ -3!', '#dc2626'); }
       }
     });
     return;
@@ -123,26 +123,26 @@ function resolveTileLanding(eng, p) {
     const leader = shuffleArray(eng.players).sort((a, b) => b.pos - a.pos)[0];
     if (!leader || leader.id === p.id) {
       p.pos = clamp(p.pos - 3, 0, 35);
-      pushPopup(eng, p, '🔀 Сам #1? Жадность -3!', '#be185d');
+      pushPopup(eng, p, ' Сам #1? Жадность -3!', '#be185d');
     } else if (leader.shielded) {
       leader.shielded = false;
-      pushPopup(eng, leader, '🛡️ Щит от Свапа!', '#0284c7');
+      pushPopup(eng, leader, '[Щит] Щит от Свапа!', '#0284c7');
     } else {
       const tmp = leader.pos; leader.pos = p.pos; p.pos = tmp;
-      pushPopup(eng, p, `🔀 СВАП С ${leader.name}!`, '#db2777');
-      pushPopup(eng, leader, '🔀 УКРАЛИ ТРОН!', '#dc2626');
+      pushPopup(eng, p, ` СВАП С ${leader.name}!`, '#db2777');
+      pushPopup(eng, leader, ' УКРАЛИ ТРОН!', '#dc2626');
     }
     return;
   }
   if (tile.type === 'mystery') {
     const m = randInt(4);
-    if (m === 0) { p.pos += 3; pushPopup(eng, p, '❓ Сюрприз: +3!', '#7c3aed'); }
-    else if (m === 1) { p.pos = clamp(p.pos - 2, 0, 35); pushPopup(eng, p, '❓ Сюрприз: -2!', '#dc2626'); }
+    if (m === 0) { p.pos += 3; pushPopup(eng, p, '? Сюрприз: +3!', '#7c3aed'); }
+    else if (m === 1) { p.pos = clamp(p.pos - 2, 0, 35); pushPopup(eng, p, '? Сюрприз: -2!', '#dc2626'); }
     else if (m === 2) { grantItem(eng, p); }
     else {
       const top = [...eng.players].sort((a, b) => b.pos - a.pos)[0];
       if (top) eng.bananas.push(clamp(top.pos + 1, 1, 27));
-      pushPopup(eng, p, '❓ Банан под #1!', '#ca8a04');
+      pushPopup(eng, p, '? Банан под #1!', '#ca8a04');
     }
   }
 }

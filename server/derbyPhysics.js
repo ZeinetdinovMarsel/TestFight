@@ -18,33 +18,33 @@ function triggerBoxOnRacer(eng, box, r, isIceMod) {
 
   if (box.tokenId === 'pepper') {
     r.boostT = 1.0; r.boostAmt = 135;
-    setBubble(r, `${tag}🌶️ ОГОНЬ!`);
+    setBubble(r, `${tag} ОГОНЬ!`);
   } else if (box.tokenId === 'skate') {
     r.immuneSleep = true;
     r.boostT = 0.8; r.boostAmt = isIceMod ? 130 : 85;
-    setBubble(r, `${tag}🛹 ВЖИХ!`);
+    setBubble(r, `${tag} ВЖИХ!`);
   } else if (box.tokenId === 'banana') {
-    if (r.immuneSleep) { setBubble(r, '🛹 ПЕРЕПРЫГНУЛ!'); }
+    if (r.immuneSleep) { setBubble(r, ' ПЕРЕПРЫГНУЛ!'); }
     else {
       r.x = Math.max(20, r.x - (isIceMod ? 125 : 85));
-      setBubble(r, `${tag}🍌 УПС!`);
+      setBubble(r, `${tag} УПС!`);
       eng.events.push({ type: 'banana_slip', lane: r.idx });
     }
   } else if (box.tokenId === 'sleep') {
-    if (r.immuneSleep) { setBubble(r, '🛹 НЕ СПЛЮ!'); }
-    else { r.sleepT = 1.1; setBubble(r, `${tag}💤 ХРР...`); }
+    if (r.immuneSleep) { setBubble(r, ' НЕ СПЛЮ!'); }
+    else { r.sleepT = 1.1; setBubble(r, `${tag} ХРР...`); }
   } else if (box.tokenId === 'swap1') {
     const alive = eng.racers.filter(x => !x.finished && x.idx !== r.idx).sort((a, b) => b.x - a.x);
     const target = alive[0];
     if (target) {
       const tx = target.x; target.x = r.x; r.x = tx;
-      setBubble(r, `${tag}🧲 СВАП!`);
-      setBubble(target, '🧲 СТОП!');
+      setBubble(r, `${tag} СВАП!`);
+      setBubble(target, ' СТОП!');
     }
     if (author) author.tokenBonus += 1;
   } else {
-    if (Math.random() < 0.6) { r.boostT = 0.9; r.boostAmt = 155; setBubble(r, `${tag}🎁 МЕГА-ЧИХ!`); }
-    else { r.sleepT = 0.95; setBubble(r, `${tag}🎁 ПАУТИНА!`); }
+    if (Math.random() < 0.6) { r.boostT = 0.9; r.boostAmt = 155; setBubble(r, `${tag} МЕГА-ЧИХ!`); }
+    else { r.sleepT = 0.95; setBubble(r, `${tag} ПАУТИНА!`); }
     if (author) author.tokenBonus += 1;
   }
 
@@ -79,16 +79,16 @@ function stepDerbyRacers(eng, dt, isIceMod, isUfoMod) {
       const pUfo = pWind + (isUfoMod ? 0.14 : 0.05);
       const roll = Math.random();
       if (roll < pBoost) {
-        r.boostT = 0.85; r.boostAmt = 140; setBubble(r, '🚀 ЧИХ!');
+        r.boostT = 0.85; r.boostAmt = 140; setBubble(r, ' ЧИХ!');
       } else if (roll < pSleep) {
-        r.sleepT = 0.65; setBubble(r, '🍞 Хлебушек...');
+        r.sleepT = 0.65; setBubble(r, ' Хлебушек...');
       } else if (roll < pWind) {
-        r.x = Math.max(15, r.x - 65); setBubble(r, '🌪️ ВЕТЕР!');
+        r.x = Math.max(15, r.x - 65); setBubble(r, ' ВЕТЕР!');
       } else if (roll < pUfo && pct < 0.90) {
         const other = eng.racers[randInt(5)];
         if (other && other.idx !== r.idx && !other.finished) {
           const tmp = r.x; r.x = other.x; other.x = tmp;
-          setBubble(r, '🛸 НЛО!'); setBubble(other, '🛸 Э?!');
+          setBubble(r, ' НЛО!'); setBubble(other, ' Э?!');
           eng.events.push({ type: 'ufo' });
         }
       }

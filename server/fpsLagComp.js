@@ -35,7 +35,7 @@ class FpsLagComp {
   }
 
   sampleRewoundTargets(shooter, currentServerMs, currentPlayers) {
-    const rewindMs = this.computeRewindMs(shooter.rttMs);
+    const rewindMs = shooter.isBot ? 0 : this.computeRewindMs(shooter.rttMs);
     const enemies = [];
     const targetTs = currentServerMs - rewindMs;
 

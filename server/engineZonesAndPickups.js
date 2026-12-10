@@ -39,7 +39,7 @@ function stepSpawners(eng, dt) {
     eng.starShowerTriggered = true;
     const showerCount = eng.fighters.length >= 8 ? 12 : 8;
     for (let s = 0; s < showerCount; s++) spawnPickup(eng, 'star', true);
-    eng.effects.push({ id: eng.nextEntityId++, kind: 'banner', x: w / 2, y: 85, color: '#d97706', text: '🌠 ЗВЕЗДОПАД НА ЛИСТКЕ!', t: 2.2, maxT: 2.2 });
+    eng.effects.push({ id: eng.nextEntityId++, kind: 'banner', x: w / 2, y: 85, color: '#d97706', text: ' ЗВЕЗДОПАД НА ЛИСТКЕ!', t: 2.2, maxT: 2.2 });
     eng.events.push({ kind: 'beacon', mega: true });
   }
 
@@ -185,18 +185,18 @@ function stepPickups(eng, dt) {
       if (pk.kind === 'star' || pk.kind === 'drop') {
         const pts = (pk.kind === 'drop' ? 12 : 15) * mult;
         eng.addScore(pickedBy, pts); eng.addXp(pickedBy, pk.kind === 'drop' ? 10 : 12); pickedBy.starsCollected++;
-        eng.effects.push({ id: eng.nextEntityId++, kind: 'text', x: pk.x, y: pk.y - 12, color: '#d97706', text: `+${pts} ★`, t: 0.75, maxT: 0.75 });
+        eng.effects.push({ id: eng.nextEntityId++, kind: 'text', x: pk.x, y: pk.y - 12, color: '#d97706', text: `+${pts}  зв.`, t: 0.75, maxT: 0.75 });
       } else if (pk.kind === 'pizza') {
         const pts = 35 * mult;
         eng.addScore(pickedBy, pts); eng.addXp(pickedBy, 20); pickedBy.starsCollected += 2;
         pickedBy.hp = Math.min(pickedBy.maxHp, pickedBy.hp + 35);
-        eng.effects.push({ id: eng.nextEntityId++, kind: 'text', x: pk.x, y: pk.y - 16, color: '#ea580c', text: `🍕 +${pts}★ +HP!`, t: 1.15, maxT: 1.15 });
+        eng.effects.push({ id: eng.nextEntityId++, kind: 'text', x: pk.x, y: pk.y - 16, color: '#ea580c', text: `[Заказ] +${pts} зв. +HP!`, t: 1.15, maxT: 1.15 });
       } else if (pk.kind === 'coffee') {
         pickedBy.coffeeTimer = 5.5; eng.addXp(pickedBy, 8);
-        eng.effects.push({ id: eng.nextEntityId++, kind: 'text', x: pk.x, y: pk.y - 14, color: '#78350f', text: '☕ ТУРБО!', t: 0.95, maxT: 0.95 });
+        eng.effects.push({ id: eng.nextEntityId++, kind: 'text', x: pk.x, y: pk.y - 14, color: '#78350f', text: ' ТУРБО!', t: 0.95, maxT: 0.95 });
       } else if (pk.kind === 'shield') {
         pickedBy.shieldHp = Math.min(60, pickedBy.shieldHp + 45); eng.addXp(pickedBy, 8);
-        eng.effects.push({ id: eng.nextEntityId++, kind: 'text', x: pk.x, y: pk.y - 14, color: '#0284c7', text: '🫧 +ЩИТ!', t: 0.95, maxT: 0.95 });
+        eng.effects.push({ id: eng.nextEntityId++, kind: 'text', x: pk.x, y: pk.y - 14, color: '#0284c7', text: ' +ЩИТ!', t: 0.95, maxT: 0.95 });
       }
       eng.events.push({ kind: 'pickup', pickupKind: pk.kind, playerId: pickedBy.id });
       eng.pickups.splice(i, 1);

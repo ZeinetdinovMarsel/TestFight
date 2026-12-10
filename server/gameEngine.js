@@ -111,7 +111,7 @@ class GameEngine {
     this.effects.push({
       id: this.nextEntityId++, kind: 'levelup', x: f.x, y: f.y,
       color: isMastery ? '#ca8a04' : f.color,
-      text: isMastery ? `★ МАСТЕР: ${def.name}!` : `${def.icon} ${def.name} ${f.upgrades[upgradeId]}!`,
+      text: isMastery ? ` зв. МАСТЕР: ${def.name}!` : `${def.icon} ${def.name} ${f.upgrades[upgradeId]}!`,
       t: 1.15, maxT: 1.15
     });
     this.events.push({ kind: 'upgrade', playerId: f.id });

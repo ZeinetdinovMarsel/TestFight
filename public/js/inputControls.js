@@ -44,7 +44,11 @@
 
   function bindInputs() {
     $('inputName').value = state.myName;
-    $('inputName').addEventListener('input', App.sendProfile);
+    let nameDebounce = null;
+    $('inputName').addEventListener('input', () => {
+      if (nameDebounce) clearTimeout(nameDebounce);
+      nameDebounce = setTimeout(App.sendProfile, 180);
+    });
     if ($('inputCustomColor')) {
       $('inputCustomColor').addEventListener('input', e => App.applySelectedColor(e.target.value, { sendNow: false, syncInput: false }));
       $('inputCustomColor').addEventListener('change', e => App.applySelectedColor(e.target.value, { sendNow: true, syncInput: true }));
@@ -144,6 +148,7 @@
         mouse.down = true;
         if (state.roomStatus === 'PLAYING') {
           if (state.isSpectator) { if (driver && driver.onSpectatorClick) driver.onSpectatorClick(mouse.x, mouse.y, state); return; }
+          if (driver && driver.onMouseBtn) driver.onMouseBtn(0, true, state);
           if (driver && driver.onCanvasClick) driver.onCanvasClick(mouse.x, mouse.y, e, state);
         }
       } else if (e.button === 2 && state.roomStatus === 'PLAYING' && !state.isSpectator) {

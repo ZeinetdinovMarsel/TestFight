@@ -16,7 +16,7 @@
     if (timerEl) {
       if (driver && driver.formatHudTimer) timerEl.textContent = driver.formatHudTimer(snap);
       else {
-        timerEl.textContent = isTimedPhase ? `⏱ ${Math.ceil(snap.phaseLeft || 0)}с` : `⏱ ${formatTime(isAuto ? snap.roundTimeLeft : snap.timeLeft)}`;
+        timerEl.textContent = isTimedPhase ? ` ${Math.ceil(snap.phaseLeft || 0)}с` : ` ${formatTime(isAuto ? snap.roundTimeLeft : snap.timeLeft)}`;
         timerEl.classList.toggle('hot', Boolean((isTimedPhase && (snap.phaseLeft || 0) <= 1.6) || (!isAuto && !isTimedPhase && (snap.hotTime || snap.phase === 'OVERTIME'))));
       }
     }
@@ -31,7 +31,7 @@
       return;
     }
     const meta = (GAME_MODES_BY_ID && GAME_MODES_BY_ID[state.gameMode]) || {};
-    const cd = meta.countdown || { emoji: '✏️ ⚔️ ✏️', goText: 'БОЙ!', tipHtml: '' };
+    const cd = meta.countdown || { emoji: '  ', goText: 'БОЙ!', tipHtml: '' };
     const roundTitle = state.currentRoundsTotal > 1
       ? `<div style="font-size:16px; font-weight:bold; color:#0284c7; margin-bottom:4px;">${meta.icon || ''} ${meta.name || ''} · ${meta.id === 'fps' ? `До ${state.currentRoundsTotal} побед` : `Раунд ${state.currentRound}/${state.currentRoundsTotal}`}</div>`
       : '';

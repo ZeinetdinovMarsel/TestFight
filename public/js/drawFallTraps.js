@@ -82,7 +82,7 @@
         ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(a0, a1); ctx.lineTo(b0, b1); ctx.stroke();
         const [sx, sy] = proj(sb.x, sb.y, 11, camX);
         drawCircleSprite(sx, sy, sb.r, '#94a3b8', 190 + idx);
-        ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🪚', sx, sy + 6);
+        ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('', sx, sy + 6);
       });
     });
 
@@ -94,7 +94,7 @@
         ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ax, ay); ctx.stroke();
         ctx.fillStyle = '#fde047'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.2;
         ctx.beginPath(); ctx.arc(ax, ay, 18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.font = '17px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🥊', ax, ay + 6);
+        ctx.font = '17px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('', ax, ay + 6);
       });
     });
 
@@ -184,7 +184,7 @@
         ctx.fillStyle = 'rgba(15,23,42,0.22)'; ctx.beginPath(); ctx.ellipse(gx, gy, rh.r, rh.r * 0.55, 0, 0, Math.PI * 2); ctx.fill();
         const [sx, sy] = proj(rh.x, rh.y, 18, camX);
         drawCircleSprite(sx, sy, rh.r, rh.state === 'charge' ? '#dc2626' : '#64748b', 230 + idx);
-        ctx.font = '22px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🦏', sx, sy + 7);
+        ctx.font = '22px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('', sx, sy + 7);
       });
     });
 

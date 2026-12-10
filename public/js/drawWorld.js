@@ -69,7 +69,7 @@
       else if (z.kind === 'ice') {
         ctx.fillStyle = 'rgba(186, 230, 253, 0.45)'; ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 2.2;
         ctx.setLineDash([7, 4]); ctx.beginPath(); ctx.arc(0, 0, z.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
-        ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('❄️', 0, 0);
+        ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('', 0, 0);
       } else if (z.kind === 'whiteout') {
         ctx.setLineDash([6, 4]);
         drawWobblyZone(z.r, 14, a => 0.88 + Math.cos(a * 3 + z.id) * 0.12, 'rgba(248, 250, 252, 0.85)', '#94a3b8');
@@ -90,13 +90,13 @@
       } else if (z.kind === 'fire') {
         drawWobblyZone(z.r, 14, a => 0.86 + Math.sin(a * 5 + now * 9) * 0.14, 'rgba(249, 115, 22, 0.34)', '#ea580c');
         ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText('🔥', 0, Math.sin(now * 12) * 2);
+        ctx.fillText('[x2]', 0, Math.sin(now * 12) * 2);
       } else if (z.kind === 'bard') {
         ctx.fillStyle = 'rgba(16, 185, 129, 0.22)'; ctx.strokeStyle = '#059669'; ctx.lineWidth = 2.2;
         ctx.setLineDash([8, 5]); ctx.lineDashOffset = now * 30;
         ctx.beginPath(); ctx.arc(0, 0, z.r + Math.sin(now * 8) * 3, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
         ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText('🎵', 0, Math.sin(now * 6) * 3);
+        ctx.fillText('', 0, Math.sin(now * 6) * 3);
       } else if (z.kind === 'blackhole') {
         ctx.fillStyle = 'rgba(88, 28, 135, 0.32)'; ctx.beginPath(); ctx.arc(0, 0, z.r, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = '#9333ea'; ctx.lineWidth = 2.2; ctx.setLineDash([10, 7]); ctx.lineDashOffset = -now * 55;
@@ -143,7 +143,7 @@
           ctx.strokeStyle = 'rgba(244, 182, 194, 0.65)'; ctx.lineWidth = 1.8; ctx.setLineDash([5, 4]);
           ctx.beginPath(); ctx.roundRect(obs.x, obs.y, obs.w, obs.h, obs.r); ctx.stroke();
           ctx.fillStyle = '#9ca3af'; ctx.font = '10px "Comic Sans MS", cursive'; ctx.textAlign = 'center';
-          ctx.fillText('🧼 стёрто', obs.x + obs.w / 2, obs.y + obs.h / 2 + 3);
+          ctx.fillText(' стёрто', obs.x + obs.w / 2, obs.y + obs.h / 2 + 3);
           ctx.restore();
           return;
         }
@@ -195,7 +195,7 @@
       ctx.globalAlpha = 0.25; ctx.fillStyle = b.mega ? '#facc15' : '#fdba74';
       ctx.beginPath(); ctx.arc(0, 0, 30 * prog, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
       ctx.font = 'bold 12px "Comic Sans MS", cursive'; ctx.textAlign = 'center'; ctx.fillStyle = '#b45309';
-      ctx.fillText(`🍕 ${b.timer.toFixed(1)}с`, 0, -34);
+      ctx.fillText(`[Заказ] ${b.timer.toFixed(1)}с`, 0, -34);
       ctx.restore();
     }
     (snap.pickups || []).forEach(pk => {
@@ -212,8 +212,8 @@
         }
         ctx.closePath(); ctx.fill(); ctx.stroke();
       } else {
-        const badge = pk.kind === 'pizza' ? ['#fef3c7', '#92400e', 17, '18px', '🍕']
-          : pk.kind === 'coffee' ? ['#ede9fe', '#6d28d9', 15, '16px', '☕'] : ['#e0f2fe', '#0284c7', 15, '16px', '🫧'];
+        const badge = pk.kind === 'pizza' ? ['#fef3c7', '#92400e', 17, '18px', '[Заказ]']
+          : pk.kind === 'coffee' ? ['#ede9fe', '#6d28d9', 15, '16px', ''] : ['#e0f2fe', '#0284c7', 15, '16px', ''];
         ctx.fillStyle = badge[0]; ctx.strokeStyle = badge[1]; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(0, 0, badge[2], 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.font = `${badge[3]} sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(badge[4], 0, 1);

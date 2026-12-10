@@ -64,6 +64,7 @@ function dropOnDeath(engine, p) {
 }
 
 function tryPickupItem(engine, p, item, manualSwap) {
+  if (engine.isInfect && p.team === 'T') return false;
   if (item.kindCode === 0) {
     const spec = FPS_WEAPONS[item.itemIdx];
     if (!spec) return false;
@@ -149,7 +150,7 @@ function stepGroundItems(engine, dt) {
   }
 
   for (const p of engine.players) {
-    if (!p.alive || engine.isGg) continue;
+    if (!p.alive || engine.isGg || (engine.isInfect && p.team === 'T')) continue;
     for (let i = engine.groundItems.length - 1; i >= 0; i--) {
       const it = engine.groundItems[i];
       if (it.ownerId === p.id && engine.elapsedMs < (it.lockUntil || 0)) continue;

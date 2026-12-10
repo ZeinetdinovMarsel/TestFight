@@ -111,7 +111,7 @@ function triggerExpandedSpecial(eng, f, w, dmgMult, sizeMult) {
       const bx = clamp(center.x + off, ARENA.WALL + 20, eng.map.w - ARENA.WALL - 20);
       const by = clamp(center.y + (off * 0.4), ARENA.WALL + 20, eng.map.h - ARENA.WALL - 20);
       eng.units.push({
-        id: eng.nextEntityId++, ownerId: f.id, kind: 'bee', color: f.color, name: '🐝',
+        id: eng.nextEntityId++, ownerId: f.id, kind: 'bee', color: f.color, name: '',
         x: bx, y: by, vx: 0, vy: 0, r: 11, hp: 16, maxHp: 16, ttl: 5.8,
         hitCd: 0.26, dmgMult, flashTimer: 0, aimAngle: f.aimAngle
       });
@@ -128,7 +128,7 @@ function triggerExpandedSpecial(eng, f, w, dmgMult, sizeMult) {
       x: f.x, y: f.y, radius: 35, color: '#f97316', t: 0, maxT: 2.2, tickTimer: 0.15,
       dmg: 7.2 * dmgMult
     });
-    eng.effects.push({ id: eng.nextEntityId++, kind: 'text', x: f.x, y: f.y - 28, color: '#ea580c', text: '🔥 ФОРСАЖ!', t: 0.85, maxT: 0.85 });
+    eng.effects.push({ id: eng.nextEntityId++, kind: 'text', x: f.x, y: f.y - 28, color: '#ea580c', text: '[x2] ФОРСАЖ!', t: 0.85, maxT: 0.85 });
     eng.events.push({ kind: 'flame', playerId: f.id, x: f.x, y: f.y });
   } else if (w.id === 'mirror') {
     for (let i = eng.units.length - 1; i >= 0; i--) {
@@ -167,7 +167,7 @@ function triggerExpandedSpecial(eng, f, w, dmgMult, sizeMult) {
       traveled: 0, maxDist: 680, bouncesLeft: 0, hitIds: new Set(),
       passThrough: true
     });
-    eng.effects.push({ id: eng.nextEntityId++, kind: 'text', x: f.x, y: f.y - 26, color: '#0d9488', text: '🏹 ПОТОК ВЕТРА!', t: 0.85, maxT: 0.85 });
+    eng.effects.push({ id: eng.nextEntityId++, kind: 'text', x: f.x, y: f.y - 26, color: '#0d9488', text: ' ПОТОК ВЕТРА!', t: 0.85, maxT: 0.85 });
     eng.events.push({ kind: 'special', weaponId: 'wind', playerId: f.id, x: f.x, y: f.y });
   }
 }

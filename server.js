@@ -13,7 +13,7 @@ const PORT = process.env.PORT || 3000;
 
 const app = express();
 const server = http.createServer(app);
-const wss = new WebSocketServer({ server });
+const wss = new WebSocketServer({ server, maxPayload: 65536 });
 
 app.use(express.static(path.join(__dirname, 'public')));
 app.use('/shared', express.static(path.join(__dirname, 'shared')));
@@ -24,7 +24,11 @@ function sendTo(ws, msg) {
 
 function broadcast(msg) {
   const raw = JSON.stringify(msg);
-  wss.clients.forEach(c => { if (c.readyState === 1) c.send(raw); });
+  const s = msg && msg.snapshot;
+  const isPureTick = msg && msg.type === 'tick' && !(s && ((s.ev && s.ev.length) || (s.events && s.events.length) || (s.kfEv && s.kfEv.length) || (s.g && s.g.length) || s.kf === 1));
+  wss.clients.forEach(c => {
+    if (c.readyState === 1 && (!isPureTick || c.bufferedAmount <= 131072)) c.send(raw);
+  });
 }
 
 const roomMgr = createRoomManager(broadcast);
@@ -47,9 +51,9 @@ if (require.main === module) {
   server.listen(PORT, '0.0.0.0', () => {
     const ips = getLocalIps();
     console.log('\n=============================================================');
-    console.log('✏️  ТЕТРАДНЫЙ ЗАМЕС (Кто последний — тот заказывает!)');
-    console.log(`💻 Локально: http://localhost:${PORT}`);
-    ips.forEach(ip => console.log(`📱 По сети:  http://${ip.address}:${PORT} (${ip.name})`));
+    console.log('ТЕТРАДНЫЙ ЗАМЕС (Кто последний — тот заказывает!)');
+    console.log(` Локально: http://localhost:${PORT}`);
+    ips.forEach(ip => console.log(` По сети:  http://${ip.address}:${PORT} (${ip.name})`));
     console.log('=============================================================\n');
   });
 }

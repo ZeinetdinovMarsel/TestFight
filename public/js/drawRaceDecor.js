@@ -8,11 +8,15 @@
   const RACE_TILT = 0.58; // crisp 45-deg orthographic depth ratio
 
   function shadeHex(hex, amt) {
-    if (!hex || hex[0] !== '#' || (hex.length !== 7 && hex.length !== 4)) return hex || '#94a3b8';
+    if (!hex) return '#94a3b8';
+    const d = Math.round(255 * amt), clamp = v => Math.max(0, Math.min(255, Math.round(v)));
+    if (hex.startsWith('rgb')) {
+      const m = hex.match(/\d+/g);
+      return m && m.length >= 3 ? `rgb(${clamp(+m[0] + d)},${clamp(+m[1] + d)},${clamp(+m[2] + d)})` : hex;
+    }
+    if (hex[0] !== '#' || (hex.length !== 7 && hex.length !== 4)) return hex;
     const full = hex.length === 4 ? `#${hex[1]}${hex[1]}${hex[2]}${hex[2]}${hex[3]}${hex[3]}` : hex;
     const n = parseInt(full.slice(1), 16);
-    const clamp = v => Math.max(0, Math.min(255, Math.round(v)));
-    const d = Math.round(255 * amt);
     return `rgb(${clamp((n >> 16) + d)},${clamp(((n >> 8) & 255) + d)},${clamp((n & 255) + d)})`;
   }
 
@@ -24,71 +28,47 @@
     };
   }
 
-  function isoPoly(g, pts, col, stroke = '#3f3848', lw = 1.65, washAlpha = 0.34) {
+  const HATCH_CACHE = new Map();
+  function getHatchPattern(g, col, stroke = '#1e293b') {
+    const key = `${col}:${stroke}`;
+    let pat = HATCH_CACHE.get(key);
+    if (pat !== undefined) return pat;
+    if (typeof document === 'undefined' || !g.createPattern) { HATCH_CACHE.set(key, null); return null; }
+    const sz = 16, c = document.createElement('canvas'); c.width = sz; c.height = sz;
+    const p = c.getContext('2d');
+    p.strokeStyle = col; p.lineCap = 'round'; p.lineWidth = 1.65; p.globalAlpha = 0.72;
+    p.beginPath(); p.moveTo(-4, 16); p.lineTo(16, -4); p.moveTo(0, 20); p.lineTo(20, 0); p.moveTo(-4, 8); p.lineTo(8, -4); p.stroke();
+    p.strokeStyle = stroke; p.lineWidth = 0.85; p.globalAlpha = 0.22;
+    p.beginPath(); p.moveTo(0, 0); p.lineTo(16, 16); p.moveTo(8, -4); p.lineTo(20, 8); p.moveTo(-4, 8); p.lineTo(8, 20); p.stroke();
+    pat = g.createPattern(c, 'repeat');
+    HATCH_CACHE.set(key, pat);
+    return pat;
+  }
+
+  function isoPoly(g, pts, col, stroke = '#3f3848', lw = 1.65, washAlpha = 0.36) {
     if (!pts.length) return;
-    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-    for (let i = 0; i < pts.length; i++) {
-      const [x, y] = pts[i];
-      if (x < minX) minX = x; if (x > maxX) maxX = x;
-      if (y < minY) minY = y; if (y > maxY) maxY = y;
-    }
-    g.save();
     g.beginPath();
     pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
     g.closePath();
+    const prevA = g.globalAlpha;
     g.globalAlpha = washAlpha;
     g.fillStyle = col;
     g.fill();
-
-    // Crisscross ballpoint-pen scribble hatching matching arena/autobattle looseInk
-    g.save();
-    g.clip();
-    const w = Math.max(4, maxX - minX), h = Math.max(4, maxY - minY);
-    const step = Math.max(3.4, Math.min(6.2, (w + h) / 16));
-    g.strokeStyle = col;
-    g.lineCap = 'round';
-    g.lineWidth = Math.max(1.3, step * 0.44);
-    g.globalAlpha = 0.88;
-    g.beginPath();
-    for (let d = -h; d < w + h; d += step) {
-      const j = Math.sin(d * 0.85) * 1.4;
-      g.moveTo(minX + d + j, minY - 2);
-      g.lineTo(minX + d - h * 0.55 - j, maxY + 2);
+    const pat = getHatchPattern(g, col, stroke);
+    if (pat) {
+      g.globalAlpha = 0.85;
+      g.fillStyle = pat;
+      g.fill();
     }
-    g.stroke();
-    g.lineWidth = Math.max(1.0, step * 0.34);
-    g.globalAlpha = 0.56;
-    g.beginPath();
-    for (let d = -h; d < w + h; d += step * 1.35) {
-      const j = Math.cos(d * 0.72) * 1.3;
-      g.moveTo(minX + d - j, maxY + 2);
-      g.lineTo(minX + d + h * 0.48 + j, minY - 2);
-    }
-    g.stroke();
-    g.restore();
-
     if (lw > 0) {
       g.globalAlpha = 0.92;
       g.strokeStyle = stroke;
       g.lineWidth = lw;
       g.lineJoin = 'round';
       g.lineCap = 'round';
-      g.beginPath();
-      pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
-      g.closePath();
-      g.stroke();
-      g.globalAlpha = 0.36;
-      g.lineWidth = Math.max(0.8, lw * 0.62);
-      g.beginPath();
-      pts.forEach(([x, y], i) => {
-        const jx = Math.sin(i * 2.3 + x * 0.08) * 1.1;
-        const jy = Math.cos(i * 1.9 + y * 0.08) * 1.1;
-        i ? g.lineTo(x + jx, y + jy) : g.moveTo(x + jx, y + jy);
-      });
-      g.closePath();
       g.stroke();
     }
-    g.restore();
+    g.globalAlpha = prevA;
   }
 
   function drawHatchFace(g, b0, b1, t1, t0, darkAlpha = 0.28) {

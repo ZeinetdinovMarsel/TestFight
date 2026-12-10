@@ -82,7 +82,7 @@ class SlotsEngine {
   _enterRerollPick() {
     this.phase = 'REROLL_PICK';
     this.phaseTimer = SLOTS_CFG.PICK_SEC;
-    this.bannerText = 'Выбери: Забрать в Сейф 🔒 или Перекрутить барабан 🎲 (Трусов грабят!)';
+    this.bannerText = 'Выбери: Забрать в Сейф  или Перекрутить барабан  (Трусов грабят!)';
   }
 
   _enterSpin2() {
@@ -102,7 +102,7 @@ class SlotsEngine {
       this.phase = 'SPIN2';
       this.phaseTimer = SLOTS_CFG.SPIN2_SEC;
       this.events.push({ type: 'slot_spin' });
-      this.bannerText = '🎲 Хардкор-реролл смельчаков!';
+      this.bannerText = ' Хардкор-реролл смельчаков!';
     } else {
       this._enterResolve();
     }
@@ -120,7 +120,7 @@ class SlotsEngine {
     const deal = Math.min(dmg, roomLeft);
     if (deal <= 0) return 0;
     target.roundDmgTaken += deal;
-    this._addStars(target, -deal, `-${deal}★`);
+    this._addStars(target, -deal, `-${deal} зв.`);
     return deal;
   }
 
@@ -138,14 +138,14 @@ class SlotsEngine {
     let heistMsg = '';
     if (lockers.length > this.players.length * 0.5 && riskers.length > 0) {
       let pool = 0;
-      lockers.forEach(l => { this._addStars(l, -1, '🥷 ОГРАБЛЕН -1'); pool += 1; });
+      lockers.forEach(l => { this._addStars(l, -1, ' ОГРАБЛЕН -1'); pool += 1; });
       const base = Math.floor(pool / riskers.length);
       const rem = pool % riskers.length;
       riskers.forEach((r, idx) => {
         const gain = base + (idx < rem ? 1 : 0);
-        if (gain > 0) this._addStars(r, gain, `💰 +${gain}`);
+        if (gain > 0) this._addStars(r, gain, `$ +${gain}`);
       });
-      heistMsg = `💰 Ограбление сейфа! Большинство в Сейфе отдало ${pool}★ смельчакам!`;
+      heistMsg = `$ Ограбление сейфа! Большинство в Сейфе отдало ${pool} зв. смельчакам!`;
     }
 
     this.players.forEach(p => {
@@ -165,19 +165,19 @@ class SlotsEngine {
       for (const sym of Object.keys(counts)) {
         const c = counts[sym];
         const bonusGen = (mod.id === 'generous' && (sym === 'diamond' || sym === 'coin')) ? 1 : 0;
-        if (sym === 'diamond') this._addStars(p, ((c === 3 ? 14 : c === 2 ? 8 : 3) + bonusGen) * mult, '💎');
-        else if (sym === 'coin') this._addStars(p, ((c === 3 ? 8 : c === 2 ? 4 : 1) + bonusGen) * mult, '🪙');
-        else if (sym === 'shield') this._addStars(p, (c === 3 ? 8 : c === 2 ? 4 : 1) * mult, '🛡️');
+        if (sym === 'diamond') this._addStars(p, ((c === 3 ? 14 : c === 2 ? 8 : 3) + bonusGen) * mult, '');
+        else if (sym === 'coin') this._addStars(p, ((c === 3 ? 8 : c === 2 ? 4 : 1) + bonusGen) * mult, '');
+        else if (sym === 'shield') this._addStars(p, (c === 3 ? 8 : c === 2 ? 4 : 1) * mult, '[Щит]');
         else if (sym === 'seven') {
           const gain = Math.min(20, (c === 3 ? 15 : c === 2 ? 8 : 3) * mult);
-          this._addStars(p, gain, c === 3 ? '7️⃣7️⃣7️⃣ МЕГА!' : '7️⃣');
+          this._addStars(p, gain, c === 3 ? '777777777 МЕГА!' : '777');
           if (c === 3) {
             this.players.filter(o => o.id !== p.id).forEach(o => this._damageRival(o, 2 * mult, dmgCap));
             this.events.push({ type: 'slot_jackpot' });
           }
         } else if (sym === 'grenade') {
           const dmg = (c === 3 ? 4 : c === 2 ? aoeBase + 1 : aoeBase) * mult;
-          if (c >= 2) this._addStars(p, (c === 3 ? 5 : 1) * mult, '💥');
+          if (c >= 2) this._addStars(p, (c === 3 ? 5 : 1) * mult, '');
           this.players.filter(o => o.id !== p.id).forEach(o => this._damageRival(o, dmg, dmgCap));
         } else if (sym === 'vampire') {
           const sorted = shuffleArray(this.players).sort((a, b) => b.stars - a.stars);
@@ -185,11 +185,11 @@ class SlotsEngine {
           const steal = ((c === 3 ? 6 : c === 2 ? 4 : 2) + (mod.id === 'blood_moon' ? 1 : 0)) * mult;
           if (victim) {
             const actual = this._damageRival(victim, steal, dmgCap);
-            if (actual > 0) this._addStars(p, actual, `🧛 +${actual}`);
+            if (actual > 0) this._addStars(p, actual, ` +${actual}`);
           }
         } else if (sym === 'bomb') {
           const selfHit = (c === 3 ? 6 : c === 2 ? 5 : 2) * mult;
-          this._addStars(p, -selfHit, c === 3 ? '💣 КАМИКАДЗЕ!' : `💣 -${selfHit}`);
+          this._addStars(p, -selfHit, c === 3 ? ' КАМИКАДЗЕ!' : ` -${selfHit}`);
           if (c === 3) {
             this.players.filter(o => o.id !== p.id).forEach(o => this._damageRival(o, 4 * mult, dmgCap, true));
             this.events.push({ type: 'explosion_wave' });
@@ -219,7 +219,7 @@ class SlotsEngine {
       if (p.diceVal < minRoll) { minRoll = p.diceVal; loser = p; }
     });
     this.tieLoserId = loser.id;
-    this.bannerText = `⚖️ НИЧЬЯ БАНКРОТОВ! Проиграл ${loser.name} (число #${minRoll})!`;
+    this.bannerText = ` НИЧЬЯ БАНКРОТОВ! Проиграл ${loser.name} (число #${minRoll})!`;
     this.events.push({ type: 'dice_roll' });
   }
 

@@ -3,8 +3,10 @@
 const Shared = require('../shared/constants');
 const { FPS_CONST, FPS_WEAPONS, FPS_GG_LADDER, splitFpsTeams } = Shared;
 const { initBotState } = require('./fpsBotAi');
+const { applyInfectLoadout } = require('./fpsInfect');
 
 function applyModeLoadout(engine, p, survivedCs) {
+  if (engine.isInfect) return applyInfectLoadout(p);
   if (engine.modeId === 'fps' && survivedCs && p.alive && !p.disconnected) {
     p.hp = FPS_CONST.BASE_HP;
     p.armor = Math.max(p.armor || 0, p.armorBonus || 0);
@@ -38,7 +40,7 @@ function applyModeLoadout(engine, p, survivedCs) {
 function initMatchPlayers(engine, participants) {
   engine.teamInfo = engine.isFfa ? null : splitFpsTeams(participants);
   engine.players = (participants || []).map((p, idx) => {
-    const team = engine.isFfa ? p.id : engine.teamInfo.teamsById[p.id];
+    const team = engine.isFfa ? (engine.isInfect ? 'CT' : p.id) : engine.teamInfo.teamsById[p.id];
     const armorBonus = engine.isFfa ? (engine.isLoot ? 0 : 25) : (team === engine.teamInfo.underdogTeam ? FPS_CONST.UNDERDOG_ARMOR : 0);
     const obj = {
       id: p.id, idx, name: p.name, color: p.color, isBot: Boolean(p.isBot), team, armorBonus, fpsSkinId: p.fpsSkinId || 'asiimov',

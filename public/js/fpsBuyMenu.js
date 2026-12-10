@@ -27,8 +27,8 @@
     box.classList.remove('hidden');
 
     const free = net.modeId === 'fps_dm';
-    const moneyText = free ? '🎁 БЕСПЛАТНО (Дезматч)' : `💰 Баланс: $${net.money || 0}`;
-    const statusText = net.canBuy ? '✅ Можно покупать' : '🔒 Только на базе в первые 12с / Подготовка';
+    const moneyText = free ? 'БЕСПЛАТНО (Дезматч)' : `Баланс: $${net.money || 0}`;
+    const statusText = net.canBuy ? 'Можно покупать' : 'Только на базе в первые 12с / Подготовка';
     const skinId = (App.state && App.state.myFpsSkinId) || 'asiimov';
     const itemsHtml = (FPS_SHOP_ITEMS || []).map((it, idx) => {
       const hk = idx < 9 ? `[${idx + 1}]` : (idx === 9 ? '[0]' : '');
@@ -37,21 +37,21 @@
       const dis = !net.canBuy || !canAfford || owned;
       const iconHtml = it.kind === 'weapon'
         ? `<canvas class="track-mini-cnv" width="56" height="32" data-buy-w="${it.wIdx}" style="width:46px;height:30px;background:#fffdf6;"></canvas>`
-        : `<span class="track-mini-icon" style="width:46px;height:30px;font-size:16px;">${it.icon}</span>`;
+        : `<span class="track-mini-icon" style="width:46px;height:30px;font-size:13px;">${App.sketchIconSvg ? App.sketchIconSvg(it.kind === 'armor' ? 'shield' : 'bolt', 16) : it.id.toUpperCase()}</span>`;
       return `
         <button type="button" class="track-mini-card ${owned ? 'selected' : ''}" data-buy="${it.id}" ${dis ? 'disabled' : ''} style="width:100%;justify-content:space-between;opacity:${dis && !owned ? 0.55 : 1};">
           <div style="display:flex;align-items:center;gap:8px;">
             ${iconHtml}
             <div class="track-mini-meta"><b>${hk} ${it.name}</b><span>${it.desc}</span></div>
           </div>
-          <b style="font-size:12px;color:${owned ? '#15803d' : (free ? '#0284c7' : '#0f172a')};">${owned ? '✓ В руках' : (free ? 'Взять' : `$${it.price}`)}</b>
+          <b style="font-size:12px;color:${owned ? '#15803d' : (free ? '#0284c7' : '#0f172a')};">${owned ? '[OK] В руках' : (free ? 'Взять' : `$${it.price}`)}</b>
         </button>`;
     }).join('');
 
     box.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;border-bottom:2px dashed #cbd5e1;padding-bottom:6px;">
-        <div><b style="font-size:16px;">🛒 МАГАЗИН ЗАКУПКИ [B]</b> · <b style="color:#15803d;">${moneyText}</b> <small style="color:#475569;">(${statusText})</small></div>
-        <button type="button" id="fpsBuyCloseBtn" class="button secondary btn-xs">✖ Закрыть [B / Esc]</button>
+        <div><b style="font-size:16px;">МАГАЗИН ЗАКУПКИ [B]</b> · <b style="color:#15803d;">${moneyText}</b> <small style="color:#475569;">(${statusText})</small></div>
+        <button type="button" id="fpsBuyCloseBtn" class="button secondary btn-xs">Закрыть [B / Esc]</button>
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:7px;">${itemsHtml}</div>
     `;

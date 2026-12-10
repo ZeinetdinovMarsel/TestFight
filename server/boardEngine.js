@@ -64,8 +64,8 @@ class BoardEngine {
       bottomHalf.forEach(p => grantItem(this, p));
     }
     this.bannerText = this.round >= this.totalRounds
-      ? '🔥 ПОСЛЕДНИЙ ЗВОНОК x2! Ходы удвоены — дно получило предметы!'
-      : (this.round === 4 ? '✏️ Каракули: на поле появились новые 🪜 и ❓!' : `Раунд ${this.round}/${this.totalRounds}: выбери Тихий или Псих-кубик!`);
+      ? '[x2] ПОСЛЕДНИЙ ЗВОНОК x2! Ходы удвоены — дно получило предметы!'
+      : (this.round === 4 ? ' Каракули: на поле появились новые  и ?!' : `Раунд ${this.round}/${this.totalRounds}: выбери Тихий или Псих-кубик!`);
   }
 
   setInput(id, msg) {
@@ -106,12 +106,12 @@ class BoardEngine {
       let useDouble = false;
       if (p.useItemQueued && p.item) {
         const it = p.item; p.item = null;
-        if (it === 'rocket') { itemSteps = 3; pushPopup(this, p, '🚀 Ранец +3!', '#0284c7'); }
-        else if (it === 'shield') { p.shielded = true; pushPopup(this, p, '🛡️ Зонтик!', '#0284c7'); }
+        if (it === 'rocket') { itemSteps = 3; pushPopup(this, p, ' Ранец +3!', '#0284c7'); }
+        else if (it === 'shield') { p.shielded = true; pushPopup(this, p, '[Щит] Зонтик!', '#0284c7'); }
         else if (it === 'banana') {
           const top = sorted[0];
           if (top) this.bananas.push(clamp(top.pos + 1, 1, 27));
-          pushPopup(this, p, '🍌 Банан под #1!', '#ca8a04');
+          pushPopup(this, p, ' Банан под #1!', '#ca8a04');
         } else if (it === 'double') useDouble = true;
       }
 
@@ -121,7 +121,7 @@ class BoardEngine {
         const best = r1.steps >= r2.steps ? r1 : r2;
         if (best.extra === 'storm_all') stormShift = true;
         p.pos = clamp(p.pos + best.steps, 0, 35);
-        p.lastRollLabel = `🎲🎲 ${best.label}`;
+        p.lastRollLabel = `[2x d6] ${best.label}`;
       } else {
         const roll = rollDieForPlayer(this, p, topHalfIds.has(p.id), mult);
         if (roll.extra === 'storm_all') stormShift = true;
@@ -136,7 +136,7 @@ class BoardEngine {
       sorted.forEach((p, idx) => { p.pos = clamp(p.pos + (idx < half ? -2 : 2), 0, 35); });
     }
     this.events.push({ type: 'dice_roll' });
-    this.bannerText = '🎲 Кубики брошены — фишки прыгают!';
+    this.bannerText = ' Кубики брошены — фишки прыгают!';
   }
 
   _beginResolvePhase() {
@@ -150,7 +150,7 @@ class BoardEngine {
     const ranked = this.getRankedStandings();
     const contenders = ranked.filter((_, i) => resolveLoserContenders(this.players, true).some(c => c.id === ranked[i].id));
     const bot = contenders[contenders.length - 1] || ranked[ranked.length - 1];
-    this.bannerText = bot ? `📍 Лидер: ${ranked[0].name} (${ranked[0].pos}) · 🍕 Внизу: ${bot.name} (${bot.pos})` : 'Клетки сработали!';
+    this.bannerText = bot ? ` Лидер: ${ranked[0].name} (${ranked[0].pos}) · [Заказ] Внизу: ${bot.name} (${bot.pos})` : 'Клетки сработали!';
   }
 
   _finishOrTiebreak() {
@@ -168,11 +168,11 @@ class BoardEngine {
     let minRoll = 999, loser = tied[0];
     tied.forEach((p, i) => {
       p.diceVal = pool[i];
-      pushPopup(this, p, `🎲 #${p.diceVal}`, '#f59e0b');
+      pushPopup(this, p, ` #${p.diceVal}`, '#f59e0b');
       if (p.diceVal < minRoll) { minRoll = p.diceVal; loser = p; }
     });
     this.tieLoserId = loser.id;
-    this.bannerText = `⚖️ НИЧЬЯ НА ДНЕ! Выбывает ${loser.name} (спичка #${minRoll})!`;
+    this.bannerText = ` НИЧЬЯ НА ДНЕ! Выбывает ${loser.name} (спичка #${minRoll})!`;
     this.events.push({ type: 'dice_roll' });
   }
 

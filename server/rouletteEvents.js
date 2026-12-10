@@ -18,7 +18,7 @@ function shuffleIdx(n) {
 function addDelta(eng, p, delta, tag) {
   if (delta < 0 && p.shielded) {
     p.shielded = false;
-    eng.popups.push({ x: p.x, y: p.y - 42, text: '🛡️ БЛОК!', color: '#38bdf8', ttl: 1.5 });
+    eng.popups.push({ x: p.x, y: p.y - 42, text: '[Щит] БЛОК!', color: '#38bdf8', ttl: 1.5 });
     eng.events.push({ type: 'hit_block', id: p.id, x: p.x, y: p.y });
     return 0;
   }
@@ -27,7 +27,7 @@ function addDelta(eng, p, delta, tag) {
   const sign = delta >= 0 ? `+${delta}` : `${delta}`;
   eng.popups.push({
     x: p.x, y: p.y - 38,
-    text: tag ? `${tag} ${sign}★` : `${sign}★`,
+    text: tag ? `${tag} ${sign} зв.` : `${sign} зв.`,
     color: delta > 0 ? '#16a34a' : (delta < 0 ? '#dc2626' : '#64748b'),
     ttl: 1.6
   });
@@ -52,8 +52,8 @@ function resolveRouletteEvent(eng, ev, mult) {
     const picks = new Set(shuffleIdx(16).slice(0, mineCount));
     tiles.forEach((t, i) => { t.state = picks.has(i) ? 'blast' : 'safe'; });
     players.forEach(p => {
-      if (picks.has(p.tileIdx)) addDelta(eng, p, -d(2), '💣 БАХ');
-      else { addDelta(eng, p, d(2), '✨ ВЫЖИЛ'); if (Math.random() < 0.35) grantRandomCard(eng, p); }
+      if (picks.has(p.tileIdx)) addDelta(eng, p, -d(2), ' БАХ');
+      else { addDelta(eng, p, d(2), ' ВЫЖИЛ'); if (Math.random() < 0.35) grantRandomCard(eng, p); }
     });
     eng.events.push({ type: 'explosion_wave' });
     return `Взорвано ${mineCount} плиток! Кто выжил — тот с плюсом.`;
@@ -65,10 +65,10 @@ function resolveRouletteEvent(eng, ev, mult) {
     const lo = Math.min(...rolls.map(r => r.roll));
     rolls.forEach(r => {
       r.p.diceVal = r.roll;
-      if (hi === lo) addDelta(eng, r.p, d(1), `🎲 ${r.roll}`);
-      else if (r.roll === hi) { addDelta(eng, r.p, d(3), `🎲 ${r.roll} ТОП!`); grantRandomCard(eng, r.p); }
-      else if (r.roll === lo) addDelta(eng, r.p, -d(2), `🎲 ${r.roll} ОЙ`);
-      else addDelta(eng, r.p, d(1), `🎲 ${r.roll}`);
+      if (hi === lo) addDelta(eng, r.p, d(1), ` ${r.roll}`);
+      else if (r.roll === hi) { addDelta(eng, r.p, d(3), ` ${r.roll} ТОП!`); grantRandomCard(eng, r.p); }
+      else if (r.roll === lo) addDelta(eng, r.p, -d(2), ` ${r.roll} ОЙ`);
+      else addDelta(eng, r.p, d(1), ` ${r.roll}`);
     });
     eng.events.push({ type: 'dice_roll' });
     return `Кубик d6: макс ${hi}, мин ${lo}!`;
@@ -81,11 +81,11 @@ function resolveRouletteEvent(eng, ev, mult) {
       const hit = (idx % Math.max(3, players.length)) === liveChamber || (Math.random() < 0.28);
       if (hit) {
         tiles[p.tileIdx].state = 'blast';
-        addDelta(eng, p, -d(2), '💥 БАХ!');
+        addDelta(eng, p, -d(2), ' БАХ!');
         boomNames.push(p.name);
       } else {
         tiles[p.tileIdx].state = 'safe';
-        addDelta(eng, p, d(2), '💨 ЩЁЛК!');
+        addDelta(eng, p, d(2), ' ЩЁЛК!');
       }
     });
     eng.events.push({ type: 'roulette_click' });
@@ -102,8 +102,8 @@ function resolveRouletteEvent(eng, ev, mult) {
     });
     players.forEach(p => {
       if (!chestMap.has(p.tileIdx)) { addDelta(eng, p, 0, 'ПУСТО'); return; }
-      if (chestMap.get(p.tileIdx)) addDelta(eng, p, -d(2), '👹 МИМИК');
-      else { addDelta(eng, p, d(3), '👑 ЛУТ'); grantRandomCard(eng, p); }
+      if (chestMap.get(p.tileIdx)) addDelta(eng, p, -d(2), ' МИМИК');
+      else { addDelta(eng, p, d(3), '[1] ЛУТ'); grantRandomCard(eng, p); }
     });
     return 'Открылись 8 сундуков: 5 с золотом и 3 кусачих мимика!';
   }
@@ -113,8 +113,8 @@ function resolveRouletteEvent(eng, ev, mult) {
     tiles[victim.tileIdx].state = 'pizza';
     eng.hotPizzaId = victim.id;
     players.forEach(p => {
-      if (p.id === victim.id) addDelta(eng, p, -d(3), '🍕 БУМ!');
-      else addDelta(eng, p, d(1), '😋 ПРОНЕСЛО');
+      if (p.id === victim.id) addDelta(eng, p, -d(3), '[Заказ] БУМ!');
+      else addDelta(eng, p, d(1), ':P ПРОНЕСЛО');
     });
     eng.events.push({ type: 'explosion_wave' });
     return `Горячая пицца рванула прямо у ${victim.name}!`;
@@ -125,15 +125,15 @@ function resolveRouletteEvent(eng, ev, mult) {
     const rich = sorted[0], poor = sorted[sorted.length - 1];
     if (rich && poor && rich.id !== poor.id) {
       const loot = Math.min(rich.stars, d(2));
-      addDelta(eng, rich, -loot, '🏹 НАЛОГ');
-      addDelta(eng, poor, loot + d(1), '🏹 ПОДАРОК');
+      addDelta(eng, rich, -loot, ' НАЛОГ');
+      addDelta(eng, poor, loot + d(1), ' ПОДАРОК');
       if (!poor.card) grantRandomCard(eng, poor);
       tiles[rich.tileIdx].state = 'blast';
       tiles[poor.tileIdx].state = 'gold';
     }
     const bless = new Set(shuffleIdx(16).slice(0, 3));
     tiles.forEach((t, i) => { if (bless.has(i) && t.state === 'idle') t.state = 'safe'; });
-    players.forEach(p => { if (p !== rich && p !== poor && bless.has(p.tileIdx)) addDelta(eng, p, d(1), '🍀 УДАЧА'); });
+    players.forEach(p => { if (p !== rich && p !== poor && bless.has(p.tileIdx)) addDelta(eng, p, d(1), ' УДАЧА'); });
     return rich ? `Робин Гуд снял налог с ${rich.name} в пользу ${poor.name}!` : 'Робин Гуд поделил удачу!';
   }
 
@@ -145,8 +145,8 @@ function resolveRouletteEvent(eng, ev, mult) {
     });
     players.forEach(p => {
       const r = Math.floor(p.tileIdx / 4), c = p.tileIdx % 4;
-      if (r === badRow || c === badCol) addDelta(eng, p, -d(2), '⚡ РАЗРЯД');
-      else addDelta(eng, p, d(2), '⚡ СУХОЙ');
+      if (r === badRow || c === badCol) addDelta(eng, p, -d(2), '[!] РАЗРЯД');
+      else addDelta(eng, p, d(2), '[!] СУХОЙ');
     });
     eng.events.push({ type: 'lightning' });
     return `Молния шарахнула по ряду ${badRow + 1} и столбцу ${badCol + 1}!`;
@@ -156,8 +156,8 @@ function resolveRouletteEvent(eng, ev, mult) {
     const safeIdx = randInt(16);
     tiles.forEach((t, i) => { t.state = i === safeIdx ? 'gold' : 'blast'; });
     players.forEach(p => {
-      if (p.tileIdx === safeIdx) { addDelta(eng, p, d(4), '🏰 БУНКЕР!'); grantRandomCard(eng, p); }
-      else addDelta(eng, p, -d(1), '💸 ШТРАФ');
+      if (p.tileIdx === safeIdx) { addDelta(eng, p, d(4), ' БУНКЕР!'); grantRandomCard(eng, p); }
+      else addDelta(eng, p, -d(1), ' ШТРАФ');
     });
     return `Золотой бункер выпал на плитку #${safeIdx + 1}!`;
   }
@@ -179,8 +179,8 @@ function resolveRouletteEvent(eng, ev, mult) {
       players[iA].stars = players[iB].stars;
       players[iB].stars = tmp;
       players[iA].lastDelta = 0; players[iB].lastDelta = 0;
-      eng.popups.push({ x: players[iA].x, y: players[iA].y - 44, text: `🦋 SWAP c ${players[iB].name}!`, color: '#ec4899', ttl: 1.9 });
-      eng.popups.push({ x: players[iB].x, y: players[iB].y - 44, text: `🦋 SWAP c ${players[iA].name}!`, color: '#ec4899', ttl: 1.9 });
+      eng.popups.push({ x: players[iA].x, y: players[iA].y - 44, text: ` SWAP c ${players[iB].name}!`, color: '#ec4899', ttl: 1.9 });
+      eng.popups.push({ x: players[iB].x, y: players[iB].y - 44, text: ` SWAP c ${players[iA].name}!`, color: '#ec4899', ttl: 1.9 });
       grantRandomCard(eng, players[iA].stars <= players[iB].stars ? players[iA] : players[iB]);
       return `Бабочка перемешала позиции и поменяла звёзды ${players[iA].name} ↔ ${players[iB].name}!`;
     }
@@ -191,8 +191,8 @@ function resolveRouletteEvent(eng, ev, mult) {
   players.forEach(p => {
     const heads = Math.random() < 0.52;
     tiles[p.tileIdx].state = heads ? 'gold' : 'blast';
-    if (heads) { addDelta(eng, p, d(3), '🪙 ОРЁЛ'); if (Math.random() < 0.35) grantRandomCard(eng, p); }
-    else addDelta(eng, p, -d(1), '🪙 РЕШКА');
+    if (heads) { addDelta(eng, p, d(3), ' ОРЁЛ'); if (Math.random() < 0.35) grantRandomCard(eng, p); }
+    else addDelta(eng, p, -d(1), ' РЕШКА');
   });
   eng.events.push({ type: 'dice_roll' });
   return 'Шторм монет 50/50 подбросил удачу каждому!';

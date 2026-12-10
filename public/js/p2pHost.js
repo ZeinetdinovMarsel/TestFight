@@ -61,9 +61,15 @@
       if (ctx.closed || typeof raw !== 'string') return false;
       let q = ctx.relayOut.get(gid);
       if (!q) { q = []; ctx.relayOut.set(gid, q); }
-      if (q.length > 48 && raw.startsWith('{"type":"tick"')) return false;
-      q.push(raw);
-      if (!ctx.relayFlushTimer) ctx.relayFlushTimer = setTimeout(() => flushRelayOut(ctx), 55);
+      const { encodeRelayChunks, isDroppableTick } = App.p2pCodec;
+      if (isDroppableTick(raw)) {
+        for (let i = q.length - 1; i >= 0; i--) { if (q[i].drop) q.splice(i, 1); }
+      }
+      if (q.length > 56 && isDroppableTick(raw)) return false;
+      const frames = encodeRelayChunks(raw, () => ++ctx.chunkSeq);
+      const drop = frames.length === 1 && isDroppableTick(raw);
+      for (const f of frames) q.push({ f, drop });
+      if (!ctx.relayFlushTimer) ctx.relayFlushTimer = setTimeout(() => flushRelayOut(ctx), 65);
       return true;
     }
 
@@ -71,9 +77,12 @@
       ctx.relayFlushTimer = null;
       if (ctx.closed || !ctx.relayOut.size) return;
       const batch = {};
-      ctx.relayOut.forEach((q, gid) => { if (q.length) batch[gid] = q.splice(0, 40); if (!q.length) ctx.relayOut.delete(gid); });
+      ctx.relayOut.forEach((q, gid) => {
+        if (q.length) batch[gid] = q.splice(0, 40).map(x => x.f);
+        if (!q.length) ctx.relayOut.delete(gid);
+      });
       if (Object.keys(batch).length) { try { await App.p2pCodec.postSignal('relay_push', { code: ctx.code, role: 'host', token: ctx.hostToken, batch }); } catch {} }
-      if (!ctx.closed && ctx.relayOut.size && !ctx.relayFlushTimer) ctx.relayFlushTimer = setTimeout(() => flushRelayOut(ctx), 55);
+      if (!ctx.closed && ctx.relayOut.size && !ctx.relayFlushTimer) ctx.relayFlushTimer = setTimeout(() => flushRelayOut(ctx), 65);
     }
 
     function openRelayGuest(ctx, gid) {
@@ -120,7 +129,7 @@
     async function handleOffer(ctx, gid, offer) {
       if (ctx.peers.has(gid) || ctx.peers.size >= 18) return;
       const pc = new RTCPeerConnection({ iceServers: App.p2pCodec.getIceServers() });
-      const peer = { pc, dc: null, guestWs: null, connected: false, closed: false, iceBuf: [], iceTimer: null, discTimer: null };
+      const peer = { pc, dc: null, guestWs: null, connected: false, closed: false, iceBuf: [], remoteIceQ: [], iceTimer: null, discTimer: null };
       ctx.peers.set(gid, peer);
       attachGuestChannel(ctx, gid, peer);
 
@@ -129,11 +138,11 @@
         if (peer.closed || ctx.closed || !peer.iceBuf.length) return;
         const cands = peer.iceBuf.splice(0, 24);
         try { await App.p2pCodec.postSignal('signal', { code: ctx.code, role: 'host', token: ctx.hostToken, to: gid, type: 'ice', candidates: cands }); } catch {}
-        if (!peer.closed && !ctx.closed && peer.iceBuf.length && !peer.iceTimer) peer.iceTimer = setTimeout(flushIce, 90);
+        if (!peer.closed && !ctx.closed && peer.iceBuf.length && !peer.iceTimer) peer.iceTimer = setTimeout(flushIce, 45);
       };
       pc.onicecandidate = e => {
         if (peer.closed) return;
-        if (e.candidate) { peer.iceBuf.push({ candidate: e.candidate.candidate, sdpMid: e.candidate.sdpMid, sdpMLineIndex: e.candidate.sdpMLineIndex }); if (!peer.iceTimer) peer.iceTimer = setTimeout(flushIce, 90); }
+        if (e.candidate) { peer.iceBuf.push({ candidate: e.candidate.candidate, sdpMid: e.candidate.sdpMid, sdpMLineIndex: e.candidate.sdpMLineIndex }); if (!peer.iceTimer) peer.iceTimer = setTimeout(flushIce, 45); }
         else if (peer.iceBuf.length && !peer.iceTimer) flushIce();
       };
       pc.onconnectionstatechange = () => {
@@ -144,6 +153,7 @@
       };
       try {
         await pc.setRemoteDescription(offer);
+        while (peer.remoteIceQ.length) try { await pc.addIceCandidate(peer.remoteIceQ.shift()); } catch {}
         const ans = await pc.createAnswer();
         await pc.setLocalDescription(ans);
         await App.p2pCodec.postSignal('signal', { code: ctx.code, role: 'host', token: ctx.hostToken, to: gid, type: 'answer', answer: { type: ans.type, sdp: ans.sdp } });
@@ -166,21 +176,27 @@
             else if (ev.type === 'relay_open' && ev.guestId) openRelayGuest(ctx, ev.guestId);
             else if (ev.type === 'relay' && ev.guestId && Array.isArray(ev.msgs)) {
               const p = ctx.peers.get(ev.guestId);
-              if (p && !p.closed && p.guestWs) ev.msgs.forEach(m => handleGuestFrame(ctx, p.guestWs, m));
+              if (p && !p.closed && p.guestWs) {
+                if (!p.asm) p.asm = App.p2pCodec.createChunkAssembler();
+                ev.msgs.forEach(m => p.asm.onRaw(m, raw => handleGuestFrame(ctx, p.guestWs, raw)));
+              }
             } else if (ev.type === 'relay_close' && ev.guestId) closeGuest(ctx, ev.guestId);
             else if (ev.type === 'ice' && ev.guestId && Array.isArray(ev.candidates)) {
               const p = ctx.peers.get(ev.guestId);
-              if (p && !p.closed && p.pc && p.pc.currentRemoteDescription) {
-                for (const c of ev.candidates) try { await p.pc.addIceCandidate(c); } catch {}
+              if (p && !p.closed && p.pc) {
+                for (const c of ev.candidates) {
+                  if (p.pc.currentRemoteDescription) try { await p.pc.addIceCandidate(c); } catch {}
+                  else if (p.remoteIceQ.length < 32) p.remoteIceQ.push(c);
+                }
               }
             }
           }
         }
       } catch {}
       if (!ctx.closed) {
-        let anyRelay = false;
-        ctx.peers.forEach(p => { if (p.relay) anyRelay = true; });
-        const ms = anyRelay ? 85 : (ctx.roomMgr.room.status === 'LOBBY' ? 750 : 2400);
+        let fast = false;
+        ctx.peers.forEach(p => { if (p.relay || !p.connected) fast = true; });
+        const ms = fast ? 100 : (ctx.roomMgr.room.status === 'LOBBY' ? 320 : 1600);
         ctx.pollTimer = setTimeout(() => pollLoop(ctx), ms);
       }
     }

@@ -1,140 +1,222 @@
-/*
- * three.js effects bridge for FPS deathmatch. It reuses the existing
- * authoritative fpsFx arrays, so gameplay code stays untouched.
- */
 (() => {
   'use strict';
 
   const App = window.PencilApp = window.PencilApp || {};
-  let group = null;
-  let grenadeGroup = null;
-  let sceneRef = null;
-  const grenadeViews = new Map();
+  const { Shared } = App;
+  const { FPS_GRENADES } = Shared;
 
-  function ensure(scene) {
-    if (sceneRef === scene && group) return;
-    sceneRef = scene;
-    if (group) scene.remove(group);
-    if (grenadeGroup) scene.remove(grenadeGroup);
-    group = new THREE.Group();
-    grenadeGroup = new THREE.Group();
-    scene.add(group, grenadeGroup);
+  let fxGroup = null;
+  const tracerPool = [];
+  const nadePool = [];
+  const smokePool = [];
+  const blastPool = [];
+  const dmgPool = [];
+  let burstInst = null;
+  const MAX_BURSTS = 128;
+
+  const vA = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
+  const vB = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
+  const vDir = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
+  const vUp = typeof THREE !== 'undefined' ? new THREE.Vector3(0, 1, 0) : null;
+  const dummyObj = typeof THREE !== 'undefined' ? new THREE.Object3D() : null;
+  const tmpCol = typeof THREE !== 'undefined' ? new THREE.Color() : null;
+
+  function ensureGroup(scene) {
+    if (fxGroup || typeof THREE === 'undefined') return;
+    fxGroup = new THREE.Group();
+    scene.add(fxGroup);
+
+    const bGeo = new THREE.BoxGeometry(2.6, 2.6, 2.6);
+    const bMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    burstInst = new THREE.InstancedMesh(bGeo, bMat, MAX_BURSTS);
+    burstInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    burstInst.count = 0;
+    fxGroup.add(burstInst);
   }
 
-  function grenadeColor(typeIdx) {
-    const list = App.Shared && App.Shared.FPS_GRENADES;
-    return (list && list[typeIdx] && list[typeIdx].color) || '#334155';
+  function makeTracerMesh() {
+    const g = new THREE.CylinderGeometry(0.55, 0.55, 1, 5);
+    const core = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.92 }));
+    const ink = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x0f172a, transparent: true, opacity: 0.45 }));
+    ink.scale.set(1.85, 1, 1.85);
+    core.add(ink);
+    core.visible = false;
+    fxGroup.add(core);
+    return core;
   }
 
-  function makeGrenade(typeIdx) {
-    const g = new THREE.Group();
-    const color = grenadeColor(typeIdx);
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(5, 6, 12, 10), new THREE.MeshLambertMaterial({ color: new THREE.Color(color) }));
-    const top = new THREE.Mesh(new THREE.SphereGeometry(4, 8, 6), new THREE.MeshLambertMaterial({ color: 0x1e293b }));
-    top.position.y = 7;
-    const pin = new THREE.Mesh(new THREE.TorusGeometry(4, 1.2, 6, 10), new THREE.MeshLambertMaterial({ color: 0xb45309 }));
-    pin.position.set(5, 7, 0);
-    pin.rotation.y = Math.PI / 2;
-    g.add(body, top, pin);
-    grenadeGroup.add(g);
-    return { group: g, typeIdx: -1 };
+  function makeNadeMesh() {
+    const sk = App.threeSketch;
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 7.5, 8), sk.toonMat(0xef4444));
+    sk.addInkOutline(m, 1.16, 0x0f172a);
+    m.visible = false;
+    fxGroup.add(m);
+    return m;
   }
 
-  function updateGrenades(net, now) {
-    const seen = new Set();
-    (net.grenades || []).forEach((g, i) => {
-      const key = String(g.id ?? i);
-      let v = grenadeViews.get(key);
-      if (!v) { v = makeGrenade(g.typeIdx || 0); grenadeViews.set(key, v); }
-      if (v.typeIdx !== g.typeIdx) {
-        v.typeIdx = g.typeIdx;
-        v.group.children[0].material.color.set(grenadeColor(g.typeIdx));
+  function makeSmokeMesh() {
+    const sk = App.threeSketch;
+    const grp = new THREE.Group();
+    const offs = [[0, 32, 0, 1], [-44, 24, 18, 0.78], [46, 28, -16, 0.8], [14, 62, 22, 0.72], [-22, 54, -30, 0.72]];
+    const mat = sk.toonMat(0xe2e8f0, { transparent: true, opacity: 0.88 });
+    for (const [x, y, z, s] of offs) {
+      const p = new THREE.Mesh(new THREE.DodecahedronGeometry(68 * s, 1), mat);
+      p.position.set(x, y, z);
+      sk.addInkOutline(p, 1.04, 0x334155);
+      grp.add(p);
+    }
+    grp.visible = false;
+    fxGroup.add(grp);
+    return { grp, mat };
+  }
+
+  function makeBlastMesh() {
+    const sk = App.threeSketch;
+    const m = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 10), new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.8 }));
+    sk.addInkOutline(m, 1.08, 0x0f172a);
+    m.visible = false;
+    fxGroup.add(m);
+    return m;
+  }
+
+  function syncTracers(net, camPose) {
+    const trs = (net && net.tracers) || [];
+    while (tracerPool.length < trs.length) tracerPool.push(makeTracerMesh());
+    for (let i = 0; i < tracerPool.length; i++) {
+      const m = tracerPool[i];
+      if (i >= trs.length) { m.visible = false; continue; }
+      const tr = trs[i];
+      if (tr.sIdx === net.myIdx && camPose && !camPose.isSpec && App._vmMuzzleWorld) {
+        vA.copy(App._vmMuzzleWorld);
+      } else if (App.threeFpsPlayers && App.threeFpsPlayers.getPlayerMuzzleWorld(tr.sIdx, vA)) {
+        // vA set to 3D player muzzle
+      } else {
+        vA.set(tr.sx, tr.sz || 34, tr.sy);
       }
-      seen.add(key);
-      v.group.visible = true;
-      v.group.position.set(g.x, (g.z || 0) + 7, g.y);
-      v.group.rotation.x = now * 0.006;
-      v.group.rotation.z = now * 0.009;
-    });
-    grenadeViews.forEach((v, key) => { if (!seen.has(key)) v.group.visible = false; });
+      vB.set(tr.ex, tr.ez, tr.ey);
+      vDir.subVectors(vB, vA);
+      const len = vDir.length();
+      if (len < 1) { m.visible = false; continue; }
+      m.visible = true;
+      m.position.copy(vA).addScaledVector(vDir, 0.5);
+      m.quaternion.setFromUnitVectors(vUp, vDir.normalize());
+      const isAwp = tr.maxLife > 0.22;
+      const alpha = Math.max(0, Math.min(1, tr.life / Math.max(0.01, tr.maxLife)));
+      const rad = isAwp ? 2.1 : 0.95;
+      m.scale.set(rad, len, rad);
+      m.material.color.setHex(tr.code === 3 ? 0xfacc15 : (tr.code === 2 ? 0xfb7185 : 0xfef9c3));
+      m.material.opacity = alpha * 0.92;
+      if (m.children[0]) m.children[0].material.opacity = alpha * 0.45;
+    }
   }
 
-  function disposeChildren() {
-    if (!group) return;
-    for (const obj of group.children) {
-      if (obj.geometry) obj.geometry.dispose();
-      if (obj.material) {
-        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-        mats.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); });
+  function syncGrenadesAndSmokes(net, camPose, nowSec) {
+    const nades = (net && net.grenades) || [];
+    while (nadePool.length < nades.length) nadePool.push(makeNadeMesh());
+    for (let i = 0; i < nadePool.length; i++) {
+      const m = nadePool[i];
+      if (i >= nades.length) { m.visible = false; continue; }
+      const n = nades[i];
+      m.visible = true;
+      m.position.set(n.x, Math.max(3, n.z || 8), n.y);
+      m.rotation.set(nowSec * 6 + i, nowSec * 4, i);
+      const def = FPS_GRENADES[n.kind] || FPS_GRENADES[0];
+      m.material.color.set(def.color);
+    }
+
+    const smokes = (net && net.smokes) || [];
+    while (smokePool.length < smokes.length) smokePool.push(makeSmokeMesh());
+    let smokeAlpha = 0;
+    for (let i = 0; i < smokePool.length; i++) {
+      const sRec = smokePool[i];
+      if (i >= smokes.length) { sRec.grp.visible = false; continue; }
+      const s = smokes[i];
+      sRec.grp.visible = true;
+      const sc = (s.r || 120) / 120;
+      const fade = Math.min(1, (s.life || 2) * 0.7);
+      sRec.grp.position.set(s.x, (s.z || 0), s.y);
+      sRec.grp.scale.setScalar(sc * (0.85 + fade * 0.18));
+      sRec.grp.rotation.y = nowSec * 0.18 + i;
+      sRec.mat.opacity = Math.min(0.9, fade * 0.9);
+      if (camPose) {
+        const d = Math.hypot(camPose.x - s.x, camPose.y - s.y);
+        const rad = (s.r || 120) * 0.92;
+        if (d < rad) smokeAlpha = Math.max(smokeAlpha, (1 - d / rad) * 0.92 * fade);
       }
     }
-    group.clear();
+    if (net) net.inSmokeAlpha = smokeAlpha;
   }
 
-  function pointsFrom(list, colorMode, size) {
-    if (!list || !list.length) return null;
-    const pos = new Float32Array(list.length * 3);
-    const col = new Float32Array(list.length * 3);
-    const c = new THREE.Color();
-    list.forEach((p, i) => {
-      pos[i * 3] = p.x;
-      pos[i * 3 + 1] = p.z || 0;
-      pos[i * 3 + 2] = p.y;
-      if (colorMode === 'impact') c.set(p.code === 3 ? '#facc15' : (p.code === 2 ? '#ef4444' : '#94a3b8'));
-      else c.set(p.col || '#f97316');
-      col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
-    });
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    const mat = new THREE.PointsMaterial({ size: size || 5, vertexColors: true, transparent: true, opacity: 0.9, depthWrite: false });
-    return new THREE.Points(geo, mat);
-  }
+  function syncBurstsAndBlasts(fx, nowSec) {
+    if (!fx) return;
+    const bursts = fx.bursts || [];
+    const cnt = Math.min(MAX_BURSTS, bursts.length);
+    burstInst.count = cnt;
+    for (let i = 0; i < cnt; i++) {
+      const b = bursts[i];
+      dummyObj.position.set(b.x, Math.max(1, b.z), b.y);
+      dummyObj.rotation.set(nowSec * 5 + i, i, nowSec * 3);
+      dummyObj.scale.setScalar(Math.max(0.3, Math.min(1.3, b.life * 2.2)));
+      dummyObj.updateMatrix();
+      burstInst.setMatrixAt(i, dummyObj.matrix);
+      burstInst.setColorAt(i, tmpCol.set(b.col || '#334155'));
+    }
+    burstInst.instanceMatrix.needsUpdate = true;
+    if (burstInst.instanceColor) burstInst.instanceColor.needsUpdate = true;
 
-  function sphere(x, y, z, r, color, alpha) {
-    const mesh = new THREE.Mesh(
-      new THREE.SphereGeometry(Math.max(2, r), 10, 8),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color(color), transparent: true, opacity: alpha == null ? 0.55 : alpha, depthWrite: false })
-    );
-    mesh.position.set(x, y, z);
-    return mesh;
-  }
-
-  function render(scene, net, camera, nowPerf) {
-    ensure(scene);
-    disposeChildren();
-    if (!net) return;
-
-    const tracers = net.tracers || [];
-    if (tracers.length) {
-      const pos = new Float32Array(tracers.length * 6);
-      tracers.forEach((t, i) => {
-        pos[i * 6] = t.sx; pos[i * 6 + 1] = t.sz || 36; pos[i * 6 + 2] = t.sy;
-        pos[i * 6 + 3] = t.ex; pos[i * 6 + 4] = t.ez || 36; pos[i * 6 + 5] = t.ey;
-      });
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-      group.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0xffe7a3, transparent: true, opacity: 0.75 })));
+    const blasts = fx.blasts || [];
+    while (blastPool.length < blasts.length) blastPool.push(makeBlastMesh());
+    for (let i = 0; i < blastPool.length; i++) {
+      const m = blastPool[i];
+      if (i >= blasts.length) { m.visible = false; continue; }
+      const bl = blasts[i];
+      const pr = 1 - bl.life / Math.max(0.01, bl.maxLife);
+      m.visible = true;
+      m.position.set(bl.x, Math.max(12, bl.z + 18), bl.y);
+      m.scale.setScalar(24 + pr * 150);
+      m.material.color.setHex(bl.kind === 4 ? 0xf97316 : 0xfef08a);
+      m.material.opacity = Math.max(0, (1 - pr) * 0.72);
     }
 
-    const fx = App.fpsFx;
-    if (fx) {
-      const bursts = pointsFrom(fx.bursts, 'color', 4);
-      if (bursts) group.add(bursts);
-      const impacts = pointsFrom(fx.impacts, 'impact', 5);
-      if (impacts) group.add(impacts);
-      (fx.blasts || []).forEach(b => {
-        const colors = { 4: '#f97316', 5: '#cbd5e1', 6: '#fef08a' };
-        group.add(sphere(b.x, b.z + 6, b.y, 18 + (1 - b.life) * 55, colors[b.kind] || '#f97316', 0.35));
-      });
-      (fx.corpses || []).forEach(c => {
-        group.add(sphere(c.x, (c.z || 0) + 12, c.y, 14, c.color || '#dc2626', 0.35));
-      });
+    const nums = fx.hitNumbers || [];
+    while (dmgPool.length < nums.length) {
+      const sp = App.threeSketch.makeLabelSprite('-25', 'rgba(255,252,240,0.9)', '#dc2626');
+      sp.scale.set(22, 6, 1); sp.visible = false; fxGroup.add(sp);
+      dmgPool.push({ sp, sig: '' });
     }
-
-    (net.smokes || []).forEach(s => group.add(sphere(s.x, 26, s.y, s.r || 90, '#cbd5e1', 0.22)));
-    updateGrenades(net, nowPerf);
+    for (let i = 0; i < dmgPool.length; i++) {
+      const rec = dmgPool[i];
+      if (i >= nums.length) { rec.sp.visible = false; continue; }
+      const n = nums[i];
+      const txt = n.hs ? `HS -${n.dmg}` : `-${n.dmg}`;
+      if (txt !== rec.sig) {
+        const oldMap = rec.sp.material.map;
+        const fresh = App.threeSketch.makeLabelSprite(txt, n.hs ? '#fef08a' : '#fffdf7', n.hs ? '#b91c1c' : '#1e293b');
+        rec.sp.material.map = fresh.material.map;
+        rec.sp.material.needsUpdate = true;
+        if (oldMap) oldMap.dispose();
+        fresh.material.dispose();
+        rec.sig = txt;
+      }
+      rec.sp.visible = true;
+      rec.sp.position.set(n.x, n.z + 16, n.y);
+      rec.sp.material.opacity = Math.min(1, n.life * 2);
+    }
   }
 
-  App.threeFpsFx = { render };
+  function syncFx(scene, net, camPose, nowSec) {
+    ensureGroup(scene);
+    if (!fxGroup) return;
+    syncTracers(net, camPose);
+    syncGrenadesAndSmokes(net, camPose, nowSec);
+    syncBurstsAndBlasts(App.fpsFx, nowSec);
+  }
+
+  function clearFx(scene) {
+    tracerPool.length = 0; nadePool.length = 0; smokePool.length = 0; blastPool.length = 0; dmgPool.length = 0;
+    burstInst = null;
+    if (fxGroup) { scene.remove(fxGroup); App.threeSketch.disposeTree(fxGroup); fxGroup = null; }
+  }
+
+  App.threeFpsFx = { syncFx, clearFx };
 })();

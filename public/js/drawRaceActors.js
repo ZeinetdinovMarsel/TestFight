@@ -26,18 +26,19 @@
   }
 
   function drawSkidmarks(dt, camX, camY) {
+    ctx.fillStyle = '#0f172a';
     for (let i = skidmarks.length - 1; i >= 0; i--) {
       const s = skidmarks[i];
       s.life -= dt;
       if (s.life <= 0) { skidmarks.splice(i, 1); continue; }
-      ctx.save();
       ctx.globalAlpha = clamp(s.life / s.maxLife, 0, 1) * 0.42;
       ctx.fillStyle = s.nitro ? '#0284c7' : '#0f172a';
       ctx.beginPath();
       ctx.ellipse(s.x1 - camX, (s.y1 - camY) * RACE_TILT, 3.2, 2.2, 0, 0, Math.PI * 2);
       ctx.ellipse(s.x2 - camX, (s.y2 - camY) * RACE_TILT, 3.2, 2.2, 0, 0, Math.PI * 2);
-      ctx.fill(); ctx.restore();
+      ctx.fill();
     }
+    ctx.globalAlpha = 1;
   }
 
   function drawKart25D(r, camX, camY, isMe, now) {
@@ -67,7 +68,7 @@
       ctx.beginPath(); ctx.arc(sx, sy - zLift - 8, 26, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     }
 
-    const tag = isMe ? `★ ${r.name}` : `${r.place}. ${r.name}`;
+    const tag = isMe ? `ВЫ · ${r.name}` : `${r.place}. ${r.name}`;
     ctx.font = isMe ? 'bold 12px "Comic Sans MS", cursive' : '11px "Comic Sans MS", cursive';
     ctx.textAlign = 'center'; ctx.lineWidth = 3.2; ctx.strokeStyle = '#fffdf5'; ctx.strokeText(tag, sx, sy - zLift - 34);
     ctx.fillStyle = isMe ? '#1d4ed8' : '#334155'; ctx.fillText(tag, sx, sy - zLift - 34);
@@ -80,7 +81,8 @@
       if (t.kind === 'ink_spill') {
         ctx.fillStyle = '#312e81'; ctx.beginPath(); ctx.ellipse(sx, sy, 15, 10, 0, 0, Math.PI * 2); ctx.fill();
       } else {
-        ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🍌', sx, sy + 2);
+        ctx.fillStyle = '#facc15'; ctx.strokeStyle = '#78350f'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(sx - 9, sy + 2); ctx.quadraticCurveTo(sx, sy - 11, sx + 9, sy + 2); ctx.quadraticCurveTo(sx, sy - 2, sx - 9, sy + 2); ctx.fill(); ctx.stroke();
       }
     });
     (snap.projectiles || []).forEach(p => {
@@ -160,20 +162,23 @@
     racers.forEach(recordSkid);
 
     const camX = state.raceCamera.x, camY = state.raceCamera.y;
+    const minX = camX - 180, maxX = camX + viewW + 180;
+    const minY = camY - 240, maxY = camY + viewH / RACE_TILT + 240;
+    const inView = (px, py) => px >= minX && px <= maxX && py >= minY && py <= maxY;
     const { canvas: trackCanvas, props } = App.ensureTrackCache(tr);
     ctx.drawImage(trackCanvas, -camX, -camY * RACE_TILT);
     drawSkidmarks(dt, camX, camY);
     if (tr.portal) App.draw3DPortal(tr.portal, camX, camY, now);
-    (tr.jumpRamps || []).forEach(rmp => App.draw3DRamp(rmp, camX, camY));
+    (tr.jumpRamps || []).forEach(rmp => { if (inView(rmp.x, rmp.y)) App.draw3DRamp(rmp, camX, camY); });
     if (tr.samples && tr.samples[0]) App.drawStartArch(tr.samples[0], tr.roadHalfWidth * 2, camX, camY, false);
 
-    // Depth-sorted 2.5D Painter's Algorithm queue
+    // Depth-sorted 2.5D Painter's Algorithm queue with viewport culling
     const queue = [];
-    props.forEach(p => queue.push({ y: p.y, draw: () => App.draw3DProp(ctx, p, p.x - camX, (p.y - camY) * RACE_TILT, now) }));
-    (tr.bumpers || []).forEach(b => queue.push({ y: b.y, draw: () => App.draw3DBumper(b, camX, camY) }));
-    (snap && snap.spinners || []).forEach(sp => queue.push({ y: sp.y, draw: () => App.draw3DSpinner(sp, camX, camY) }));
-    (snap && snap.coins || []).forEach((c, i) => queue.push({ y: c.y, draw: () => App.draw3DCoin(c, camX, camY, now, i) }));
-    (snap && snap.boxes || []).forEach((b, i) => queue.push({ y: b.y, draw: () => App.draw3DBox(b, camX, camY, now, i) }));
+    props.forEach(p => { if (inView(p.x, p.y)) queue.push({ y: p.y, draw: () => App.draw3DProp(ctx, p, p.x - camX, (p.y - camY) * RACE_TILT, now) }); });
+    (tr.bumpers || []).forEach(b => { if (inView(b.x, b.y)) queue.push({ y: b.y, draw: () => App.draw3DBumper(b, camX, camY) }); });
+    (snap && snap.spinners || []).forEach(sp => { if (inView(sp.x, sp.y)) queue.push({ y: sp.y, draw: () => App.draw3DSpinner(sp, camX, camY) }); });
+    (snap && snap.coins || []).forEach((c, i) => { if (inView(c.x, c.y)) queue.push({ y: c.y, draw: () => App.draw3DCoin(c, camX, camY, now, i) }); });
+    (snap && snap.boxes || []).forEach((b, i) => { if (inView(b.x, b.y)) queue.push({ y: b.y, draw: () => App.draw3DBox(b, camX, camY, now, i) }); });
     if (App.pushRaceEventQueue) App.pushRaceEventQueue(queue, tr, snap, camX, camY, now);
     racers.forEach(r => queue.push({ y: r.y, draw: () => drawKart25D(r, camX, camY, r.id === state.myId, now) }));
     queue.sort((a, b) => a.y - b.y).forEach(q => q.draw());

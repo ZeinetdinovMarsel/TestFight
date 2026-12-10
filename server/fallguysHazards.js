@@ -120,7 +120,7 @@ function stepRunnerHazards(eng, r, dt) {
   for (const hp of c.hoops) {
     if (r.hoopCd <= 0 && Math.hypot(r.x - hp.x, r.y - hp.y) <= hp.r + 14) {
       r.hoopCd = 2.0; r.boostTimer = Math.max(r.boostTimer, 1.7);
-      eng.effects.push({ id: eng.nextId++, kind: 'text', x: hp.x, y: hp.y - 24, color: '#eab308', text: '⚡ КОЛЬЦО!', t: 0.65, maxT: 0.65 });
+      eng.effects.push({ id: eng.nextId++, kind: 'text', x: hp.x, y: hp.y - 24, color: '#eab308', text: '[!] КОЛЬЦО!', t: 0.65, maxT: 0.65 });
       eng.events.push({ kind: 'dash', playerId: r.id, x: hp.x, y: hp.y });
     }
   }
@@ -218,8 +218,8 @@ function stepRunnerHazards(eng, r, dt) {
   }
   for (const d of c.doors) {
     if (!d.broken && pushOutRect(r, d, rad, 0)) {
-      if (d.real) { d.broken = true; r.vx = Math.max(r.vx, 200); eng.effects.push({ id: eng.nextId++, kind: 'text', x: d.x + 12, y: r.y - 24, color: '#16a34a', text: '💥 ПРОБИТО!', t: 0.65, maxT: 0.65 }); eng.events.push({ kind: 'door_break', x: d.x + 12, y: d.y + d.h * 0.5 }); }
-      else { d.revealFake = true; r.x = Math.min(r.x, d.x - rad - 2); r.kbVx = -310; r.stunTimer = Math.max(r.stunTimer, 0.28); eng.effects.push({ id: eng.nextId++, kind: 'text', x: d.x, y: r.y - 24, color: '#dc2626', text: '🧱 СТЕНА!', t: 0.65, maxT: 0.65 }); eng.events.push({ kind: 'hit', targetId: r.id, x: d.x, y: r.y }); }
+      if (d.real) { d.broken = true; r.vx = Math.max(r.vx, 200); eng.effects.push({ id: eng.nextId++, kind: 'text', x: d.x + 12, y: r.y - 24, color: '#16a34a', text: ' ПРОБИТО!', t: 0.65, maxT: 0.65 }); eng.events.push({ kind: 'door_break', x: d.x + 12, y: d.y + d.h * 0.5 }); }
+      else { d.revealFake = true; r.x = Math.min(r.x, d.x - rad - 2); r.kbVx = -310; r.stunTimer = Math.max(r.stunTimer, 0.28); eng.effects.push({ id: eng.nextId++, kind: 'text', x: d.x, y: r.y - 24, color: '#dc2626', text: ' СТЕНА!', t: 0.65, maxT: 0.65 }); eng.events.push({ kind: 'hit', targetId: r.id, x: d.x, y: r.y }); }
     }
   }
   for (const tl of c.tiles) {
@@ -234,7 +234,7 @@ function stepRunnerHazards(eng, r, dt) {
   onSupport = stepExtraRunnerTraps(eng, r, dt, rad, onSupport);
   if (r.z <= 5 && r.groundZ <= 4 && r.jumpTimer <= 0.05 && !onSupport && c.pits.some(p => inRect(r.x, r.y, p, -8))) {
     r.airRespawn = 0.65; r.stunTimer = 0.65;
-    eng.effects.push({ id: eng.nextId++, kind: 'text', x: r.x, y: r.y - 20, color: '#ef4444', text: '🕳️ ОЙ!', t: 0.7, maxT: 0.7 });
+    eng.effects.push({ id: eng.nextId++, kind: 'text', x: r.x, y: r.y - 20, color: '#ef4444', text: ' ОЙ!', t: 0.7, maxT: 0.7 });
     eng.events.push({ kind: 'ko', targetId: r.id, x: r.x, y: r.y });
   }
   for (const w of c.walls) pushOutRect(r, w, rad, 0);

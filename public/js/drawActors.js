@@ -61,9 +61,9 @@
     const bob = Math.sin(now * 10) * 4;
     ctx.font = 'bold 12px "Comic Sans MS", cursive'; ctx.textAlign = 'center';
     ctx.lineWidth = 3.6; ctx.strokeStyle = '#78350f';
-    ctx.strokeText('☀️ ВЫ ЗДЕСЬ! ⬇', 0, -70 + bob);
+    ctx.strokeText(' ВЫ ЗДЕСЬ! ⬇', 0, -70 + bob);
     ctx.fillStyle = '#fef08a';
-    ctx.fillText('☀️ ВЫ ЗДЕСЬ! ⬇', 0, -70 + bob);
+    ctx.fillText(' ВЫ ЗДЕСЬ! ⬇', 0, -70 + bob);
     ctx.restore();
   }
 
@@ -249,19 +249,19 @@
 
       const tagY = isMe ? -52 : -46;
       if (f.stunned) {
-        ctx.font = '11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('💫 ОГЛУШЁН', 0, tagY);
+        ctx.font = '11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(' ОГЛУШЁН', 0, tagY);
       } else if (isLeader) {
         ctx.fillStyle = '#fef08a'; ctx.strokeStyle = '#b45309'; ctx.lineWidth = 1.6;
         ctx.beginPath(); ctx.roundRect(-36, tagY - 11, 72, 16, 6); ctx.fill(); ctx.stroke();
         ctx.font = 'bold 10.5px "Comic Sans MS", cursive'; ctx.textAlign = 'center'; ctx.fillStyle = '#92400e';
-        ctx.fillText(f.streak >= 3 ? '👑🔥 КОРОЛЬ' : '👑 КОРОЛЬ', 0, tagY + 1);
+        ctx.fillText(f.streak >= 3 ? '[Лидер x2] КОРОЛЬ' : '[1] КОРОЛЬ', 0, tagY + 1);
       } else if (f.streak >= 3) {
         ctx.font = 'bold 11px "Comic Sans MS", cursive'; ctx.textAlign = 'center'; ctx.fillStyle = '#ea580c';
-        ctx.fillText(`🔥x${f.streak}`, 0, tagY);
+        ctx.fillText(`[x2]x${f.streak}`, 0, tagY);
       }
 
       if (isMe) {
-        const label = `★ ВЫ · ${f.name}`;
+        const label = ` зв. ВЫ · ${f.name}`;
         ctx.font = 'bold 11.5px "Comic Sans MS", cursive';
         const tw = Math.max(54, ctx.measureText(label).width + 12);
         ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.roundRect(-tw / 2, -40, tw, 15, 5); ctx.fill();

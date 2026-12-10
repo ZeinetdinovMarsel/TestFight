@@ -7,7 +7,7 @@
   const GAME_MODES = [
     {
       id: 'arena',
-      icon: '⚔️',
+      icon: '',
       name: 'Перестрелка на Арене',
       tag: 'Скилл',
       desc: 'Быстрая схватка на 15 пушках и прокачкой! Кто последний — заказывает.',
@@ -24,15 +24,15 @@
       roundsLabel: 'Раунды:',
       lobbySelector: 'weapons',
       selectorTitle: 'Выберите персонажа (24)',
-      randomBtnText: '🎲 Случайный герой',
+      randomBtnText: ' Случайный герой',
       defaultMap: { w: 1320, h: 780 },
       paperStyle: 'grid',
       hud: { bottomBar: 'hudBottom', showMiniBoard: true, showLeaderBar: true, allowTouchLayer: true },
-      countdown: { emoji: '✏️ ⚔️ ✏️', goText: 'БОЙ!', tipHtml: 'Используйте <b>[E]</b> спецприём, <b>[Q]</b> отражение пуль и <b>[Пробел]</b> рывок!' }
+      countdown: { emoji: '  ', goText: 'БОЙ!', tipHtml: 'Используйте <b>[E]</b> спецприём, <b>[Q]</b> отражение пуль и <b>[Пробел]</b> рывок!' }
     },
     {
       id: 'autobattle',
-      icon: '🤖',
+      icon: '',
       name: 'Автобой на Выживание',
       tag: 'Роли 15',
       desc: 'Раунд за раундом: кто остался без очков — идёт дальше. В финале 1×1 проигравший платит!',
@@ -44,24 +44,24 @@
       roundsLabel: 'Раунды:',
       lobbySelector: 'autoRoles',
       selectorTitle: 'Выберите роль (Автобой · 15)',
-      randomBtnText: '🎲 Случайная роль',
+      randomBtnText: ' Случайная роль',
       defaultMap: { w: 1000, h: 645 },
       paperStyle: 'lined',
       hud: { bottomBar: null, showMiniBoard: false, showLeaderBar: false, allowTouchLayer: false },
-      countdown: { emoji: '✏️ ⚔️ ✏️', goText: 'БОЙ!', tipHtml: 'Шарики дерутся сами — болейте за своего бойца!' }
+      countdown: { emoji: '  ', goText: 'БОЙ!', tipHtml: 'Шарики дерутся сами — болейте за своего бойца!' }
     },
     {
       id: 'race',
-      icon: '🏎️',
+      icon: '',
       name: 'Тетрадный Карт',
       tag: '2.5D Гонка',
-      desc: 'Трасса с дрифтом, нитро, коробками ❓ и 10 картами. Последний заказывает!',
+      desc: 'Трасса с дрифтом, нитро, коробками ? и 10 картами. Последний заказывает!',
       subTitleHtml: '2.5D Гонка с дрифтом, нитро и коробками · Кто приехал последним — <b>тот заказывает!</b>',
       controlsHint: [
         '<b>W/A/S/D</b> — Газ, тормоз и руль',
         '<b>Пробел</b> (в повороте) — Дрифт → Мини-Турбо!',
         '<b>Shift</b> — Нитро (запас из слипстрима и дрифта)',
-        '<b>[E / ЛКМ]</b> — Предмет ❓ · <b>[Q]</b> — Скилл болида'
+        '<b>[E / ЛКМ]</b> — Предмет ? · <b>[Q]</b> — Скилл болида'
       ],
       defaultDuration: 120,
       defaultRounds: 2,
@@ -69,15 +69,15 @@
       roundsLabel: 'Круги:',
       lobbySelector: 'raceKarts',
       selectorTitle: 'Выберите болид (17) и трассу (10)',
-      randomBtnText: '🎲 Случайный болид',
+      randomBtnText: ' Случайный болид',
       defaultMap: { w: 1120, h: 680 },
       paperStyle: 'custom',
       hud: { bottomBar: 'raceHudBar', showMiniBoard: false, showLeaderBar: false, allowTouchLayer: true },
-      countdown: { emoji: '🏁 🏎️ 🏁', goText: 'СТАРТ!', tipHtml: '<b>WASD</b> руль/газ · <b>Пробел</b> дрифт · <b>Shift</b> нитро · <b>[E]</b> коробка · <b>[Q]</b> скилл!' }
+      countdown: { emoji: '  ', goText: 'СТАРТ!', tipHtml: '<b>WASD</b> руль/газ · <b>Пробел</b> дрифт · <b>Shift</b> нитро · <b>[E]</b> коробка · <b>[Q]</b> скилл!' }
     },
     {
       id: 'fallguys',
-      icon: '🏃',
+      icon: '',
       name: 'Забег на Выбывание',
       tag: 'Fall Guys',
       desc: 'Молоты, двери и хрупкий мост! Проходит половина; в финале 2→1 и последний заказывает!',
@@ -94,22 +94,22 @@
       roundsLabel: 'Раунды:',
       lobbySelector: 'weapons',
       selectorTitle: 'Выберите облик бегуна (24)',
-      randomBtnText: '🎲 Случайный герой',
+      randomBtnText: ' Случайный герой',
       defaultMap: { w: 1120, h: 660 },
       paperStyle: 'grid',
       hud: { bottomBar: null, showMiniBoard: false, showLeaderBar: false, allowTouchLayer: true },
-      countdown: { emoji: '🏃💨 🧱 👑', goText: 'БЕГИ!', tipHtml: 'Первая половина спасается от заказа!' }
+      countdown: { emoji: 'ПОЛОСА ПРЕПЯТСТВИЙ', goText: 'БЕГИ!', tipHtml: 'Первая половина спасается от заказа!' }
     },
     {
       id: 'roulette',
-      icon: '🎲',
+      icon: '',
       name: 'Рулетка Хаоса',
       tag: '100% Рандом',
       desc: 'Колесо Судьбы, кубик d6, мимики, мины и карты! Скилл не решает — последний заказывает!',
-      subTitleHtml: '🎲 2.5D Рулетка Хаоса · Чистый рандом без скилла: плитки, колесо, d6, мимики — <b>последний заказывает!</b>',
+      subTitleHtml: ' 2.5D Рулетка Хаоса · Чистый рандом без скилла: плитки, колесо, d6, мимики — <b>последний заказывает!</b>',
       controlsHint: [
         '<b>Клик по плитке / WASD</b> — Выбор плитки из 16',
-        '<b>[Пробел / E]</b> — Применить случайную карту (🛡️ 🔀 🧲 🎲)',
+        '<b>[Пробел / E]</b> — Применить случайную карту ([Щит]   )',
         '<b>7 раундов хаоса</b> (Финал x2!) · В конце дуэль без ничьих',
         '<b>Чистый рандом:</b> равные шансы для всех — последний заказывает!'
       ],
@@ -119,23 +119,23 @@
       roundsLabel: 'Раунды:',
       lobbySelector: 'none',
       selectorTitle: 'Случайный режим — без прокачки пушек!',
-      randomBtnText: '🎨 Случайный цвет',
+      randomBtnText: ' Случайный цвет',
       defaultMap: { w: 1120, h: 660 },
       paperStyle: 'grid',
       hud: { bottomBar: 'modeHudBar', showMiniBoard: false, showLeaderBar: false, allowTouchLayer: false },
-      countdown: { emoji: '🎲 🎡 🍕', goText: 'УДАЧИ!', tipHtml: '<b>Кликай по плитке</b> или бегай на <b>WASD</b> · <b>[Пробел]</b> карта хаоса!' }
+      countdown: { emoji: '[Заказ]', goText: 'УДАЧИ!', tipHtml: '<b>Кликай по плитке</b> или бегай на <b>WASD</b> · <b>[Пробел]</b> карта хаоса!' }
     },
     {
       id: 'board',
-      icon: '🗺️',
+      icon: '',
       name: 'Тропа Сюрпризов',
       tag: 'Настолка',
       desc: 'Тетрадная спираль: Тихий кубик vs Псих-кубик, лестницы, змеи и свап с #1!',
-      subTitleHtml: '🗺️ 2.5D Настолка-гонка · Кто отстанет к концу 6 раунда — <b>тот заказывает!</b>',
+      subTitleHtml: ' 2.5D Настолка-гонка · Кто отстанет к концу 6 раунда — <b>тот заказывает!</b>',
       controlsHint: [
         '<b>[Тихий 1–4]</b> — Надёжный шаг (но налог если все трусят!)',
         '<b>[Хаос -2..7 / ?]</b> — Безумный разброс + секретные бонусы!',
-        '<b>🪜 +4 · 🐍 -4 · 💣 -3 · 🔀 Свап с #1</b> — Всё решает кубик!',
+        '<b> +4 ·  -4 ·  -3 ·  Свап с #1</b> — Всё решает кубик!',
         '<b>Раунд 6:</b> ходы x2! Отстающий внизу таблицы заказывает!'
       ],
       defaultDuration: 60,
@@ -144,23 +144,23 @@
       roundsLabel: 'Раунды:',
       lobbySelector: 'none',
       selectorTitle: 'Случайный режим — без прокачки пушек!',
-      randomBtnText: '🎨 Случайный цвет',
+      randomBtnText: ' Случайный цвет',
       defaultMap: { w: 1120, h: 660 },
       paperStyle: 'grid',
       hud: { bottomBar: 'modeHudBar', showMiniBoard: false, showLeaderBar: false, allowTouchLayer: false },
-      countdown: { emoji: '🗺️ 🪜 🐍', goText: 'БРОСОК!', tipHtml: 'Выбирай <b>Тихий</b> или <b>Псих-кубик</b> · Включай <b>Предметы</b> в нужный миг!' }
+      countdown: { emoji: '  ', goText: 'БРОСОК!', tipHtml: 'Выбирай <b>Тихий</b> или <b>Псих-кубик</b> · Включай <b>Предметы</b> в нужный миг!' }
     },
     {
       id: 'slots',
-      icon: '🎰',
+      icon: '',
       name: 'Слот-Замес',
       tag: 'Вегас',
       desc: 'Однорукий бандит + общий барабан, жадный ре-ролл, ограбление сейфа и долги!',
-      subTitleHtml: '🎰 Слот-Замес · Общий барабан, жадные ре-роллы и камикадзе — <b>банкрот заказывает!</b>',
+      subTitleHtml: ' Слот-Замес · Общий барабан, жадные ре-роллы и камикадзе — <b>банкрот заказывает!</b>',
       controlsHint: [
         '<b>2 личных + 1 общий барабан</b> — Одинаковая удача для всех!',
         '<b>Ре-ролл или Сейф:</b> если половина прячется в Сейфе — их грабят!',
-        '<b>💎 🪙 🛡️ 💥 🧛 💣 7️⃣</b> — Долги ниже 0★ тоже считаются!',
+        '<b>  [Щит]    777</b> — Долги ниже 0 зв. тоже считаются!',
         '<b>5 раундов (Финал x2):</b> кто на дне — тот оплачивает заказ!'
       ],
       defaultDuration: 60,
@@ -169,19 +169,19 @@
       roundsLabel: 'Раунды:',
       lobbySelector: 'none',
       selectorTitle: 'Случайный режим — без прокачки пушек!',
-      randomBtnText: '🎨 Случайный цвет',
+      randomBtnText: ' Случайный цвет',
       defaultMap: { w: 1120, h: 660 },
       paperStyle: 'grid',
       hud: { bottomBar: 'modeHudBar', showMiniBoard: false, showLeaderBar: false, allowTouchLayer: false },
-      countdown: { emoji: '🎰 💎 7️⃣', goText: 'КРУТИМ!', tipHtml: 'Не будь трусом в Сейфе — <b>перекручивай</b> или попадёшь на ограбление!' }
+      countdown: { emoji: '777', goText: 'КРУТИМ!', tipHtml: 'Не будь трусом в Сейфе — <b>перекручивай</b> или попадёшь на ограбление!' }
     },
     {
       id: 'derby',
-      icon: '🪳',
+      icon: '',
       name: 'Тетрадные Скачки',
       tag: 'Ставки',
       desc: 'Улитка, Таракан, Утка, Ёж и Черепаха бегут по RNG, а вы кидаете им бананы и скейты!',
-      subTitleHtml: '🪳 Тетрадные Скачки · Слепые ставки и скрытые `?`-подставы — <b>последний заказывает!</b>',
+      subTitleHtml: ' Тетрадные Скачки · Слепые ставки и скрытые `?`-подставы — <b>последний заказывает!</b>',
       controlsHint: [
         '<b>Ставка 5 сек:</b> выбери 1 из 5 зверей (ставки скрыты от соперников!)',
         '<b>Свой `?`-токен:</b> кинь скейт своему или банан/сон в фаворита!',
@@ -194,11 +194,36 @@
       roundsLabel: 'Забеги:',
       lobbySelector: 'none',
       selectorTitle: 'Случайный режим — без прокачки пушек!',
-      randomBtnText: '🎨 Случайный цвет',
+      randomBtnText: ' Случайный цвет',
       defaultMap: { w: 1120, h: 660 },
       paperStyle: 'grid',
       hud: { bottomBar: 'modeHudBar', showMiniBoard: false, showLeaderBar: false, allowTouchLayer: false },
-      countdown: { emoji: '🐌 🪳 🦆 🦔 🐢', goText: 'НА СТАРТ!', tipHtml: 'Ставь на зверя и кидай тайный <b>❓-токен</b> в любую дорожку!' }
+      countdown: { emoji: '    ', goText: 'НА СТАРТ!', tipHtml: 'Ставь на зверя и кидай тайный <b>?-токен</b> в любую дорожку!' }
+    },
+    {
+      id: 'koth',
+      icon: '',
+      name: 'Царь Горы 3D',
+      tag: '3D Битва',
+      desc: 'Трёхъярусный парящий остров: сталкивай соперников тараном [E] и волной [Q]! Кто внизу — заказывает!',
+      subTitleHtml: 'Царь Горы 3D · Держи золотую вершину и скидывай врагов в бездну — <b>отстающий заказывает!</b>',
+      controlsHint: [
+        '<b>WASD + Пробел</b> — Бег и прыжки по 3 уровням острова · <b>Мышь</b> — Поворот камеры',
+        '<b>[ЛКМ / E]</b> — Таран-рывок вперёд · <b>[ПКМ / Q]</b> — Круговая ударная волна',
+        '<b>Сжатие арены на 35с:</b> внешнее кольцо падает! Лидер получает +20% к отбросу',
+        '<b>Сферы усиления:</b> Перо (скорость), Утяжелитель (мега-отброс), Мыльный Щит'
+      ],
+      defaultDuration: 75,
+      defaultRounds: null,
+      roundsRange: null,
+      roundsLabel: 'Раунды:',
+      lobbySelector: 'none',
+      selectorTitle: 'Трёхмерная битва на парящем острове (все против всех)',
+      randomBtnText: 'Случайный цвет',
+      defaultMap: { w: 960, h: 540 },
+      paperStyle: 'custom',
+      hud: { bottomBar: 'modeHudBar', showMiniBoard: false, showLeaderBar: false, allowTouchLayer: true },
+      countdown: { emoji: '', goText: 'НА ГОРУ!', tipHtml: 'Запрыгивай в золотой центр и сбрасывай остальных в пропасть!' }
     },
     ...(fpsModes || [])
   ];

@@ -164,7 +164,7 @@
           ctx.fillStyle = '#ffcf33'; ctx.strokeStyle = '#c94036'; ctx.lineWidth = 2.5;
           ctx.beginPath(); ctx.roundRect(-170, -24, 340, 48, 12); ctx.fill(); ctx.stroke();
           ctx.textAlign = 'center'; ctx.font = 'bold 11px "Comic Sans MS", cursive'; ctx.fillStyle = '#7a2218';
-          ctx.fillText('★ СВЕРХСПОСОБНОСТЬ ★', 0, -9);
+          ctx.fillText(' зв. СВЕРХСПОСОБНОСТЬ  зв.', 0, -9);
           ctx.font = 'bold 19px "Comic Sans MS", cursive'; ctx.fillStyle = '#fff'; ctx.strokeStyle = '#2b1b36'; ctx.lineWidth = 4;
           ctx.strokeText(e.text, 0, 15); ctx.fillText(e.text, 0, 15);
           ctx.restore();

@@ -15,7 +15,7 @@
     {
       id: 'dust2',
       name: 'Даст 2 (1.6)',
-      icon: '🏜️',
+      icon: '',
       desc: 'Т-спавн, Лонг-двери/Яма A, Мид-двери, Шорт-парапет и тоннель B',
       palette: {
         skyTop: '#f5ead6', skyBot: '#fdf8ee', flrTop: '#dcc9a6', flrBot: '#efe2c8',
@@ -57,7 +57,7 @@
     {
       id: 'office',
       name: 'Офис (1.6)',
-      icon: '🏢',
+      icon: '',
       desc: 'Снежный двор CT, главный вход, переговорка A, атриум и серверная B',
       palette: {
         skyTop: '#dce7f5', skyBot: '#f4f8fc', flrTop: '#d4e2f0', flrBot: '#e8eef5',
@@ -99,7 +99,7 @@
     {
       id: 'mirage',
       name: 'Мираж',
-      icon: '🕌',
+      icon: '',
       desc: 'Рампа и Палас A, Мид с окном снайпера (H+W), Коннектор и Апартаменты B',
       palette: {
         skyTop: '#f3e1cc', skyBot: '#fcf4e8', flrTop: '#d8bc97', flrBot: '#ebd6b8',
@@ -141,7 +141,7 @@
     {
       id: 'cache',
       name: 'Кеш',
-      icon: '🏭',
+      icon: '',
       desc: 'Скрики A и Погрузчик, Мид Гараж, Вентиль/Чекерс и Хевен на B',
       palette: {
         skyTop: '#dbe4ed', skyBot: '#f0f5fa', flrTop: '#b7c3cf', flrBot: '#d1dbe5',

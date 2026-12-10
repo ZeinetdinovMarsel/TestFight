@@ -61,9 +61,34 @@
     bard: [523, 659, 0.11, 'triangle', 0.05]
   };
 
+  let noiseBuf = null;
+  function ensureNoise(c) {
+    if (noiseBuf) return noiseBuf;
+    const len = Math.floor(c.sampleRate * 0.25);
+    noiseBuf = c.createBuffer(1, len, c.sampleRate);
+    const ch = noiseBuf.getChannelData(0);
+    for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+    return noiseBuf;
+  }
+
+  function noiseBurst(dur, cutoff, vol, pan = 0) {
+    const c = ensureCtx();
+    if (!c) return;
+    const now = c.currentTime, src = c.createBufferSource(), flt = c.createBiquadFilter(), g = c.createGain();
+    src.buffer = ensureNoise(c);
+    flt.type = 'bandpass'; flt.frequency.setValueAtTime(cutoff, now); flt.Q.setValueAtTime(0.9, now);
+    g.gain.setValueAtTime(vol, now); g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    src.connect(flt);
+    if (c.createStereoPanner && Math.abs(pan) > 0.03) {
+      const p = c.createStereoPanner(); p.pan.setValueAtTime(Math.max(-1, Math.min(1, pan)), now);
+      flt.connect(g); g.connect(p); p.connect(c.destination);
+    } else { flt.connect(g); g.connect(c.destination); }
+    src.start(now); src.stop(now + dur);
+  }
+
   function updateSoundButton() {
     const btn = $('btnSound');
-    if (btn) btn.textContent = muted ? '🔇 Без звука' : '🔊 Звук';
+    if (btn) btn.textContent = muted ? 'Звук: ВЫКЛ' : 'Звук: ВКЛ';
   }
 
   App.SoundFX = {
@@ -181,16 +206,25 @@
       tone(440, 554, 0.14, 'triangle', 0.08);
       setTimeout(() => tone(554, 659, 0.22, 'triangle', 0.08), 130);
     },
-    fpsShoot(wIdx, vol = 0.8) {
-      const g = 0.065 * vol;
-      if (wIdx === 0) { tone(620, 260, 0.06, 'triangle', g * 0.6); }
-      else if (wIdx === 1 || wIdx === 2) { tone(wIdx === 2 ? 220 : 290, 75, wIdx === 2 ? 0.14 : 0.09, 'square', g * (wIdx === 2 ? 1.15 : 0.85)); }
-      else if (wIdx === 3) { tone(440, 140, 0.055, 'sawtooth', g * 0.72); }
-      else if (wIdx === 4) { tone(175, 48, 0.17, 'sawtooth', g * 1.25); tone(380, 110, 0.08, 'square', g * 0.8); }
-      else if (wIdx === 6) { tone(310, 125, 0.07, 'triangle', g * 0.75); }
-      else if (wIdx === 7) { tone(190, 48, 0.24, 'sawtooth', g * 1.3); tone(920, 210, 0.09, 'square', g * 0.75); }
-      else { tone(340, 105, 0.09, 'sawtooth', g); }
+    fpsShoot(wIdx, vol = 0.8, pan = 0) {
+      const g = 0.068 * vol;
+      if (wIdx === 0) { noiseBurst(0.05, 1900, g * 0.55, pan); tone(620, 260, 0.06, 'triangle', g * 0.55); return; }
+      const cutoff = wIdx === 7 ? 1100 : (wIdx === 4 ? 1400 : (wIdx >= 5 ? 2100 : 2600));
+      const dur = wIdx === 7 ? 0.22 : (wIdx === 4 ? 0.16 : 0.09);
+      noiseBurst(dur, cutoff, g * (wIdx === 7 || wIdx === 4 ? 1.35 : 0.95), pan);
+      if (wIdx === 1 || wIdx === 2) tone(wIdx === 2 ? 220 : 290, 72, wIdx === 2 ? 0.13 : 0.08, 'square', g * (wIdx === 2 ? 1.05 : 0.78));
+      else if (wIdx === 3) tone(440, 140, 0.055, 'sawtooth', g * 0.68);
+      else if (wIdx === 4) { tone(165, 45, 0.16, 'sawtooth', g * 1.15); setTimeout(() => tone(520, 680, 0.045, 'triangle', g * 0.32), 210); }
+      else if (wIdx === 6) tone(310, 125, 0.07, 'triangle', g * 0.72);
+      else if (wIdx === 7) { tone(185, 46, 0.22, 'sawtooth', g * 1.25); setTimeout(() => tone(740, 520, 0.055, 'square', g * 0.35), 240); }
+      else tone(340, 105, 0.09, 'sawtooth', g * 0.92);
     },
+    fpsReload(phase) {
+      if (phase === 1) { tone(520, 320, 0.05, 'square', 0.04); noiseBurst(0.04, 2400, 0.035); }
+      else { tone(420, 760, 0.06, 'square', 0.045); noiseBurst(0.045, 3100, 0.04); }
+    },
+    fpsDry() { tone(980, 620, 0.025, 'square', 0.04); },
+    fpsStep(crouch) { noiseBurst(0.038, crouch ? 520 : 880, crouch ? 0.015 : 0.028); },
     fpsHit(hs) {
       tone(hs ? 1180 : 720, hs ? 1560 : 880, 0.06, 'triangle', hs ? 0.09 : 0.06);
     },

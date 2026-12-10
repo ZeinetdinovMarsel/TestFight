@@ -8,7 +8,7 @@ const { registerServerMode } = require('./modeRegistry');
 
 function makeFpsStarter(modeId) {
   const isFfa = modeId !== 'fps';
-  const defDur = modeId === 'fps_gg' ? FPS_CONST.GG_DURATION_SEC : FPS_CONST.DM_DURATION_SEC;
+  const defDur = modeId === 'fps_gg' ? FPS_CONST.GG_DURATION_SEC : (modeId === 'fps_infect' ? 80 : FPS_CONST.DM_DURATION_SEC);
   return function startMatch({ room, broadcast, clearTimers, botNames }, activeHumans, effectiveBots) {
     const skins = FPS_WEAPON_SKINS || [{ id: 'classic' }];
     const participants = buildParticipants(activeHumans, effectiveBots, botNames, {
@@ -80,6 +80,6 @@ function registerFpsVariant(modeId) {
   });
 }
 
-['fps', 'fps_dm', 'fps_gg', 'fps_loot'].forEach(registerFpsVariant);
+['fps', 'fps_dm', 'fps_gg', 'fps_loot', 'fps_infect'].forEach(registerFpsVariant);
 
 module.exports = { makeFpsStarter };

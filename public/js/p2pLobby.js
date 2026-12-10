@@ -15,7 +15,7 @@
     room_busy: 'Комната сейчас переполнена заявками на вход, попробуйте чуть позже.',
     unauthorized: 'Сессия входа устарела, попробуйте войти снова.',
     timeout: 'Таймаут подключения (18с). Проверьте код или строгий NAT/VPN.',
-    ice_failed: 'Не удалось соединиться напрямую (строгий NAT). Можно задать TURN в ⚙ Сервер.',
+    ice_failed: 'Не удалось соединиться напрямую (строгий NAT). Можно задать TURN в  Сервер.',
     disconnected: 'Соединение с хостом потеряно.',
     channel_closed: 'Хост закрыл комнату или связь оборвалась.',
     signal_error: 'Ошибка сигнала сервера Beget.'
@@ -54,7 +54,7 @@
     if (App.mouse) App.mouse.down = false;
     if ($('adminLoginForm')) $('adminLoginForm').classList.remove('hidden');
     if ($('adminControls')) $('adminControls').classList.add('hidden');
-    if ($('btnOpenAdmin')) { $('btnOpenAdmin').textContent = '🔑 Админ'; $('btnOpenAdmin').classList.remove('ready-active'); }
+    if ($('btnOpenAdmin')) { $('btnOpenAdmin').textContent = ' Админ'; $('btnOpenAdmin').classList.remove('ready-active'); }
     if ($('adminModal')) $('adminModal').classList.add('hidden');
     if (!keepOverlay && $('overlay')) $('overlay').classList.add('hidden');
   }
@@ -63,14 +63,14 @@
     const codeEl = $('p2pRoomCode'), warnEl = $('p2pHostWarn'), leaveBtn = $('btnP2pLeave');
     if (codeEl) codeEl.textContent = lastCode || '----';
     if (warnEl) warnEl.classList.toggle('hidden', curMode !== 'host');
-    if (leaveBtn) leaveBtn.textContent = curMode === 'host' ? '✖ Закрыть комнату' : '🚪 Выйти';
+    if (leaveBtn) leaveBtn.textContent = curMode === 'host' ? 'X Закрыть комнату' : ' Выйти';
     if ($('btnP2pCopy')) {
       $('btnP2pCopy').onclick = () => {
         const url = `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(lastCode)}`;
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(url).then(() => {
-            $('btnP2pCopy').textContent = '✓ Скопировано!';
-            setTimeout(() => { if ($('btnP2pCopy')) $('btnP2pCopy').textContent = '📋 Ссылка'; }, 1600);
+            $('btnP2pCopy').textContent = '[OK] Скопировано!';
+            setTimeout(() => { if ($('btnP2pCopy')) $('btnP2pCopy').textContent = ' Ссылка'; }, 1600);
           }).catch(() => prompt('Скопируйте ссылку для друзей:', url));
         } else {
           prompt('Скопируйте ссылку для друзей:', url);
@@ -94,7 +94,7 @@
     if (state.ws || curMode !== 'none') leaveRoom('');
     setBusy(true);
     state.isKicked = false;
-    setStatus('⏳ Загружаем хост-движок и создаём комнату...', false);
+    setStatus(' Загружаем хост-движок и создаём комнату...', false);
     try {
       syncGateName();
       intentionalLeave = false;
@@ -125,7 +125,7 @@
     intentionalLeave = false;
     curMode = 'guest'; lastCode = code;
     setBusy(true);
-    setStatus(`🔗 Подключаемся к комнате ${code}...`, false);
+    setStatus(` Подключаемся к комнате ${code}...`, false);
 
     const sock = App.p2pClient.connectP2PClient(code, {});
     const handlers = App.bindSocketHandlers(sock, true);

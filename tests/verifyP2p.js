@@ -79,9 +79,14 @@ function createMockRtcHarness(bundleJson) {
       return { ok: true, status: 200, json: async () => ({ ok: true }) };
     }
     if (action === 'relay_push') {
-      if (body.role === 'guest') r.hostInbox.push({ type: 'relay', guestId: body.guestId, msgs: body.msgs || [] });
-      else if (body.role === 'host' && body.batch) {
-        for (const [gid, msgs] of Object.entries(body.batch)) { const g = r.guests.get(gid); if (g) g.relayOut.push(...msgs); }
+      if (body.role === 'guest') {
+        for (const m of (body.msgs || [])) if (Buffer.byteLength(String(m), 'utf8') > 24576) return { ok: false, status: 413, json: async () => ({ ok: false }) };
+        r.hostInbox.push({ type: 'relay', guestId: body.guestId, msgs: body.msgs || [] });
+      } else if (body.role === 'host' && body.batch) {
+        for (const [gid, msgs] of Object.entries(body.batch)) {
+          for (const m of msgs) if (Buffer.byteLength(String(m), 'utf8') > 24576) return { ok: false, status: 413, json: async () => ({ ok: false }) };
+          const g = r.guests.get(gid); if (g) g.relayOut.push(...msgs);
+        }
       }
       return { ok: true, status: 200, json: async () => ({ ok: true }) };
     }
@@ -149,6 +154,9 @@ async function runP2pTests() {
   assert.strictEqual(reassembled, bigStr, 'Chunked surrogate-straddling Cyrillic/emoji payload must reassemble identically');
   fakeDc.bufferedAmount = 300000;
   assert.strictEqual(codec.sendDataChannelMsg(fakeDc, '{"type":"tick","x":1}', () => ++seq), false, 'High bufferedAmount must drop stale ticks');
+  assert.strictEqual(codec.sendDataChannelMsg(fakeDc, '{"type":"tick","snapshot":{"ev":[],"kfEv":[],"g":[]}}', () => ++seq), false, 'Pure FPS tick with empty ev/kfEv/g arrays stays droppable');
+  assert.strictEqual(codec.sendDataChannelMsg(fakeDc, '{"type":"tick","snapshot":{"ev":[],"kfEv":[[0,1,5,1]]}}', () => ++seq), true, 'Non-empty kfEv tick must NOT drop');
+  assert.strictEqual(codec.sendDataChannelMsg(fakeDc, '{"type":"tick","snapshot":{"ev":[],"g":[[1,0,5,30,10,10,4,0]]}}', () => ++seq), true, 'Non-empty ground items tick must NOT drop');
   assert.strictEqual(codec.sendDataChannelMsg(fakeDc, '{"type":"lobby_state","x":1}', () => ++seq), true, 'High bufferedAmount must NOT drop lobby_state');
 
   // Full VM WebRTC Host + Guest E2E (auto-admin, guest admin_login blocked, duplicate name guarded, FPS start)
@@ -200,6 +208,12 @@ async function runP2pTests() {
   await waitCond(() => relayMsgs.some(m => m.type === 'lobby_state' && m.players.some(p => p.name === 'StrictNatPeer')), 'Strict-NAT guest joins via HTTPS relay');
   MockPC.prototype.setRemoteDescription = origSetRemote;
 
+  // Verify large >24KB frame over HTTPS-relay auto-chunks cleanly under signal.php cap
+  const relayTarget = [...rooms.values()][0].guests;
+  assert(relayTarget.size >= 1, 'Room has guests');
+  rWs.send(JSON.stringify({ type: 'set_profile', name: 'RelayOk', pad: 'X'.repeat(28000) }));
+  await waitCond(() => relayMsgs.some(m => m.type === 'lobby_state' && m.players.some(p => p.name === 'RelayOk')), 'Chunked relay handles >24KB payloads cleanly');
+
   hWs.send(JSON.stringify({ type: 'set_game_mode', mode: 'fps' }));
   hWs.send(JSON.stringify({ type: 'admin_start' }));
   await waitCond(() => guestMsgs.some(m => m.type === 'match_countdown' && m.mode === 'fps'), 'Guest receives fps match_countdown over P2P');
@@ -213,7 +227,7 @@ async function runP2pTests() {
 
   // Glue check: p2pLobby.js + network.js together verify guest onopen reveals lobby UI & ?room= wins over stored WS
   const mkEl = () => ({ classList: { _s: new Set(['hidden']), add(c) { this._s.add(c); }, remove(c) { this._s.delete(c); }, toggle(c, v) { if (v === undefined) v = !this._s.has(c); if (v) this._s.add(c); else this._s.delete(c); }, contains(c) { return this._s.has(c); } }, style: {}, dataset: {}, value: '', textContent: '', innerHTML: '', disabled: false });
-  const makeUiVm = (searchStr) => {
+  const makeUiVm = (searchStr, savedWs = null) => {
     const els = new Map(['p2pGate', 'p2pBanner', 'p2pGateName', 'p2pRoomInput', 'p2pGateStatus', 'btnP2pCreate', 'btnP2pJoin', 'btnP2pLeave', 'btnP2pCopy', 'p2pRoomCode', 'p2pHostWarn', 'overlay', 'overlayBox', 'arenaView', 'lobbyView', 'toastBanner', 'adminLoginForm', 'adminControls', 'btnOpenAdmin', 'durationPill'].map(k => [k, mkEl()]));
     const noop = () => {};
     const bodyCls = new Set();
@@ -225,10 +239,10 @@ async function runP2pTests() {
         SoundFX: { finish: noop }, escapeHtml: s => s, formatTime: s => String(s),
         renderColorSwatches: noop, renderWeaponCards: noop, updateGameModeUI: noop, updateRoundPills: noop, updateSpectatorButton: noop, updateReadyAndSoloButtons: noop, renderRoster: noop, syncAdminControls: noop, enterLobbyMode: noop, hideOverlay: noop
       },
-      PencilShared: Shared, RTCPeerConnection: MockPC, fetch: mockFetch, navigator: {},
-      localStorage: { getItem: k => (k === 'pencil_server_url' ? 'ws://old:9999' : null), setItem: noop, removeItem: noop },
+      PencilShared: Shared, RTCPeerConnection: MockPC, WebSocket: function MockWS() { throw new Error('WS not expected'); }, fetch: mockFetch, navigator: {},
+      localStorage: { getItem: k => (k === 'pencil_server_url' ? savedWs : null), setItem: noop, removeItem: noop },
       document: { body: { classList: { toggle: (c, v) => { if (v) bodyCls.add(c); else bodyCls.delete(c); }, contains: c => bodyCls.has(c) } }, addEventListener: noop },
-      location: { origin: 'https://v.test', pathname: '/', hostname: 'v.test', search: searchStr },
+      location: { origin: 'https://kollegi.beget.tech', pathname: '/', hostname: 'kollegi.beget.tech', protocol: 'https:', search: searchStr },
       setTimeout, clearTimeout, setInterval, clearInterval, queueMicrotask, console, JSON, Math, Date, Map, Set, Array, Object, Error, String, Number, Boolean, URL, Blob, URLSearchParams
     };
     u.window = u;
@@ -242,7 +256,7 @@ async function runP2pTests() {
   assert.strictEqual(hostUi.els.get('p2pGateStatus').textContent, '', 'Host createRoom must not hit error status');
   const code = hostUi.els.get('p2pRoomCode').textContent;
   assert.strictEqual(code, 'K7M2', 'Host UI must display created room code');
-  const guestUi = makeUiVm(`?room=${code}`);
+  const guestUi = makeUiVm(`?room=${code}`, 'ws://old:9999');
   await guestUi.u.PencilApp.connect();
   assert.strictEqual(guestUi.u.PencilApp.state.transport, 'p2p', '?room= must override saved pencil_server_url');
   await waitCond(() => !guestUi.bodyCls.has('p2p-unconnected') && guestUi.els.get('p2pGate').classList.contains('hidden') && !guestUi.els.get('p2pBanner').classList.contains('hidden'), 'Guest onopen reveals lobby UI');

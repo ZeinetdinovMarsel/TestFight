@@ -36,7 +36,7 @@ function zone(eng, a, kind, x, y, r, life, damage, isUlt = false) {
 function hit(eng, a, b, rawDamage, knock = 100, isUlt = false, triggerUltFn) {
   if (!a.alive || !b.alive || a === b) return;
   if (!isUlt && b.dodgeChance && Math.random() < b.dodgeChance) {
-    eng.effects.push({ x: b.x, y: b.y - 18, t: 0.35, max: 0.35, text: '💨 УВОРОТ!', color: '#4ba0d8' });
+    eng.effects.push({ x: b.x, y: b.y - 18, t: 0.35, max: 0.35, text: ' УВОРОТ!', color: '#4ba0d8' });
     return;
   }
 
@@ -46,7 +46,7 @@ function hit(eng, a, b, rawDamage, knock = 100, isUlt = false, triggerUltFn) {
 
   if (a.weapon.kind === 'hammer' && a.hp < a.maxHp * 0.5) {
     dmg *= 1 + (1 - a.hp / a.maxHp) * 0.55;
-    eng.effects.push({ x: a.x, y: a.y - 20, t: 0.35, max: 0.35, text: '🔥 ЯРОСТЬ!', color: '#e64234' });
+    eng.effects.push({ x: a.x, y: a.y - 20, t: 0.35, max: 0.35, text: '[x2] ЯРОСТЬ!', color: '#e64234' });
   }
 
   const aRace = a.race || (a.weapon && a.weapon.race);
@@ -101,7 +101,7 @@ function hit(eng, a, b, rawDamage, knock = 100, isUlt = false, triggerUltFn) {
   }
 
   const textColor = isUlt ? '#e6b943' : isCrit ? '#d33d46' : '#c76e60';
-  const icon = aRace === 'titan' ? '🛡️' : aRace === 'shadow' ? '⚡' : '🔮';
+  const icon = aRace === 'titan' ? '[Щит]' : aRace === 'shadow' ? '[!]' : '';
   const floatText = isCrit ? `${icon} −${Math.round(dmg)}` : '−' + Math.round(dmg);
   eng.effects.push({ x: b.x, y: b.y, t: 0.38, max: 0.38, text: floatText, color: textColor });
 
@@ -127,7 +127,7 @@ function special(eng, a, b, triggerUltFn) {
     a.y = clamp(b.y - Math.sin(ang) * 44, 45, H - 35);
     a.angle = Math.atan2(b.y - a.y, b.x - a.x);
     eng.effects.push({ x: a.x, y: a.y, t: 0.3, max: 0.3, burst: true, color: '#7350b8' });
-    eng.effects.push({ x: a.x, y: a.y - 18, t: 0.5, max: 0.5, text: '⚡ ТЕЛЕПОРТ!', color: '#a07bf0' });
+    eng.effects.push({ x: a.x, y: a.y - 18, t: 0.5, max: 0.5, text: '[!] ТЕЛЕПОРТ!', color: '#a07bf0' });
     hit(eng, a, b, a.weapon.damage * 1.85, 120, false, triggerUltFn);
   } else if (k === 'axe') {
     const dx = b.x - a.x, dy = b.y - a.y, dist = Math.hypot(dx, dy) || 1;
@@ -138,17 +138,17 @@ function special(eng, a, b, triggerUltFn) {
       b.vy = -(dy / dist) * 160;
       b.slow = 0.5;
       eng.effects.push({ x: a.x, y: a.y, x2: b.x, y2: b.y, t: 0.35, max: 0.35, lightning: true, color: '#d45132' });
-      eng.effects.push({ x: b.x, y: b.y - 18, t: 0.6, max: 0.6, text: '🧲 ХУК!', color: '#d45132' });
+      eng.effects.push({ x: b.x, y: b.y - 18, t: 0.6, max: 0.6, text: ' ХУК!', color: '#d45132' });
       hit(eng, a, b, a.weapon.damage * 1.55, 40, false, triggerUltFn);
     }
   } else if (k === 'shield') {
     const ang = Math.atan2(b.y - a.y, b.x - a.x);
     const wx = a.x + Math.cos(ang) * 48, wy = a.y + Math.sin(ang) * 48;
     zone(eng, a, 'barricade', wx, wy, aoeR(65), 3.2, a.weapon.damage * 0.6);
-    eng.effects.push({ x: wx, y: wy - 18, t: 0.6, max: 0.6, text: '🛡️ СТЕНА!', color: '#277c60' });
+    eng.effects.push({ x: wx, y: wy - 18, t: 0.6, max: 0.6, text: '[Щит] СТЕНА!', color: '#277c60' });
   } else if (k === 'bow') {
     zone(eng, a, 'summon_bee', a.x + rand(-30, 30), a.y + rand(-30, 30), aoeR(115), 3.0, a.weapon.damage * 0.38);
-    eng.effects.push({ x: a.x, y: a.y - 18, t: 0.6, max: 0.6, text: '🐝 ПРИЗЫВ!', color: '#9e6909' });
+    eng.effects.push({ x: a.x, y: a.y - 18, t: 0.6, max: 0.6, text: ' ПРИЗЫВ!', color: '#9e6909' });
   } else if (k === 'sword') {
     a.hp = Math.min(a.maxHp, a.hp + 5);
     eng.shots.forEach(s => {
@@ -157,28 +157,28 @@ function special(eng, a, b, triggerUltFn) {
         eng.effects.push({ x: s.x, y: s.y, t: 0.3, max: 0.3, burst: true, color: '#c33c70' });
       }
     });
-    eng.effects.push({ x: a.x, y: a.y - 18, t: 0.5, max: 0.5, text: '🩸 СТИРАНИЕ!', color: '#c33c70' });
+    eng.effects.push({ x: a.x, y: a.y - 18, t: 0.5, max: 0.5, text: ' СТИРАНИЕ!', color: '#c33c70' });
     hit(eng, a, b, a.weapon.damage * 1.1, 100, false, triggerUltFn);
   } else if (k === 'fist') {
     b.slow = 0.5; b.vx = 0; b.vy = 0;
-    eng.effects.push({ x: b.x, y: b.y - 20, t: 0.5, max: 0.5, text: '🥊 НОКАУТ!', color: '#d33d46' });
+    eng.effects.push({ x: b.x, y: b.y - 20, t: 0.5, max: 0.5, text: ' НОКАУТ!', color: '#d33d46' });
     hit(eng, a, b, a.weapon.damage * 1.35, 240, false, triggerUltFn);
   } else if (k === 'bomb') {
     zone(eng, a, 'popcorn', b.x + b.vx * 0.25, b.y + b.vy * 0.25, aoeR(68), 2.2, a.weapon.damage * 0.95);
-    eng.effects.push({ x: b.x, y: b.y - 15, t: 0.4, max: 0.4, text: '🍿 МИНА!', color: '#ba850d' });
+    eng.effects.push({ x: b.x, y: b.y - 15, t: 0.4, max: 0.4, text: ' МИНА!', color: '#ba850d' });
   } else if (k === 'hammer') {
     const z = zone(eng, a, 'landing', b.x + b.vx * 0.18, b.y + b.vy * 0.18, aoeR(78), 0.42, a.weapon.damage * 1.15);
     a.leap = { x: a.x, y: a.y, endX: z.x, endY: z.y, t: 0.42, max: 0.42 };
   } else if (k === 'magic') {
     zone(eng, a, 'bubble', b.x + b.vx * 0.15, b.y + b.vy * 0.15, aoeR(58), 1.6, a.weapon.damage * 0.85);
-    eng.effects.push({ x: a.x, y: a.y - 18, t: 0.4, max: 0.4, text: '🫧 ПУЗЫРЬ!', color: '#008f9b' });
+    eng.effects.push({ x: a.x, y: a.y - 18, t: 0.4, max: 0.4, text: ' ПУЗЫРЬ!', color: '#008f9b' });
   } else if (k === 'saw') {
     zone(eng, a, 'spin', a.x, a.y, aoeR(95), 0.7, a.weapon.damage * 0.85);
   } else if (k === 'dynamite') {
     zone(eng, a, 'gravity', b.x, b.y, aoeR(105), 1.0, a.weapon.damage * 0.9);
   } else if (k === 'lightning') {
     zone(eng, a, 'storm', b.x + b.vx * 0.15, b.y + b.vy * 0.15, aoeR(66), 0.5, a.weapon.damage * 1.05);
-    eng.effects.push({ x: a.x, y: a.y - 18, t: 0.4, max: 0.4, text: '⚡ ТЕСЛА!', color: '#e2bd48' });
+    eng.effects.push({ x: a.x, y: a.y - 18, t: 0.4, max: 0.4, text: '[!] ТЕСЛА!', color: '#e2bd48' });
   }
   return true;
 }

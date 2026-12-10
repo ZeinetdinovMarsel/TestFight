@@ -17,12 +17,12 @@
 
   function mountDerbyHud(bar) {
     if (!bar) return;
-    const betBtns = (DERBY_RACERS || []).map((r, i) => `<button type="button" class="button secondary d-bet-btn" data-lane="${i}" style="padding:5px 9px;font-size:15px;">${r.icon}</button>`).join('');
-    const tokBtns = (DERBY_RACERS || []).map((r, i) => `<button type="button" class="button d-tok-btn" data-lane="${i}" style="background:#7c3aed;color:#fff;padding:5px 9px;font-size:15px;">${r.icon}</button>`).join('');
+    const betBtns = (DERBY_RACERS || []).map((r, i) => `<button type="button" class="button secondary d-bet-btn" data-lane="${i}" style="padding:5px 8px;font-size:12px;"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${r.color};margin-right:4px;"></span>${r.name.split(/[-\s]/)[0]}</button>`).join('');
+    const tokBtns = (DERBY_RACERS || []).map((r, i) => `<button type="button" class="button d-tok-btn" data-lane="${i}" style="background:#7c3aed;color:#fff;padding:5px 8px;font-size:12px;">${r.name.split(/[-\s]/)[0]}</button>`).join('');
     bar.innerHTML = `
       <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;"><b style="font-size:12px;">Ставка:</b>${betBtns}</div>
-      <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;"><b style="font-size:12px;" id="dMyTokLbl">❓ Токен:</b>${tokBtns}</div>
-      <div class="hud-pill" id="dDangerPill" style="background:#fee2e2;color:#b91c1c;border-color:#fca5a5;">🍕 Заказывает: —</div>
+      <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;"><b style="font-size:12px;" id="dMyTokLbl">? Токен:</b>${tokBtns}</div>
+      <div class="hud-pill" id="dDangerPill" style="background:#fee2e2;color:#b91c1c;border-color:#fca5a5;">[Заказ] Заказывает: —</div>
     `;
     bar.querySelectorAll('.d-bet-btn').forEach(btn => { btn.onclick = () => sendDerbyBet(Number(btn.dataset.lane)); });
     bar.querySelectorAll('.d-tok-btn').forEach(btn => { btn.onclick = () => sendDerbyToken(Number(btn.dataset.lane)); });
@@ -40,17 +40,17 @@
     const rank = me ? (sorted.findIndex(p => p.id === me.id) + 1) : 0;
     const bottom = cont[cont.length - 1] || sorted[sorted.length - 1];
 
-    if ($('hudMyStats')) $('hudMyStats').textContent = me ? `⭐ ${me.stars}★ · #${rank}/${sorted.length}` : '👁 Зритель';
+    if ($('hudMyStats')) $('hudMyStats').textContent = me ? `${me.stars} зв. · #${rank}/${sorted.length}` : 'Зритель';
     const badge = $('hudPhaseBadge');
     if (badge) {
-      const phLbl = { BET_PICK: `🕵️ Ставки (${snap.phaseLeft}с)`, RACE: '🏁 Забег!', PAYOUT: '🏆 Награды!', TIEBREAKER: '⚖️ Ничья!', FINISHED: '🏁 Финиш!' };
-      badge.textContent = phLbl[snap.phase] || '🪳 Скачки';
+      const phLbl = { BET_PICK: ` Ставки (${snap.phaseLeft}с)`, RACE: ' Забег!', PAYOUT: ' Награды!', TIEBREAKER: ' Ничья!', FINISHED: ' Финиш!' };
+      badge.textContent = phLbl[snap.phase] || ' Скачки';
       badge.classList.remove('hidden');
     }
-    if ($('dDangerPill') && bottom) $('dDangerPill').textContent = `🍕 Сейчас на дне: ${bottom.name} (${bottom.stars}★)`;
+    if ($('dDangerPill') && bottom) $('dDangerPill').textContent = `[Заказ] Сейчас на дне: ${bottom.name} (${bottom.stars} зв.)`;
     if ($('dMyTokLbl') && me && me.tokenInfo) {
-      const kTag = me.tokenInfo.kind === 'buff' ? '🟢Бафф' : (me.tokenInfo.kind === 'sabotage' ? '🔴Подстава' : '🟣Хаос');
-      $('dMyTokLbl').textContent = `${me.tokenInfo.icon} ${kTag} в:`;
+      const kTag = me.tokenInfo.kind === 'buff' ? 'Бафф' : (me.tokenInfo.kind === 'sabotage' ? 'Подстава' : 'Хаос');
+      $('dMyTokLbl').textContent = `${me.tokenInfo.name} (${kTag}) в:`;
       $('dMyTokLbl').title = `${me.tokenInfo.name}: ${me.tokenInfo.desc}`;
     }
     if (bar) {
@@ -87,22 +87,22 @@
     onCanvasMove(x, y) {
       state.modeState.hoverTarget = App.derbyHitTestLane ? App.derbyHitTestLane(x, y) : -1;
     },
-    getRoundBadge(snap) { return snap ? `🪳 Забег ${snap.round}/${snap.roundsTotal}` : ''; },
+    getRoundBadge(snap) { return snap ? ` Забег ${snap.round}/${snap.roundsTotal}` : ''; },
     mountHud: mountDerbyHud,
     updateHud: updateDerbyHud,
     renderGameOverHtml(res) {
       const champ = res.champion || {}, loser = res.loser || {};
       const rows = (res.standings || []).map(s => `
         <tr class="${s.isLoser ? 'row-loser' : ''}">
-          <td>${s.rank === 1 ? '👑' : s.isLoser ? '🍕' : s.rank}</td>
+          <td>${s.rank === 1 ? '[1]' : s.isLoser ? '[Заказ]' : s.rank}</td>
           <td><span class="roster-dot" style="display:inline-block; width:9px; height:9px; background:${escapeHtml(s.color)}; margin-right:5px;"></span>${escapeHtml(s.name)}</td>
-          <td><b>${s.stars}★</b>${s.diceVal ? ` (🎲 ${s.diceVal})` : ''}</td>
-          <td>${s.isLoser ? '🍔 ЗАКАЗЫВАЕТ' : (s.rank === 1 ? 'Король тотализатора!' : 'Спасён')}</td>
+          <td><b>${s.stars} зв.</b>${s.diceVal ? ` ( ${s.diceVal})` : ''}</td>
+          <td>${s.isLoser ? ' ЗАКАЗЫВАЕТ' : (s.rank === 1 ? 'Король тотализатора!' : 'Спасён')}</td>
         </tr>`).join('');
       return renderVerdictShell({
-        stamp: `🪳 ТЕТРАДНЫЕ СКАЧКИ · ПРОФИ: 👑 ${escapeHtml(champ.name || '—')}`,
+        stamp: ` ТЕТРАДНЫЕ СКАЧКИ · ПРОФИ: [1] ${escapeHtml(champ.name || '—')}`,
         subtitle: 'Слил ставки и заказывает на всех:',
-        loserIcon: '🍕', loserName: loser.name || '—', loserColor: loser.color || '#dc2626',
+        loserIcon: '[Заказ]', loserName: loser.name || '—', loserColor: loser.color || '#dc2626',
         tableHtml: buildStandingsTable(['#', 'Игрок', 'Выигрыш', 'Вердикт'], rows),
         orderSuggestion: res.orderSuggestion
       });

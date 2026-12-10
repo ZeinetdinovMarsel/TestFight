@@ -18,7 +18,7 @@
       btn.className = 'up-btn';
       btn.id = `up-btn-${u.id}`;
       btn.title = `${u.short} · ${u.mastery}`;
-      btn.innerHTML = `<span><b>[${u.key}]</b> ${u.icon} ${u.name}</span><span class="up-dots" id="up-dots-${u.id}">○○○○○</span>`;
+      btn.innerHTML = `<span><b>[${u.key}]</b> ${u.icon} ${u.name}</span><span class="up-dots" id="up-dots-${u.id}">.....</span>`;
       btn.onclick = () => sendUpgrade(u.id);
       bar.appendChild(btn);
     });
@@ -32,9 +32,9 @@
   function buildStandingsRowsHtml(standings) {
     return (standings || []).map(s => `
       <tr class="${s.isLoser ? 'row-loser' : ''}">
-        <td>${s.rank === 1 ? '👑' : s.isLoser ? '🍕' : s.rank}</td>
+        <td>${s.rank === 1 ? '[1]' : s.isLoser ? '[Заказ]' : s.rank}</td>
         <td><span class="roster-dot" style="display:inline-block; width:9px; height:9px; background:${s.color}; margin-right:5px;"></span>${escapeHtml(s.name)}</td>
-        <td>${s.weaponIcon}</td><td><b>${s.score}★</b></td><td>${s.kills} / ${s.deaths}</td>
+        <td>${s.weaponIcon}</td><td><b>${s.score} зв.</b></td><td>${s.kills} / ${s.deaths}</td>
       </tr>`).join('');
   }
 
@@ -78,7 +78,7 @@
           ctx.fillStyle = 'rgba(255,253,244,0.6)'; ctx.fillRect(mapW / 2 - 140, 18, 280, 38);
           ctx.strokeStyle = '#d95d4c'; ctx.lineWidth = 2; ctx.strokeRect(mapW / 2 - 140, 18, 280, 38);
           ctx.font = 'bold 16px "Comic Sans MS", cursive'; ctx.textAlign = 'center'; ctx.fillStyle = '#991b1b';
-          ctx.fillText(`⏳ Возрождение через ${Math.max(0.1, me.respawnTimer).toFixed(1)}с`, mapW / 2, 42);
+          ctx.fillText(` Возрождение через ${Math.max(0.1, me.respawnTimer).toFixed(1)}с`, mapW / 2, 42);
           ctx.restore();
         }
       }
@@ -125,13 +125,13 @@
     updateHud(snap) {
       const pb = $('hudPhaseBadge');
       if (pb) {
-        if (snap.phase === 'OVERTIME') { pb.textContent = '🔥 ОВЕРТАЙМ — ДУЭЛЬ ЗА ЗАКАЗ!'; pb.classList.remove('hidden'); }
-        else if (snap.hotTime) { pb.textContent = '⚡ ЖАРА x2 ОЧКИ!'; pb.classList.remove('hidden'); }
+        if (snap.phase === 'OVERTIME') { pb.textContent = '[x2] ОВЕРТАЙМ — ДУЭЛЬ ЗА ЗАКАЗ!'; pb.classList.remove('hidden'); }
+        else if (snap.hotTime) { pb.textContent = '[!] ЖАРА x2 ОЧКИ!'; pb.classList.remove('hidden'); }
         else pb.classList.add('hidden');
       }
       const sorted = [...snap.fighters].sort((a, b) => b.score - a.score || b.kills - a.kills);
       const king = sorted[0] && sorted[0].score > 0 ? sorted[0] : null;
-      if ($('hudLeaderName')) $('hudLeaderName').textContent = king ? `${king.name} (${king.score}★)` : '—';
+      if ($('hudLeaderName')) $('hudLeaderName').textContent = king ? `${king.name} (${king.score} зв.)` : '—';
       const mb = $('miniBoard');
       if (mb) {
         mb.replaceChildren();
@@ -141,13 +141,13 @@
         rows.forEach(f => {
           const rank = sorted.indexOf(f) + 1, row = document.createElement('div');
           row.className = 'mini-row' + (f.id === state.myId ? ' is-me' : '');
-          row.innerHTML = `<span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:95px;">${rank === 1 && f.score > 0 ? '👑' : `${rank}.`} ${escapeHtml(f.name)}</span><span>${f.score}★</span>`;
+          row.innerHTML = `<span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:95px;">${rank === 1 && f.score > 0 ? '[1]' : `${rank}.`} ${escapeHtml(f.name)}</span><span>${f.score} зв.</span>`;
           mb.appendChild(row);
         });
       }
       const me = snap.fighters.find(f => f.id === state.myId);
       if (!me || state.isSpectator) return;
-      $('hudMyStats').textContent = `🏆 #${sorted.indexOf(me) + 1} · ${me.score} ★`;
+      $('hudMyStats').textContent = ` #${sorted.indexOf(me) + 1} · ${me.score}  зв.`;
       $('hudLevel').textContent = `УР. ${me.level}`;
       $('hudXpFill').style.width = `${Math.min(100, (me.xp / Math.max(1, me.xpNeeded)) * 100)}%`;
       const pts = $('hudPointsBadge');
@@ -155,28 +155,28 @@
       UPGRADES.forEach(u => {
         const rank = (me.upgrades && me.upgrades[u.id]) || 0, btn = $(`up-btn-${u.id}`), dots = $(`up-dots-${u.id}`);
         if (!btn || !dots) return;
-        dots.textContent = rank >= u.max ? '★★★★★' : '●'.repeat(rank) + '○'.repeat(u.max - rank);
+        dots.textContent = rank >= u.max ? '[5]' : '*'.repeat(rank) + '.'.repeat(u.max - rank);
         btn.classList.toggle('can-buy', me.upgradePoints > 0 && rank < u.max);
         btn.classList.toggle('maxed', rank >= u.max);
       });
       const dMax = me.dashMaxCd || 2.4, dReady = (me.dashCharges || 0) > 0;
       $('hudDashFill').style.width = `${dReady ? 100 : clamp(1 - me.dashCd / dMax, 0, 1) * 100}%`;
-      $('hudDashLabel').textContent = me.maxDashCharges > 1 ? `💨 ${me.dashCharges}/2` : (dReady ? '💨 ✓' : `💨 ${me.dashCd.toFixed(1)}`);
+      $('hudDashLabel').textContent = me.maxDashCharges > 1 ? ` ${me.dashCharges}/2` : (dReady ? ' [OK]' : ` ${me.dashCd.toFixed(1)}`);
       $('hudDashChip').classList.toggle('ready', dReady);
       const wDef = WEAPONS.find(w => w.id === me.weaponId) || WEAPONS[0], spMax = me.specialMaxCd || wDef.specialCd || 6, spReady = me.orbActive || me.specialCd <= 0.05;
       $('hudSpecialFill').style.width = `${spReady ? 100 : clamp(1 - me.specialCd / spMax, 0, 1) * 100}%`;
-      $('hudSpecialLabel').textContent = me.orbActive ? '⚡ ТП!' : (spReady ? '⚡ ✓' : `${me.specialCd.toFixed(1)}с`);
+      $('hudSpecialLabel').textContent = me.orbActive ? '[!] ТП!' : (spReady ? '[!] [OK]' : `${me.specialCd.toFixed(1)}с`);
       $('hudSpecialChip').classList.toggle('ready', spReady);
       const rfMax = me.reflectMaxCd || ARENA.REFLECT_CD, rfReady = me.reflectCd <= 0.05;
       $('hudReflectFill').style.width = `${rfReady ? 100 : clamp(1 - me.reflectCd / rfMax, 0, 1) * 100}%`;
-      $('hudReflectLabel').textContent = rfReady ? '🛡️ ✓' : `${me.reflectCd.toFixed(1)}с`;
+      $('hudReflectLabel').textContent = rfReady ? '[Щит] [OK]' : `${me.reflectCd.toFixed(1)}с`;
       $('hudReflectChip').classList.toggle('ready', rfReady);
     },
     renderIntermissionHtml(data) {
       return `
         <div class="loser-stamp" style="border-color:#0284c7; color:#0284c7;">РАУНД ${data.round} ИЗ ${data.roundsTotal} ЗАВЕРШЁН</div>
         <h3 style="margin:6px 0 10px;">Общий счёт серии</h3>
-        ${buildStandingsTable(['#', 'Игрок', 'Оруж.', 'Всего ★', 'К/С'], buildStandingsRowsHtml(data.seriesStandings))}
+        ${buildStandingsTable(['#', 'Игрок', 'Оруж.', 'Всего  зв.', 'К/С'], buildStandingsRowsHtml(data.seriesStandings))}
         <p style="margin:0; font-weight:bold; color:#b45309;">Раунд ${data.round + 1} через <span id="intermissionTimer">${data.left}</span> сек... (прокачка обнулится)</p>
       `;
     },
@@ -188,7 +188,7 @@
         subtitle: 'Проиграл и заказывает:',
         loserIcon: w.icon, loserName: loser.name, loserColor: loser.color,
         tableHtml: buildStandingsTable(['#', 'Игрок', 'Оруж.', 'Очки', 'К/С'], buildStandingsRowsHtml(res.standings)),
-        orderSuggestion: res.orderSuggestion, btnLabel: '🔄 Сыграть ещё раз'
+        orderSuggestion: res.orderSuggestion, btnLabel: ' Сыграть ещё раз'
       });
     }
   });

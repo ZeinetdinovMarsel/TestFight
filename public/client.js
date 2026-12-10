@@ -31,7 +31,8 @@
     }
 
     const snap = state.latestSnap;
-    if (App.threeFps && state.gameMode !== 'fps_dm') App.threeFps.hide();
+    const is3d = Boolean(state.gameMode && (state.gameMode.startsWith('fps') || state.gameMode === 'koth'));
+    if (App.threeFps && (!is3d || state.roomStatus === 'LOBBY')) App.threeFps.hide();
     ctx.clearRect(0, 0, mapW, mapH);
     ctx.save();
     if (state.shakeAmt > 0.2) {

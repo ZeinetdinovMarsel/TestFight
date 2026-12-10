@@ -12,7 +12,7 @@ function triggerUltimate(eng, f) {
   f.ultCooldown = 18;
   eng.effects.push({
     x: f.x, y: f.y - 35, t: 1.5, max: 1.5,
-    text: '★ УЛЬТА: ' + f.weapon.ult.name + '!', color: f.color, isUlt: true
+    text: ' зв. УЛЬТА: ' + f.weapon.ult.name + '!', color: f.color, isUlt: true
   });
 
   const k = f.weapon.kind;
@@ -160,7 +160,7 @@ function updateZones(eng, dt) {
         const enemy = eng.fighters.find(f => f.alive && f !== z.owner && Math.hypot(f.x - z.x, f.y - z.y) < z.r);
         if (enemy) {
           hit(eng, z.owner, enemy, z.damage, 35, false, triggerUltimate);
-          eng.effects.push({ x: enemy.x, y: enemy.y - 12, t: 0.35, max: 0.35, text: '🐝 УЖАЛЕН!', color: '#9e6909' });
+          eng.effects.push({ x: enemy.x, y: enemy.y - 12, t: 0.35, max: 0.35, text: ' УЖАЛЕН!', color: '#9e6909' });
         }
       }
     } else if (z.kind === 'gravity') {

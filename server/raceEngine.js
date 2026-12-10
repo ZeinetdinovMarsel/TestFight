@@ -142,10 +142,10 @@ class RaceEngine {
           b.x += (dx / d) * overlap * (wA / wSum); b.y += (dy / d) * overlap * (wA / wSum);
           if (a.ramTimer > 0 && b.ramTimer <= 0) {
             if (a.kartId === 'cyber_pickup' && b.coins > 0 && b.shieldTimer <= 0) { b.coins--; a.coins = Math.min(10, (a.coins || 0) + 1); }
-            hitRacer(this, b, 0.7, '🚜 ТАРАН!', a.id);
+            hitRacer(this, b, 0.7, ' ТАРАН!', a.id);
           } else if (b.ramTimer > 0 && a.ramTimer <= 0) {
             if (b.kartId === 'cyber_pickup' && a.coins > 0 && a.shieldTimer <= 0) { a.coins--; b.coins = Math.min(10, (b.coins || 0) + 1); }
-            hitRacer(this, a, 0.7, '🚜 ТАРАН!', b.id);
+            hitRacer(this, a, 0.7, ' ТАРАН!', b.id);
           }
         }
       }

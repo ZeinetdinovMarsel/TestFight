@@ -160,7 +160,7 @@
       if (gs.active) {
         ctx.fillStyle = 'rgba(244, 114, 182, 0.55)';
         ctx.beginPath(); ctx.ellipse(sx, sy - 24, gs.r * 0.6, 22, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('💥', sx, sy - 18);
+        ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('', sx, sy - 18);
       }
     });
 
@@ -195,7 +195,7 @@
       const a = App.fallProj(cpX, 36, 0), b = App.fallProj(cpX, course.h - 36, 0);
       ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 2.6; ctx.setLineDash([8, 6]);
       ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); ctx.setLineDash([]);
-      ctx.font = 'bold 12px "Comic Sans MS", cursive'; ctx.fillStyle = '#0369a1'; ctx.fillText('⚑ ЧЕКПОИНТ', a[0] + 6, a[1] - 6);
+      ctx.font = 'bold 12px "Comic Sans MS", cursive'; ctx.fillStyle = '#0369a1'; ctx.fillText(' ЧЕКПОИНТ', a[0] + 6, a[1] - 6);
     });
     if (course.finishX > camX - 80 && course.finishX < camX + viewW + 80) {
       const f0 = App.fallProj(course.finishX, 36, 0), f1 = App.fallProj(course.finishX, course.h - 36, 0);
@@ -206,7 +206,7 @@
       box3D(course.finishX, 34, 24, 24, 0, 56, '#fde047', '#b45309');
       box3D(course.finishX, course.h - 58, 24, 24, 0, 56, '#fde047', '#b45309');
       ctx.font = 'bold 18px "Comic Sans MS", cursive'; ctx.textAlign = 'center'; ctx.fillStyle = '#b45309';
-      ctx.fillText('👑 ФИНИШ 👑', course.finishX + 12, f0[1] - 62);
+      ctx.fillText('[1] ФИНИШ [1]', course.finishX + 12, f0[1] - 62);
     }
 
     ctx.restore();

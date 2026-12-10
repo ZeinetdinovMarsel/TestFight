@@ -14,10 +14,10 @@
   function mountBoardHud(bar) {
     if (!bar) return;
     bar.innerHTML = `
-      <button type="button" id="bBtnSafe" class="button" style="background:#0284c7;color:#fff;padding:8px 14px;font-size:13px;">🎲 Тихий (1–4)</button>
-      <button type="button" id="bBtnChaos" class="button" style="background:#ea580c;color:#fff;padding:8px 14px;font-size:13px;">🔥 Хаос (-2..6 / ?)</button>
-      <button type="button" id="bBtnItem" class="button secondary" style="padding:8px 12px;font-size:13px;">🎒 Предмет: —</button>
-      <div class="hud-pill" id="bDangerPill" style="background:#fee2e2;color:#b91c1c;border-color:#fca5a5;">🍕 Заказывает: —</div>
+      <button type="button" id="bBtnSafe" class="button" style="background:#0284c7;color:#fff;padding:8px 14px;font-size:13px;"> Тихий (1–4)</button>
+      <button type="button" id="bBtnChaos" class="button" style="background:#ea580c;color:#fff;padding:8px 14px;font-size:13px;">[x2] Хаос (-2..6 / ?)</button>
+      <button type="button" id="bBtnItem" class="button secondary" style="padding:8px 12px;font-size:13px;"> Предмет: —</button>
+      <div class="hud-pill" id="bDangerPill" style="background:#fee2e2;color:#b91c1c;border-color:#fca5a5;">[Заказ] Заказывает: —</div>
     `;
     const bSafe = $('bBtnSafe'), bChaos = $('bBtnChaos'), bItem = $('bBtnItem');
     if (bSafe) {
@@ -50,26 +50,26 @@
     const rank = me ? (sorted.findIndex(p => p.id === me.id) + 1) : 0;
     const bottom = cont[cont.length - 1] || sorted[sorted.length - 1];
 
-    if ($('hudMyStats')) $('hudMyStats').textContent = me ? `📍 Клетка ${me.pos} · #${rank}/${sorted.length}` : '👁 Зритель';
+    if ($('hudMyStats')) $('hudMyStats').textContent = me ? ` Клетка ${me.pos} · #${rank}/${sorted.length}` : ' Зритель';
     const badge = $('hudPhaseBadge');
     if (badge) {
-      const phLbl = { PICK: `🎲 Выбор (${snap.phaseLeft}с)`, HOP: '🦘 Прыгаем!', RESOLVE: '⚡ Сюрприз!', TIEBREAKER: '⚖️ Ничья!', FINISHED: '🏁 Финиш!' };
-      badge.textContent = phLbl[snap.phase] || '🗺️ Тропа';
+      const phLbl = { PICK: ` Выбор (${snap.phaseLeft}с)`, HOP: ' Прыгаем!', RESOLVE: '[!] Сюрприз!', TIEBREAKER: ' Ничья!', FINISHED: ' Финиш!' };
+      badge.textContent = phLbl[snap.phase] || ' Тропа';
       badge.classList.remove('hidden');
     }
-    if ($('bDangerPill') && bottom) $('bDangerPill').textContent = `🍕 Сейчас на дне: ${bottom.name} (${bottom.pos})`;
+    if ($('bDangerPill') && bottom) $('bDangerPill').textContent = `[Заказ] Сейчас на дне: ${bottom.name} (${bottom.pos})`;
     if ($('bBtnItem') && me) {
       const queued = Boolean(me.myUseItem);
       state.modeState.boardUseItem = queued;
       $('bBtnItem').disabled = !me.item || snap.phase !== 'PICK';
       $('bBtnItem').title = me.item ? (me.item.desc || '') : '';
-      $('bBtnItem').textContent = me.item ? `${me.item.icon} ${me.item.name}${queued ? ' ✓' : ''}` : '🎒 Предмет: —';
+      $('bBtnItem').textContent = me.item ? `${me.item.icon} ${me.item.name}${queued ? ' [OK]' : ''}` : ' Предмет: —';
       $('bBtnItem').classList.toggle('ready-active', queued);
     }
     if ($('bBtnSafe') && $('bBtnChaos')) {
       const can = snap.phase === 'PICK';
       $('bBtnSafe').disabled = !can; $('bBtnChaos').disabled = !can;
-      $('bBtnSafe').textContent = (me && me.stickyCap) ? '🕸️ Тихий (max 2!)' : '🎲 Тихий (1–4)';
+      $('bBtnSafe').textContent = (me && me.stickyCap) ? ' Тихий (max 2!)' : ' Тихий (1–4)';
       $('bBtnSafe').style.outline = me && me.myDieChoice === 'safe' ? '3px solid #fde047' : 'none';
       $('bBtnChaos').style.outline = me && me.myDieChoice === 'chaos' ? '3px solid #fde047' : 'none';
     }
@@ -90,22 +90,22 @@
       }
       return false;
     },
-    getRoundBadge(snap) { return snap ? `🗺️ Раунд ${snap.round}/${snap.roundsTotal}` : ''; },
+    getRoundBadge(snap) { return snap ? ` Раунд ${snap.round}/${snap.roundsTotal}` : ''; },
     mountHud: mountBoardHud,
     updateHud: updateBoardHud,
     renderGameOverHtml(res) {
       const champ = res.champion || {}, loser = res.loser || {};
       const rows = (res.standings || []).map(s => `
         <tr class="${s.isLoser ? 'row-loser' : ''}">
-          <td>${s.rank === 1 ? '👑' : s.isLoser ? '🍕' : s.rank}</td>
+          <td>${s.rank === 1 ? '[1]' : s.isLoser ? '[Заказ]' : s.rank}</td>
           <td><span class="roster-dot" style="display:inline-block; width:9px; height:9px; background:${escapeHtml(s.color)}; margin-right:5px;"></span>${escapeHtml(s.name)}</td>
-          <td><b>${s.pos}</b>${s.diceVal ? ` (🎲 ${s.diceVal})` : ''}</td>
-          <td>${s.isLoser ? '🍔 ЗАКАЗЫВАЕТ' : (s.rank === 1 ? 'Победитель тропы!' : 'Спасён')}</td>
+          <td><b>${s.pos}</b>${s.diceVal ? ` ( ${s.diceVal})` : ''}</td>
+          <td>${s.isLoser ? ' ЗАКАЗЫВАЕТ' : (s.rank === 1 ? 'Победитель тропы!' : 'Спасён')}</td>
         </tr>`).join('');
       return renderVerdictShell({
-        stamp: `🗺️ ТРОПА СЮРПРИЗОВ · ЛИДЕР: 👑 ${escapeHtml(champ.name || '—')}`,
+        stamp: ` ТРОПА СЮРПРИЗОВ · ЛИДЕР: [1] ${escapeHtml(champ.name || '—')}`,
         subtitle: 'Отстал на тропе и оплачивает заказ:',
-        loserIcon: '🍕', loserName: loser.name || '—', loserColor: loser.color || '#dc2626',
+        loserIcon: '[Заказ]', loserName: loser.name || '—', loserColor: loser.color || '#dc2626',
         tableHtml: buildStandingsTable(['#', 'Игрок', 'Клетка', 'Вердикт'], rows),
         orderSuggestion: res.orderSuggestion
       });

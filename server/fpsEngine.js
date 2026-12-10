@@ -10,6 +10,7 @@ const { stepGrenades } = require('./fpsNades');
 const { spawnLootSet, stepGroundItems } = require('./fpsDrops');
 const { buyItem, awardRoundMoney } = require('./fpsShop');
 const { applyModeLoadout, initMatchPlayers, respawnPlayer, setupRoundSpawns, getRankedStandings, getFinalOutcome } = require('./fpsRoster');
+const { setupInfectMatch, handleInfectKill, stepInfect } = require('./fpsInfect');
 
 class FpsEngine {
   constructor(opts = {}) {
@@ -19,8 +20,9 @@ class FpsEngine {
     this.isDm = mId === 'fps_dm';
     this.isGg = mId === 'fps_gg';
     this.isLoot = mId === 'fps_loot';
+    this.isInfect = mId === 'fps_infect';
     this.roundsToWin = Math.max(1, Math.min(3, Number(opts.roundsToWin) || 2));
-    const defDur = this.isGg ? FPS_CONST.GG_DURATION_SEC : FPS_CONST.DM_DURATION_SEC;
+    const defDur = this.isGg ? FPS_CONST.GG_DURATION_SEC : (this.isInfect ? 80 : FPS_CONST.DM_DURATION_SEC);
     this.matchDuration = Math.max(30, Number(opts.duration) || defDur);
     this.mapDef = opts.mapDef || pickFpsMap(opts.mapId, opts.prevMapId);
     this.map = parseFpsMap(this.mapDef);
@@ -58,6 +60,7 @@ class FpsEngine {
     this.grenades = []; this.smokes = []; this.groundItems = []; this.groundVer++;
     this.lootRestockLeft = FPS_CONST.LOOT_RESTOCK_SEC;
     const carrier = setupRoundSpawns(this);
+    if (this.isInfect) { setupInfectMatch(this); for (const p of this.players) applyModeLoadout(this, p, false); }
     if (this.isLoot) spawnLootSet(this, true);
     this.c4 = this.isFfa
       ? { state: 'none', carrierIdx: -1, x: 0, y: 0, bombLeft: 0, site: null }
@@ -72,6 +75,7 @@ class FpsEngine {
   }
 
   onPlayerKill(killer, victim, usedWIdx) {
+    if (this.isInfect) return handleInfectKill(this, killer, victim);
     if (this.isDm && killer && killer.nades && killer.kills % 2 === 0) killer.nades[0] = Math.min(2, killer.nades[0] + 1);
     if (this.isGg && killer) {
       if (usedWIdx === 0 && victim && (victim.ggLevel || 0) > 0) {
@@ -224,12 +228,14 @@ class FpsEngine {
         if (this.c4.bombLeft <= 0) { this.tickEvents.push([3, -1]); this.endRound('T'); return; }
       }
     }
+    if (this.isInfect) stepInfect(this, dt);
     this.evaluateRoundState();
     this.lagComp.record(this.elapsedMs, this.players);
   }
 
   evaluateRoundState() {
     if (this.phase !== 'LIVE') return;
+    if (this.isInfect) return;
     if (this.isFfa) { if (this.phaseLeft <= 0) this.phase = 'FINISHED'; return; }
     const aliveCT = this.players.some(p => p.alive && p.team === 'CT');
     const aliveT = this.players.some(p => p.alive && p.team === 'T');
@@ -259,6 +265,12 @@ class FpsEngine {
     const p = this.playersById.get(id);
     if (!p) return;
     p.disconnected = true; p.alive = false;
+    if (this.isInfect) {
+      const ct = this.players.some(pl => pl.team === 'CT' && !pl.disconnected);
+      const tr = this.players.some(pl => pl.team === 'T' && !pl.disconnected);
+      if (!ct || !tr) { this.infectWinner = ct ? 'CT' : 'T'; this.phase = 'FINISHED'; }
+      return;
+    }
     if (this.isFfa) { if (this.players.filter(pl => !pl.disconnected).length < 2) this.phase = 'FINISHED'; return; }
     if (p.hasC4) { p.hasC4 = false; this.c4.state = 'dropped'; this.c4.carrierIdx = -1; this.c4.x = p.x; this.c4.y = p.y; }
     const ctConn = this.players.some(pl => pl.team === 'CT' && !pl.disconnected);

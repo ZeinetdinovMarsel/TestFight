@@ -150,7 +150,7 @@
       ctx.font = hn.hs ? 'bold 18px sans-serif' : 'bold 14px sans-serif';
       ctx.textAlign = 'center';
       ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3;
-      const txt = hn.hs ? `🎯 -${hn.dmg}!` : `-${hn.dmg}`;
+      const txt = hn.hs ? ` -${hn.dmg}!` : `-${hn.dmg}`;
       ctx.strokeText(txt, p.x, p.y);
       ctx.fillStyle = hn.hs ? '#facc15' : '#ef4444';
       ctx.fillText(txt, p.x, p.y);
@@ -214,7 +214,7 @@
       ctx.moveTo(sx - sz * 0.22, py - sz * 0.22); ctx.lineTo(sx + sz * 0.22, py - sz * 0.22);
       ctx.lineTo(sx + sz * 0.18, py + sz * 0.1); ctx.lineTo(sx - sz * 0.18, py + sz * 0.1);
       ctx.closePath(); ctx.fill(); ctx.stroke();
-      label = `🛡️ +${it.ammo}`;
+      label = `[Щит] +${it.ammo}`;
     } else if (it.kindCode === 2) {
       ctx.beginPath(); ctx.arc(sx, py - sz * 0.46, sz * 0.16, Math.PI, 0); ctx.stroke();
       ctx.fillStyle = '#e2e8f0';
@@ -233,7 +233,7 @@
       ctx.fillStyle = '#dc2626';
       ctx.fillRect(sx - sz * 0.24, py - sz * 0.14, sz * 0.36, sz * 0.12);
       ctx.fillRect(sx - sz * 0.12, py - sz * 0.26, sz * 0.12, sz * 0.36);
-      label = `❤️ +${it.ammo}`;
+      label = `+HP +${it.ammo}`;
     } else {
       const gSpec = FPS_GRENADES[it.itemIdx] || FPS_GRENADES[0];
       ctx.fillStyle = '#475569';

@@ -18,6 +18,8 @@ const { runBoardTests } = require('./verifyBoard');
 const { runSlotsTests } = require('./verifySlots');
 const { runDerbyTests } = require('./verifyDerby');
 const { runFpsTests } = require('./verifyFps');
+const { runThreeTests } = require('./verifyThree');
+const { runKothAndInfectTests } = require('./verifyKoth');
 const { runP2pTests } = require('./verifyP2p');
 
 function httpGet(port, path) {
@@ -273,11 +275,13 @@ function assertJsLineLimits(dir) {
     runSlotsTests();
     runDerbyTests();
     runFpsTests();
+    runThreeTests();
+    runKothAndInfectTests();
     await runP2pTests();
     await testLiveServerAndWebSocket();
     process.exit(0);
   } catch (err) {
-    console.error('❌ Verification failed:', err);
+    console.error('[FAIL] Verification failed:', err);
     process.exit(1);
   }
 })();

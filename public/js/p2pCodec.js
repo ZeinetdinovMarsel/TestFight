@@ -3,17 +3,23 @@
 
   const App = window.PencilApp = window.PencilApp || {};
   const MAX_FRAME_UTF8 = 12288;
+  const MAX_RELAY_CHUNK = 14336;
   const CHUNK_PREFIX = '\u0001C:';
   const enc = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
 
   const DEFAULT_ICE_SERVERS = [
-    { urls: 'stun:stun.l.google.com:19302' },
-    { urls: 'stun:stun1.l.google.com:19302' },
+    { urls: 'stun:109.69.20.104:3478' },
     { urls: 'stun:stun.cloudflare.com:3478' },
     { urls: 'turn:109.69.20.104:3478?transport=udp', username: 'turnkollegi', credential: 'Kx7mQ2vN8pR4tY6z' },
     { urls: 'turn:109.69.20.104:3478?transport=tcp', username: 'turnkollegi', credential: 'Kx7mQ2vN8pR4tY6z' },
     { urls: 'turn:109.69.20.104:443?transport=tcp', username: 'turnkollegi', credential: 'Kx7mQ2vN8pR4tY6z' }
   ];
+
+  function isDroppableTick(raw) {
+    if (!raw || !raw.startsWith('{"type":"tick"')) return false;
+    const has = k => raw.includes(`"${k}":[`) && !raw.includes(`"${k}":[]`);
+    return !raw.includes('"kf":1') && !has('ev') && !has('events') && !has('kfEv') && !has('g');
+  }
 
   function utf8Len(str) {
     return enc ? enc.encode(str).length : str.length * 3;
@@ -71,7 +77,7 @@
 
   function sendDataChannelMsg(dc, raw, nextMsgIdFn) {
     if (!dc || dc.readyState !== 'open' || typeof raw !== 'string') return false;
-    if (dc.bufferedAmount > 262144 && raw.startsWith('{"type":"tick"')) return false;
+    if (dc.bufferedAmount > 262144 && isDroppableTick(raw)) return false;
     if (utf8Len(raw) <= MAX_FRAME_UTF8) return safeSend(dc, raw);
     const slices = splitSurrogateSafe(raw, MAX_FRAME_UTF8);
     const id = nextMsgIdFn ? nextMsgIdFn() : Math.floor(Math.random() * 1e6);
@@ -79,6 +85,14 @@
       if (!safeSend(dc, `${CHUNK_PREFIX}${id}:${i}:${slices.length}:${slices[i]}`)) return false;
     }
     return true;
+  }
+
+  function encodeRelayChunks(raw, nextMsgIdFn) {
+    if (typeof raw !== 'string') return [];
+    if (utf8Len(raw) <= MAX_RELAY_CHUNK) return [raw];
+    const slices = splitSurrogateSafe(raw, MAX_RELAY_CHUNK);
+    const id = nextMsgIdFn ? nextMsgIdFn() : Math.floor(Math.random() * 1e6);
+    return slices.map((s, i) => `${CHUNK_PREFIX}${id}:${i}:${slices.length}:${s}`);
   }
 
   function createChunkAssembler() {
@@ -133,7 +147,7 @@
   }
 
   App.p2pCodec = {
-    MAX_FRAME_UTF8, CHUNK_PREFIX, DEFAULT_ICE_SERVERS,
-    utf8Len, getIceServers, splitSurrogateSafe, sendDataChannelMsg, createChunkAssembler, postSignal
+    MAX_FRAME_UTF8, MAX_RELAY_CHUNK, CHUNK_PREFIX, DEFAULT_ICE_SERVERS,
+    utf8Len, isDroppableTick, getIceServers, splitSurrogateSafe, encodeRelayChunks, sendDataChannelMsg, createChunkAssembler, postSignal
   };
 })();

@@ -18,6 +18,7 @@
       require('./fpsMaps'),
       require('./fpsConfig'),
       require('./fpsPhysics'),
+      require('./kothConfig'),
       require('./gameModes')
     );
   } else {
@@ -39,10 +40,11 @@
       root.PencilFpsMaps,
       root.PencilFpsConfig,
       root.PencilFpsPhysics,
+      root.PencilKothConfig,
       root.PencilGameModes
     );
   }
-})(typeof self !== 'undefined' ? self : this, function (cfg, weaponsCore, weaponsExpanded, weaponsMore, physics, mapGen, autobattle, raceCfg, fallCourses, rouletteCfg, boardCfg, slotsCfg, derbyCfg, randomFairness, fpsMaps, fpsCfg, fpsPhys, gameModes) {
+})(typeof self !== 'undefined' ? self : this, function (cfg, weaponsCore, weaponsExpanded, weaponsMore, physics, mapGen, autobattle, raceCfg, fallCourses, rouletteCfg, boardCfg, slotsCfg, derbyCfg, randomFairness, fpsMaps, fpsCfg, fpsPhys, kothCfg, gameModes) {
   'use strict';
 
   const WEAPONS = [...weaponsCore, ...weaponsExpanded, ...(weaponsMore || [])];
@@ -67,6 +69,7 @@
     ...(randomFairness || {}),
     ...(fpsCfg || {}),
     ...(fpsPhys || {}),
+    ...(kothCfg || {}),
     ...(gameModes || {})
   };
 });

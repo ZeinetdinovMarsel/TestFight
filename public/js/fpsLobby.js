@@ -65,12 +65,13 @@
       btn.type = 'button';
       btn.className = 'track-mini-card' + (cur === id ? ' selected' : '') + (!isAdmin ? ' locked' : '');
       btn.disabled = !isAdmin;
-      btn.innerHTML = `<div class="track-mini-icon">${icon}</div><div class="track-mini-meta"><b>${name}</b><span>${desc}</span></div>`;
+      const ico = App.sketchIconSvg ? App.sketchIconSvg(id === 'random' ? 'dice' : 'crosshair', 16) : (icon || '');
+      btn.innerHTML = `<div class="track-mini-icon">${ico}</div><div class="track-mini-meta"><b>${name}</b><span>${desc}</span></div>`;
       btn.onclick = () => selectFpsMap(id);
       return btn;
     };
 
-    box.appendChild(makeCard('random', '🎲', 'Случайная', 'Автовыбор из 4 карт'));
+    box.appendChild(makeCard('random', '', 'Случайная', 'Автовыбор из 4 карт'));
     (FPS_MAPS || []).forEach(m => box.appendChild(makeCard(m.id, m.icon, m.name, m.desc)));
     renderFpsSkins();
 
@@ -85,7 +86,7 @@
         sl.oninput = () => {
           const nv = App.fpsNet.setSens(sl.value);
           if ($('fpsSensLobbyVal')) $('fpsSensLobbyVal').textContent = `${nv.toFixed(1)}x`;
-          if ($('fpsSensHudVal')) $('fpsSensHudVal').textContent = `🎯 ${nv.toFixed(1)}x`;
+          if ($('fpsSensHudVal')) $('fpsSensHudVal').textContent = ` ${nv.toFixed(1)}x`;
         };
       }
     }

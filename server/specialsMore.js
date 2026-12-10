@@ -93,7 +93,7 @@ function triggerMoreSpecial(eng, f, w, dmgMult) {
     f.dashIFrameTimer = Math.max(f.dashIFrameTimer, 0.85);
     f.rushBoostTimer = Math.max(f.rushBoostTimer, 0.85);
     f.slowTimer = 0;
-    eng.effects.push({ id: eng.nextEntityId++, kind: 'text', x: f.x, y: f.y - 24, color: '#1e293b', text: '🎨 В КЛЯКСУ!', t: 0.8, maxT: 0.8 });
+    eng.effects.push({ id: eng.nextEntityId++, kind: 'text', x: f.x, y: f.y - 24, color: '#1e293b', text: ' В КЛЯКСУ!', t: 0.8, maxT: 0.8 });
     eng.events.push({ kind: 'ink', playerId: f.id, x: f.x, y: f.y });
     return true;
   }
@@ -118,7 +118,7 @@ function triggerMoreSpecial(eng, f, w, dmgMult) {
     f.hp = Math.min(f.maxHp, Math.max(f.hp, snapPt.hp));
     f.stunTimer = 0; f.slowTimer = 0; f.burnTimer = 0;
     f.dashIFrameTimer = Math.max(f.dashIFrameTimer, 0.3);
-    const msg = healed >= 5 ? `⌛ +${Math.round(healed)} HP` : '⌛ ПЕРЕМОТКА!';
+    const msg = healed >= 5 ? ` +${Math.round(healed)} HP` : ' ПЕРЕМОТКА!';
     eng.effects.push({ id: eng.nextEntityId++, kind: 'text', x: f.x, y: f.y - 26, color: '#0284c7', text: msg, t: 0.9, maxT: 0.9 });
     eng.events.push({ kind: 'chrono', playerId: f.id, x: f.x, y: f.y });
     return true;
@@ -133,7 +133,7 @@ function triggerMoreSpecial(eng, f, w, dmgMult) {
     f.dashIFrameTimer = Math.max(f.dashIFrameTimer, flyDur);
     f.brawlerChargeTimer = flyDur;
     f.brawlerHitIds = new Set();
-    eng.effects.push({ id: eng.nextEntityId++, kind: 'text', x: f.x, y: f.y - 24, color: '#dc2626', text: '🥊 ТАРАН!', t: 0.7, maxT: 0.7 });
+    eng.effects.push({ id: eng.nextEntityId++, kind: 'text', x: f.x, y: f.y - 24, color: '#dc2626', text: ' ТАРАН!', t: 0.7, maxT: 0.7 });
     eng.events.push({ kind: 'dash', playerId: f.id, x: f.x, y: f.y });
     return true;
   }

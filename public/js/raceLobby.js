@@ -90,7 +90,7 @@
     rndCard.type = 'button';
     rndCard.className = 'track-mini-card' + (cur === 'random' ? ' selected' : '') + (!isAdmin ? ' locked' : '');
     rndCard.disabled = !isAdmin;
-    rndCard.innerHTML = `<div class="track-mini-icon">🎲</div><div class="track-mini-meta"><b>Случайная карта</b><span>Автовыбор из 10</span></div>`;
+    rndCard.innerHTML = `<div class="track-mini-icon">${App.sketchIconSvg ? App.sketchIconSvg('dice', 16) : '?'}</div><div class="track-mini-meta"><b>Случайная карта</b><span>Автовыбор из 10</span></div>`;
     rndCard.onclick = () => selectRaceTrack('random');
     box.appendChild(rndCard);
 
@@ -103,7 +103,7 @@
       card.innerHTML = `
         <canvas width="56" height="36" class="track-mini-cnv"></canvas>
         <div class="track-mini-meta">
-          <b>${tr.icon || '🏁'} ${tr.name}</b>
+          <b>${tr.icon || ''} ${tr.name}</b>
           <span>${tr.eventBadge || ''}</span>
         </div>
       `;
@@ -127,7 +127,7 @@
           <span class="weapon-badge">${k.icon} ${k.badge}</span>
           <h4 class="weapon-name">${k.name}</h4>
           <div class="weapon-desc">Скорость: ${Math.round(k.maxSpeed / 2.8)} · Дрифт: x${k.driftBoost.toFixed(2)}</div>
-          <div class="weapon-special">⚡ [Q] ${k.skillName}: <span style="font-weight:normal; color:#555;">${k.skillDesc}</span></div>
+          <div class="weapon-special">[!] [Q] ${k.skillName}: <span style="font-weight:normal; color:#555;">${k.skillDesc}</span></div>
         </div>
       `;
       card.onclick = () => selectRaceKart(k.id);

@@ -12,11 +12,11 @@
   function mountSlotsHud(bar) {
     if (!bar) return;
     bar.innerHTML = `
-      <button type="button" id="sBtnReel1" class="button" style="background:#ea580c;color:#fff;padding:8px 12px;font-size:13px;">🔄 Ре-ролл #1</button>
-      <button type="button" id="sBtnReel2" class="button" style="background:#ea580c;color:#fff;padding:8px 12px;font-size:13px;">🔄 Ре-ролл #2</button>
-      <button type="button" id="sBtnBoth" class="button hidden" style="background:#9333ea;color:#fff;padding:8px 12px;font-size:13px;">🔥 Оба (Раунд 5 · Отстающим)</button>
-      <button type="button" id="sBtnLock" class="button" style="background:#16a34a;color:#fff;padding:8px 14px;font-size:13px;">🔒 В Сейф</button>
-      <div class="hud-pill" id="sDangerPill" style="background:#fee2e2;color:#b91c1c;border-color:#fca5a5;">🍕 Заказывает: —</div>
+      <button type="button" id="sBtnReel1" class="button" style="background:#ea580c;color:#fff;padding:8px 12px;font-size:13px;"> Ре-ролл #1</button>
+      <button type="button" id="sBtnReel2" class="button" style="background:#ea580c;color:#fff;padding:8px 12px;font-size:13px;"> Ре-ролл #2</button>
+      <button type="button" id="sBtnBoth" class="button hidden" style="background:#9333ea;color:#fff;padding:8px 12px;font-size:13px;">[x2] Оба (Раунд 5 · Отстающим)</button>
+      <button type="button" id="sBtnLock" class="button" style="background:#16a34a;color:#fff;padding:8px 14px;font-size:13px;"> В Сейф</button>
+      <div class="hud-pill" id="sDangerPill" style="background:#fee2e2;color:#b91c1c;border-color:#fca5a5;">[Заказ] Заказывает: —</div>
     `;
     if ($('sBtnReel1')) $('sBtnReel1').onclick = () => sendSlotAction('respin', 0);
     if ($('sBtnReel2')) $('sBtnReel2').onclick = () => sendSlotAction('respin', 1);
@@ -36,14 +36,14 @@
     const rank = me ? (sorted.findIndex(p => p.id === me.id) + 1) : 0;
     const bottom = cont[cont.length - 1] || sorted[sorted.length - 1];
 
-    if ($('hudMyStats')) $('hudMyStats').textContent = me ? `💰 ${me.stars}★ · #${rank}/${sorted.length}${me.shielded ? ' · 🛡️' : ''}` : '👁 Зритель';
+    if ($('hudMyStats')) $('hudMyStats').textContent = me ? `$ ${me.stars} зв. · #${rank}/${sorted.length}${me.shielded ? ' · [Щит]' : ''}` : ' Зритель';
     const badge = $('hudPhaseBadge');
     if (badge) {
-      const phLbl = { SPIN1: '🎰 Крутим!', REROLL_PICK: `🤑 Ре-ролл или Сейф? (${snap.phaseLeft}с)`, SPIN2: '🎲 Докрутка!', RESOLVE: '💥 Итог!', TIEBREAKER: '⚖️ Ничья!', FINISHED: '🏁 Финиш!' };
-      badge.textContent = phLbl[snap.phase] || '🎰 Слот-Замес';
+      const phLbl = { SPIN1: ' Крутим!', REROLL_PICK: ` Ре-ролл или Сейф? (${snap.phaseLeft}с)`, SPIN2: ' Докрутка!', RESOLVE: ' Итог!', TIEBREAKER: ' Ничья!', FINISHED: ' Финиш!' };
+      badge.textContent = phLbl[snap.phase] || ' Слот-Замес';
       badge.classList.remove('hidden');
     }
-    if ($('sDangerPill') && bottom) $('sDangerPill').textContent = `🍕 Сейчас на дне: ${bottom.name} (${bottom.stars}★)`;
+    if ($('sDangerPill') && bottom) $('sDangerPill').textContent = `[Заказ] Сейчас на дне: ${bottom.name} (${bottom.stars} зв.)`;
 
     const can = snap.phase === 'REROLL_PICK';
     if ($('sBtnReel1')) { $('sBtnReel1').disabled = !can; $('sBtnReel1').style.outline = me && me.respinTarget === 0 ? '3px solid #fde047' : 'none'; }
@@ -70,22 +70,22 @@
       const r = App.slotsHitTestReel ? App.slotsHitTestReel(x, y) : -1;
       if (r >= 0) sendSlotAction('respin', r);
     },
-    getRoundBadge(snap) { return snap ? `🎰 Раунд ${snap.round}/${snap.roundsTotal}` : ''; },
+    getRoundBadge(snap) { return snap ? ` Раунд ${snap.round}/${snap.roundsTotal}` : ''; },
     mountHud: mountSlotsHud,
     updateHud: updateSlotsHud,
     renderGameOverHtml(res) {
       const champ = res.champion || {}, loser = res.loser || {};
       const rows = (res.standings || []).map(s => `
         <tr class="${s.isLoser ? 'row-loser' : ''}">
-          <td>${s.rank === 1 ? '👑' : s.isLoser ? '🍕' : s.rank}</td>
+          <td>${s.rank === 1 ? '[1]' : s.isLoser ? '[Заказ]' : s.rank}</td>
           <td><span class="roster-dot" style="display:inline-block; width:9px; height:9px; background:${escapeHtml(s.color)}; margin-right:5px;"></span>${escapeHtml(s.name)}</td>
-          <td><b>${s.stars}★</b>${s.diceVal ? ` (🎲 ${s.diceVal})` : ''}</td>
-          <td>${s.isLoser ? '🍔 ЗАКАЗЫВАЕТ' : (s.rank === 1 ? 'Король Вегаса!' : 'Спасён')}</td>
+          <td><b>${s.stars} зв.</b>${s.diceVal ? ` ( ${s.diceVal})` : ''}</td>
+          <td>${s.isLoser ? ' ЗАКАЗЫВАЕТ' : (s.rank === 1 ? 'Король Вегаса!' : 'Спасён')}</td>
         </tr>`).join('');
       return renderVerdictShell({
-        stamp: `🎰 СЛОТ-ЗАМЕС · КОРОЛЬ КАЗИНО: 👑 ${escapeHtml(champ.name || '—')}`,
+        stamp: ` СЛОТ-ЗАМЕС · КОРОЛЬ КАЗИНО: [1] ${escapeHtml(champ.name || '—')}`,
         subtitle: 'Проиграл последние звёзды и заказывает:',
-        loserIcon: '🍕', loserName: loser.name || '—', loserColor: loser.color || '#dc2626',
+        loserIcon: '[Заказ]', loserName: loser.name || '—', loserColor: loser.color || '#dc2626',
         tableHtml: buildStandingsTable(['#', 'Игрок', 'Банк', 'Вердикт'], rows),
         orderSuggestion: res.orderSuggestion
       });

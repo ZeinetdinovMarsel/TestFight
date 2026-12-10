@@ -118,8 +118,15 @@
     for (let gy = minY; gy <= maxY; gy++) {
       for (let gx = minX; gx <= maxX; gx++) {
         const ch = tileAt(map, gx, gy);
-        if (ch === '=') floorZ = Math.max(floorZ, rampH);
-        else if (ch === 'H' && z >= rampH - 2) floorZ = Math.max(floorZ, platH);
+        if (ch === '=') {
+          let slope = rampH;
+          const u = (x - gx * T) / T, v = (y - gy * T) / T;
+          if (tileAt(map, gx + 1, gy) === 'H') slope = Math.max(slope, 6 + (platH - 6) * Math.max(0, Math.min(1, u)));
+          else if (tileAt(map, gx - 1, gy) === 'H') slope = Math.max(slope, 6 + (platH - 6) * Math.max(0, Math.min(1, 1 - u)));
+          else if (tileAt(map, gx, gy + 1) === 'H') slope = Math.max(slope, 6 + (platH - 6) * Math.max(0, Math.min(1, v)));
+          else if (tileAt(map, gx, gy - 1) === 'H') slope = Math.max(slope, 6 + (platH - 6) * Math.max(0, Math.min(1, 1 - v)));
+          floorZ = Math.max(floorZ, slope);
+        } else if (ch === 'H' && z >= rampH - 2) floorZ = Math.max(floorZ, platH);
         else if (ch === 'X' || ch === 'W' || ch === 'B') {
           const th = tileHeight(ch);
           if (z >= th - 4) floorZ = Math.max(floorZ, th);
@@ -135,8 +142,8 @@
 
   function stepFpsPlayer(state, input, map, dt) {
     const yaw = quantizeAngle(Number.isFinite(input.yaw) ? input.yaw : state.yaw || 0);
-    const rawPitch = Number.isFinite(input.pitch) ? input.pitch : (state.pitch || 0);
-    const pitch = quantizeAngle(Math.max(-0.62, Math.min(0.62, rawPitch)));
+    const maxP = FPS_CONST.PITCH_LIMIT || 1.05;
+    const pitch = quantizeAngle(Math.max(-maxP, Math.min(maxP, Number.isFinite(input.pitch) ? input.pitch : (state.pitch || 0))));
     const fwd = (input.fwd ? 1 : 0) - (input.back ? 1 : 0);
     const str = (input.right ? 1 : 0) - (input.left ? 1 : 0);
     const crouch = Boolean(input.crouch);
@@ -150,37 +157,30 @@
     let speed = crouch ? FPS_CONST.CROUCH_SPEED : FPS_CONST.SPEED;
     const wSpec = Number.isInteger(input.wIdx) && FPS_WEAPONS && FPS_WEAPONS[input.wIdx];
     if (!crouch && wSpec && wSpec.speedMult) speed *= wSpec.speedMult;
+    if (state.speedMult) speed *= state.speedMult;
     if (input.scoped) speed *= 0.76;
 
     const r = FPS_CONST.PLAYER_R;
-    let res = resolveCircleMap(map, state.x + wx * speed * dt, state.y, state.z || 0, r);
-    res = resolveCircleMap(map, res.x, res.y + wy * speed * dt, state.z || 0, r);
+    let vz = state.vz || 0, z = state.z || 0;
+    let onGround = z <= getFloorZ(map, state.x, state.y, r, z) + 0.25 && vz <= 0;
+    const accel = onGround ? 22 : 7;
+    const tvx = wx * speed, tvy = wy * speed;
+    let vx = (state.vx || 0) + (tvx - (state.vx || 0)) * Math.min(1, accel * dt);
+    let vy = (state.vy || 0) + (tvy - (state.vy || 0)) * Math.min(1, accel * dt);
+    if (wl < 1e-5 && onGround && Math.hypot(vx, vy) < 4) { vx = 0; vy = 0; }
 
-    let vz = state.vz || 0;
-    let z = state.z || 0;
-    const floorZ = getFloorZ(map, res.x, res.y, r, z);
-    let onGround = z <= floorZ + 0.25 && vz <= 0;
-    if (jump && onGround && !crouch) {
-      vz = FPS_CONST.JUMP_VEL;
-      onGround = false;
-    }
+    let res = resolveCircleMap(map, state.x + vx * dt, state.y, z, r);
+    res = resolveCircleMap(map, res.x, res.y + vy * dt, z, r);
+
+    if (jump && onGround && !crouch) { vz = FPS_CONST.JUMP_VEL; onGround = false; }
     vz -= FPS_CONST.GRAVITY * dt;
     z += vz * dt;
     const nextFloor = getFloorZ(map, res.x, res.y, r, Math.max(0, z));
-    if (z <= nextFloor) {
-      z = nextFloor;
-      vz = 0;
-      onGround = true;
-    }
+    if (z <= nextFloor) { z = nextFloor; vz = 0; onGround = true; }
 
-    state.x = res.x;
-    state.y = res.y;
-    state.z = z;
-    state.vz = vz;
-    state.yaw = yaw;
-    state.pitch = pitch;
-    state.crouch = crouch;
-    state.onGround = onGround;
+    state.x = res.x; state.y = res.y; state.z = z;
+    state.vx = vx; state.vy = vy; state.vz = vz;
+    state.yaw = yaw; state.pitch = pitch; state.crouch = crouch; state.onGround = onGround;
     return state;
   }
 

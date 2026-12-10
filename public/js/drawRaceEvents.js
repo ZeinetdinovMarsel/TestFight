@@ -118,11 +118,13 @@
     if (type === 'thunderstorm' || type === 'storm_rain') {
       ctx.strokeStyle = type === 'thunderstorm' ? 'rgba(186, 230, 253, 0.42)' : 'rgba(56, 189, 248, 0.45)';
       ctx.lineWidth = 1.6;
-      for (let i = 0; i < 42; i++) {
+      ctx.beginPath();
+      for (let i = 0; i < 36; i++) {
         const rx = ((i * 97 + now * 380) % (viewW + 120)) - 60;
         const ry = ((i * 73 + now * 680) % (viewH + 80)) - 40;
-        ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 14, ry + 26); ctx.stroke();
+        ctx.moveTo(rx, ry); ctx.lineTo(rx - 14, ry + 26);
       }
+      ctx.stroke();
       if (type === 'thunderstorm' && ev && (ev.strikes || []).some(s => s.doneT > 0.42)) {
         ctx.fillStyle = 'rgba(255, 255, 255, 0.14)'; ctx.fillRect(0, 0, viewW, viewH);
       }

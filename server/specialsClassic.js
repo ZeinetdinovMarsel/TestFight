@@ -15,7 +15,7 @@ function pointToSegDist(px, py, x1, y1, x2, y2) {
 function triggerClassicSpecial(eng, f, w, dmgMult, sizeMult) {
   if (w.id === 'rifle') {
     f.overdriveTimer = 2.0;
-    eng.effects.push({ id: eng.nextEntityId++, kind: 'text', x: f.x, y: f.y - 28, color: '#2563eb', text: '⚡ ШКВАЛ-РИКОШЕТ!', t: 0.9, maxT: 0.9 });
+    eng.effects.push({ id: eng.nextEntityId++, kind: 'text', x: f.x, y: f.y - 28, color: '#2563eb', text: '[!] ШКВАЛ-РИКОШЕТ!', t: 0.9, maxT: 0.9 });
     eng.events.push({ kind: 'special', weaponId: w.id, playerId: f.id });
     return true;
   }
@@ -113,7 +113,7 @@ function triggerClassicSpecial(eng, f, w, dmgMult, sizeMult) {
     if (totalHeal > 0) {
       const healAmt = Math.min(22, totalHeal);
       f.hp = Math.min(f.maxHp, f.hp + healAmt);
-      eng.effects.push({ id: eng.nextEntityId++, kind: 'text', x: f.x, y: f.y - 28, color: '#16a34a', text: `🦇 +${healAmt} HP`, t: 0.9, maxT: 0.9 });
+      eng.effects.push({ id: eng.nextEntityId++, kind: 'text', x: f.x, y: f.y - 28, color: '#16a34a', text: ` +${healAmt} HP`, t: 0.9, maxT: 0.9 });
     }
     eng.events.push({ kind: 'bite', playerId: f.id, x: f.x, y: f.y });
     return true;
@@ -209,7 +209,7 @@ function triggerReflectWave(eng, f) {
 
   eng.effects.push({ id: eng.nextEntityId++, kind: 'reflect', x: f.x, y: f.y, radius: R, color: '#7c3aed', t: 0.35, maxT: 0.35 });
   if (reflectedCount > 0) {
-    eng.effects.push({ id: eng.nextEntityId++, kind: 'text', x: f.x, y: f.y - 28, color: '#6d28d9', text: `🛡️ ОТРАЖЕНО (${reflectedCount})!`, t: 0.9, maxT: 0.9 });
+    eng.effects.push({ id: eng.nextEntityId++, kind: 'text', x: f.x, y: f.y - 28, color: '#6d28d9', text: `[Щит] ОТРАЖЕНО (${reflectedCount})!`, t: 0.9, maxT: 0.9 });
   }
   eng.events.push({ kind: 'reflect', playerId: f.id, count: reflectedCount, x: f.x, y: f.y });
 }

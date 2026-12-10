@@ -124,20 +124,27 @@ function processFire(engine, shooter, cmd, w) {
   }
   shooter.fireCd = w.fireInterval;
 
+  if (engine.elapsedMs - (shooter.lastShotMs || 0) > 300) shooter.burstShots = 0;
+  shooter.lastShotMs = engine.elapsedMs;
+  const tapMult = (shooter.burstShots || 0) === 0 ? 0.58 : (shooter.burstShots === 1 ? 0.82 : 1.0);
+  shooter.burstShots = Math.min(8, (shooter.burstShots || 0) + 1);
+
   const moving = Boolean(cmd.fwd || cmd.back || cmd.left || cmd.right);
-  let sp = ((w.zoom || 1) > 1 && !shooter.scoped) ? (w.unscopedSpread || w.spread) : w.spread;
+  let sp = (((w.zoom || 1) > 1 && !shooter.scoped) ? (w.unscopedSpread || w.spread) : w.spread) * tapMult;
   if (moving) sp += w.moveSpread;
   if (!shooter.onGround) sp += 0.085;
   if (cmd.crouch) sp *= 0.65;
 
   const oz = (shooter.z || 0) + (shooter.crouch ? FPS_CONST.CROUCH_EYE_H : FPS_CONST.EYE_H);
   const targets = engine.lagComp.sampleRewoundTargets(shooter, engine.elapsedMs, engine.players);
+  const shotWIdx = w.idx;
   let shotDmg = 0;
 
   for (let i = 0; i < (w.pellets || 1); i++) {
+    if (engine.isGg && shooter.wIdx !== shotWIdx) break;
     const jy = w.melee ? 0 : (((Math.random() + Math.random()) - 1) * sp);
     const jp = w.melee ? 0 : (((Math.random() + Math.random()) - 1) * sp * 0.75);
-    const ry = shooter.yaw + jy, rp = Math.max(-0.7, Math.min(0.7, shooter.pitch + jp)), cp = Math.cos(rp);
+    const ry = shooter.yaw + jy, rp = Math.max(-1.05, Math.min(1.05, shooter.pitch + jp)), cp = Math.cos(rp);
     const ux = Math.cos(ry) * cp, uy = Math.sin(ry) * cp, uz = Math.sin(rp);
 
     const wall = castGridRay(engine.map, shooter.x, shooter.y, oz, ux, uy, uz, w.range);
@@ -182,8 +189,8 @@ function processFire(engine, shooter, cmd, w) {
           tgt.hasC4 = false;
           engine.c4.state = 'dropped'; engine.c4.carrierIdx = -1; engine.c4.x = tgt.x; engine.c4.y = tgt.y;
         }
-        if (engine.onPlayerKill) engine.onPlayerKill(shooter, tgt, shooter.wIdx);
-        engine.tickKills.push([shooter.idx, tgt.idx, shooter.wIdx, bestHit.headshot ? 1 : 0]);
+        if (engine.onPlayerKill) engine.onPlayerKill(shooter, tgt, shotWIdx);
+        engine.tickKills.push([shooter.idx, tgt.idx, shotWIdx, bestHit.headshot ? 1 : 0]);
       }
     } else if (!w.melee) {
       engine.tickTracers.push([shooter.idx, Math.round(wall.hitX * 10), Math.round(wall.hitY * 10), Math.round(wall.hitZ * 10), 1, 0]);

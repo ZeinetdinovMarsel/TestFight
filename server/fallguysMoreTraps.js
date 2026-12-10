@@ -111,7 +111,7 @@ function stepMoreRunnerTraps(eng, r, dt, rad) {
     if (Math.hypot(r.x - tr.x, r.y - tr.y) <= tr.r + 12 && r.z <= r.groundZ + 12) {
       tr.bounceT = 0.34; r.vz = Math.max(r.vz, tr.launchZ || 385);
       r.jumpTimer = 0.85; r.diveTimer = 0.55; r.kbVx = tr.boostVx || 260;
-      eng.effects.push({ id: eng.nextId++, kind: 'text', x: tr.x, y: tr.y - 24, color: '#0284c7', text: '🚀 БАТУТ!', t: 0.65, maxT: 0.65 });
+      eng.effects.push({ id: eng.nextId++, kind: 'text', x: tr.x, y: tr.y - 24, color: '#0284c7', text: ' БАТУТ!', t: 0.65, maxT: 0.65 });
       eng.events.push({ kind: 'spring', playerId: r.id, x: tr.x, y: tr.y });
     }
   }
@@ -130,7 +130,7 @@ function stepMoreRunnerTraps(eng, r, dt, rad) {
       const dx = r.x - sb.x, dy = r.y - sb.y, d = Math.hypot(dx, dy) || 1;
       r.kbVx = (dx / d) * 340 - 80; r.kbVy = (dy / d) * 340;
       r.stunTimer = Math.max(r.stunTimer, 0.28); r.flashTimer = 0.2;
-      eng.effects.push({ id: eng.nextId++, kind: 'text', x: r.x, y: r.y - 24, color: '#dc2626', text: '🪚 ПИЛА!', t: 0.6, maxT: 0.6 });
+      eng.effects.push({ id: eng.nextId++, kind: 'text', x: r.x, y: r.y - 24, color: '#dc2626', text: ' ПИЛА!', t: 0.6, maxT: 0.6 });
       eng.events.push({ kind: 'shove', targetId: r.id, x: sb.x, y: sb.y });
     }
   }
@@ -160,7 +160,7 @@ function stepMoreRunnerTraps(eng, r, dt, rad) {
       const nx = (r.x - hit.cx) / (hit.dist || 1), ny = (r.y - hit.cy) / (hit.dist || 1);
       r.kbVx = nx * 350 - 90; r.kbVy = ny * 350; r.vz = Math.max(r.vz, 200);
       r.stunTimer = Math.max(r.stunTimer, 0.3);
-      eng.effects.push({ id: eng.nextId++, kind: 'text', x: r.x, y: r.y - 24, color: '#b91c1c', text: '💥 БОНКУС!', t: 0.65, maxT: 0.65 });
+      eng.effects.push({ id: eng.nextId++, kind: 'text', x: r.x, y: r.y - 24, color: '#b91c1c', text: ' БОНКУС!', t: 0.65, maxT: 0.65 });
       eng.events.push({ kind: 'boom', x: hit.cx, y: hit.cy });
     }
   }
@@ -170,7 +170,7 @@ function stepMoreRunnerTraps(eng, r, dt, rad) {
       const spd = rh.state === 'charge' ? 430 : 260;
       r.kbVx = Math.cos(rh.aimAngle) * spd; r.kbVy = Math.sin(rh.aimAngle) * spd;
       r.vz = Math.max(r.vz, 230); r.stunTimer = Math.max(r.stunTimer, 0.32); r.flashTimer = 0.2;
-      eng.effects.push({ id: eng.nextId++, kind: 'text', x: r.x, y: r.y - 26, color: '#991b1b', text: '🦏 ТАРАН!', t: 0.65, maxT: 0.65 });
+      eng.effects.push({ id: eng.nextId++, kind: 'text', x: r.x, y: r.y - 26, color: '#991b1b', text: ' ТАРАН!', t: 0.65, maxT: 0.65 });
       eng.events.push({ kind: 'boom', x: rh.x, y: rh.y });
     }
   }
