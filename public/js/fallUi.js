@@ -4,17 +4,63 @@
   const App = window.PencilApp;
   const { $, state, escapeHtml, registerMode, renderVerdictShell, buildStandingsTable } = App;
 
+  function isSpecEligible() {
+    if (state.isSpectator) return true;
+    const rs = (state.latestSnap && state.latestSnap.runners) || [];
+    const me = rs.find(r => r.id === state.myId);
+    return Boolean(me && me.finished);
+  }
+
+  function cycleRunner(dir) {
+    const rs = (state.latestSnap && state.latestSnap.runners) || [];
+    if (!rs.length) return null;
+    const ms = state.modeState;
+    const curIdx = rs.findIndex(r => r.id === ms.fallSpecId);
+    const nextIdx = curIdx < 0 ? 0 : (curIdx + dir + rs.length) % rs.length;
+    ms.fallSpecId = rs[nextIdx].id;
+    ms.fallCamMode = 'follow';
+    return rs[nextIdx];
+  }
+
+  function handleSpecClick(x, y) {
+    const course = state.fallCourse;
+    const { w: viewW, h: viewH } = App.getMapDims();
+    const ms = state.modeState;
+    if (ms.fallDragged) { ms.fallDragged = false; ms.fallDragPrev = null; return true; }
+    ms.fallDragPrev = null;
+    // Progress bar scrub
+    const bw = Math.min(540, viewW - 60), bx = (viewW - bw) / 2, by = viewH - 24;
+    if (course && y >= by - 14 && y <= by + 14 && x >= bx && x <= bx + bw) {
+      const pct = Math.max(0, Math.min(1, (x - bx) / bw));
+      ms.fallCamMode = 'free';
+      state.fallCamera.x = Math.max(0, Math.min(course.w - viewW, pct * course.finishX - viewW * 0.4));
+      return true;
+    }
+    // Top-bar buttons inside spectator bar (centered above progress bar)
+    const sy = viewH - 54, cx = viewW * 0.5;
+    if (y >= sy - 14 && y <= sy + 14 && x >= cx - 220 && x <= cx + 220) {
+      if (x < cx - 125) { cycleRunner(-1); return true; }
+      if (x > cx + 125) { cycleRunner(1); return true; }
+      if (x >= cx + 25 && x <= cx + 125) { ms.fallCamMode = ms.fallCamMode === 'free' ? 'follow' : 'free'; return true; }
+    }
+    cycleRunner(1);
+    return true;
+  }
+
   registerMode('fallguys', {
     onMessage(msg) {
       if (msg.course) {
         state.fallCourse = msg.course;
-        if (msg.type === 'match_countdown') state.fallCamera.x = 0;
+        if (msg.type === 'match_countdown') {
+          state.fallCamera.x = 0; state.fallCamera.y = 0;
+          state.modeState.fallCamMode = 'follow'; state.modeState.fallSpecId = null;
+        }
       }
       if (msg.type === 'match_countdown' && msg.spectatorIds) {
         state.isSpectator = msg.spectatorIds.includes(state.myId);
       }
     },
-    onReset() { state.fallCourse = null; },
+    onReset() { state.fallCourse = null; state.fallCamera.x = 0; state.fallCamera.y = 0; state.modeState.fallSpecId = null; state.modeState.fallCamMode = 'follow'; state.modeState.fallDragPrev = null; state.modeState.fallDragged = false; },
     sendInput(now, mx, my) {
       const sig = `f:${mx.toFixed(2)}:${my.toFixed(2)}`;
       if (state.pendingDash || state.pendingSpecial || now - state.lastInputSentAt > 30 || sig !== state.prevInputSig) {
@@ -27,11 +73,54 @@
       if (App.drawFallScene) App.drawFallScene(dt, nowSec);
     },
     onKeyDown(e) {
+      if (isSpecEligible()) {
+        if (e.code === 'KeyF') { state.modeState.fallCamMode = state.modeState.fallCamMode === 'free' ? 'follow' : 'free'; return true; }
+        if (e.code === 'KeyQ') { cycleRunner(-1); return true; }
+        if (e.code === 'KeyE') { cycleRunner(1); return true; }
+      }
       if (e.code === 'Space' || e.code === 'ShiftLeft') { e.preventDefault(); state.pendingDash = true; return true; }
       if (e.code === 'KeyE') { e.preventDefault(); state.pendingSpecial = true; return true; }
       return false;
     },
-    onCanvasClick() { state.pendingSpecial = true; },
+    onSpectatorKey(e) {
+      if (e.code === 'KeyF') { state.modeState.fallCamMode = state.modeState.fallCamMode === 'free' ? 'follow' : 'free'; return true; }
+      if (e.code === 'KeyQ' || e.code === 'BracketLeft') { cycleRunner(-1); return true; }
+      if (e.code === 'KeyE' || e.code === 'Tab' || e.code === 'BracketRight') { e.preventDefault(); cycleRunner(1); return true; }
+      return false;
+    },
+    onSpectatorClick(x, y) {
+      state.modeState.fallDragPrev = { x, y };
+      state.modeState.fallDragged = false;
+      return true;
+    },
+    onMouseBtn(btn, isDown) {
+      if (btn !== 0 || !isSpecEligible()) return;
+      const ms = state.modeState;
+      if (isDown) { ms.fallDragPrev = { x: App.mouse.x, y: App.mouse.y }; ms.fallDragged = false; return; }
+      const wasDrag = Boolean(ms.fallDragged);
+      ms.fallDragPrev = null; ms.fallDragged = false;
+      if (!wasDrag) handleSpecClick(App.mouse.x, App.mouse.y);
+    },
+    onSpectatorMove(x, y) {
+      if (!App.mouse.down || !state.fallCourse) { state.modeState.fallDragPrev = null; return; }
+      const ms = state.modeState, { w: viewW } = App.getMapDims();
+      if (ms.fallDragPrev) {
+        const dx = ms.fallDragPrev.x - x, dy = ms.fallDragPrev.y - y;
+        if (Math.hypot(dx, dy) > 3) ms.fallDragged = true;
+        ms.fallCamMode = 'free';
+        state.fallCamera.x = Math.max(0, Math.min(Math.max(0, state.fallCourse.w - viewW), (state.fallCamera.x || 0) + dx * 1.4));
+        state.fallCamera.y = Math.max(-95, Math.min(95, (state.fallCamera.y || 0) + dy * 0.9));
+      }
+      ms.fallDragPrev = { x, y };
+    },
+    onCanvasClick(x, y) {
+      if (isSpecEligible()) { state.modeState.fallDragPrev = { x, y }; state.modeState.fallDragged = false; return; }
+      state.pendingSpecial = true;
+    },
+    onCanvasMove(x, y) {
+      if (!isSpecEligible() || !App.mouse.down || !state.fallCourse) { state.modeState.fallDragPrev = null; return; }
+      this.onSpectatorMove(x, y);
+    },
     getRoundBadge(snap) {
       if (!snap) return `Раунд ${state.currentRound}/${state.currentRoundsTotal}`;
       const n = (snap.runners || []).length, ql = snap.qualifyLimit || 1;
@@ -43,8 +132,8 @@
       const fin = snap.finishedCount || 0, lim = snap.qualifyLimit || 1;
       if ($('hudMyStats')) {
         $('hudMyStats').textContent = me
-          ? (me.finished ? `[Щит] Спасся #${me.finishOrder}! (${fin}/${lim})` : ` ${me.pct}% · Спаслись ${fin}/${lim}`)
-          : ` Наблюдение · Спаслись ${fin}/${lim}`;
+          ? (me.finished ? `[Щит] #${me.finishOrder}! Полёт [WASD] · Игрок [Q/E]` : ` ${me.pct}% · Спаслись ${fin}/${lim}`)
+          : ` Наблюдение · Полёт [WASD] · Игрок [Q/E] (${fin}/${lim})`;
       }
       const badge = $('hudPhaseBadge');
       if (badge) {

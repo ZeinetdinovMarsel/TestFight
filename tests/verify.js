@@ -13,7 +13,8 @@ const { runMoreRoleTests } = require('./verifyMore');
 const { runAutobattleTests } = require('./verifyAutobattle');
 const { runRaceTests } = require('./verifyRace');
 const { runFallGuysTests } = require('./verifyFallguys');
-const { runRouletteTests } = require('./verifyRoulette');
+const { runBuckshotTests } = require('./verifyBuckshot');
+const { runDiceDropTests } = require('./verifyDiceDrop');
 const { runBoardTests } = require('./verifyBoard');
 const { runSlotsTests } = require('./verifySlots');
 const { runDerbyTests } = require('./verifyDerby');
@@ -183,23 +184,9 @@ async function testLiveServerAndWebSocket() {
     assert.strictEqual(fallTick.snapshot.qualifyLimit, 1, '2-player Fall Guys Final must require 1 winner');
     assert.strictEqual(fallTick.snapshot.runners.length, 2, 'Live Fall Guys match must contain 2 runners');
 
-    const resetForRoulette = waitMsg(ws1, 'lobby_state', m => m.status === 'LOBBY');
-    ws1.send(JSON.stringify({ type: 'admin_reset' }));
-    await resetForRoulette;
-    const rouletteModeP = waitMsg(ws1, 'lobby_state', m => m.gameMode === 'roulette');
-    ws1.send(JSON.stringify({ type: 'set_game_mode', mode: 'roulette' }));
-    await rouletteModeP;
-    const rouletteCdP = waitMsg(ws1, 'match_countdown', m => m.mode === 'roulette');
-    ws1.send(JSON.stringify({ type: 'admin_start' }));
-    const rouletteCd = await rouletteCdP;
-    assert.strictEqual(rouletteCd.roundsTotal, 7, 'Roulette must default to 7 chaos rounds');
-    await waitMsg(ws1, 'match_started', m => m.mode === 'roulette');
-    ws1.send(JSON.stringify({ type: 'input', tileIdx: 7, useCard: false }));
-    const rouletteTick = await waitMsg(ws1, 'tick', m => m.mode === 'roulette');
-    assert.strictEqual(rouletteTick.snapshot.mode, 'roulette');
-    assert.strictEqual(rouletteTick.snapshot.tiles.length, 16, 'Live Roulette board must have 16 tiles');
-
     for (const [mode, inputMsg, checkFn] of [
+      ['buckshot', { action: 'bluff', claim: 'live' }, s => assert(s.liveLeft >= 1 && s.blankLeft >= 1)],
+      ['dice_drop', { moveX: 1, moveY: 0, dash: true }, s => assert(s.die && s.players.length === 2)],
       ['board', { dieChoice: 'chaos', useItem: false }, s => assert.strictEqual(s.tiles.length, 28)],
       ['slots', { action: 'respin', reelIdx: 0 }, s => assert.strictEqual(s.players[0].reels.length, 2)],
       ['derby', { betLane: 2, tokenLane: 4 }, s => assert.strictEqual(s.racers.length, 5)],
@@ -278,7 +265,8 @@ function assertJsLineLimits(dir) {
     runAutobattleTests();
     runRaceTests();
     runFallGuysTests();
-    runRouletteTests();
+    runBuckshotTests();
+    runDiceDropTests();
     runBoardTests();
     runSlotsTests();
     runDerbyTests();

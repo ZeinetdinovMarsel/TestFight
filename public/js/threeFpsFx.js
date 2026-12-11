@@ -11,6 +11,7 @@
   const smokePool = [];
   const blastPool = [];
   const dmgPool = [];
+  const impactPool = [];
   let burstInst = null;
   const MAX_BURSTS = 128;
 
@@ -148,7 +149,7 @@
     if (net) net.inSmokeAlpha = smokeAlpha;
   }
 
-  function syncBurstsAndBlasts(fx, nowSec) {
+  function syncBurstsAndBlasts(fx, camPose, nowSec) {
     if (!fx) return;
     const bursts = fx.bursts || [];
     const cnt = Math.min(MAX_BURSTS, bursts.length);
@@ -177,6 +178,24 @@
       m.scale.setScalar(24 + pr * 150);
       m.material.color.setHex(bl.kind === 4 ? 0xf97316 : 0xfef08a);
       m.material.opacity = Math.max(0, (1 - pr) * 0.72);
+    }
+
+    const imps = fx.impacts || [];
+    while (impactPool.length < Math.min(36, imps.length)) {
+      const m = new THREE.Mesh(
+        new THREE.CircleGeometry(2.6, 8),
+        new THREE.MeshBasicMaterial({ color: 0x261e30, transparent: true, opacity: 0.78, side: THREE.DoubleSide, depthWrite: false })
+      );
+      m.visible = false; fxGroup.add(m); impactPool.push(m);
+    }
+    for (let i = 0; i < impactPool.length; i++) {
+      const m = impactPool[i], im = imps[imps.length - 1 - i];
+      if (!im) { m.visible = false; continue; }
+      m.visible = true;
+      m.position.set(im.x, Math.max(2, im.z), im.y);
+      if (camPose) m.lookAt(camPose.x, 42, camPose.y);
+      m.material.color.setHex(im.code === 3 ? 0xfacc15 : (im.code === 2 ? 0xdc2626 : 0x261e30));
+      m.material.opacity = Math.min(0.85, im.life * 1.4);
     }
 
     const nums = fx.hitNumbers || [];
@@ -210,11 +229,11 @@
     if (!fxGroup) return;
     syncTracers(net, camPose);
     syncGrenadesAndSmokes(net, camPose, nowSec);
-    syncBurstsAndBlasts(App.fpsFx, nowSec);
+    syncBurstsAndBlasts(App.fpsFx, camPose, nowSec);
   }
 
   function clearFx(scene) {
-    tracerPool.length = 0; nadePool.length = 0; smokePool.length = 0; blastPool.length = 0; dmgPool.length = 0;
+    tracerPool.length = 0; nadePool.length = 0; smokePool.length = 0; blastPool.length = 0; dmgPool.length = 0; impactPool.length = 0;
     burstInst = null;
     if (fxGroup) { scene.remove(fxGroup); App.threeSketch.disposeTree(fxGroup); fxGroup = null; }
   }

@@ -26,7 +26,8 @@ function startBoardMatch({ room, broadcast, clearTimers, botNames }, activeHuman
   runCountdownAndLoop({
     room, broadcast, clearTimers, mode: 'board',
     round: 1, roundsTotal: totalRounds, map: { w: 1120, h: 660 }, participants,
-    getSnapshot: () => eng.getSnapshot(),
+    getSnapshot: () => eng.getSnapshot(null),
+    getSnapshotFor: viewerId => eng.getSnapshot(viewerId),
     onStep: dt => { eng.step(dt); return eng.phase !== 'FINISHED'; },
     onFinished: () => {
       const ranked = eng.getRankedStandings();
@@ -51,7 +52,8 @@ registerServerMode('board', {
   setInput: (room, id, msg) => room.modeState.board && room.modeState.board.setInput(id, msg),
   onDisconnect: (room, id) => { if (room.modeState.board) room.modeState.board.markDisconnected(id); },
   getHandshakeExtra: () => ({}),
-  getSnapshot: room => (room.modeState.board ? room.modeState.board.getSnapshot() : null),
+  getSnapshot: room => (room.modeState.board ? room.modeState.board.getSnapshot(null) : null),
+  getSnapshotFor: (room, viewerId) => (room.modeState.board ? room.modeState.board.getSnapshot(viewerId) : null),
   getMapDims: () => ({ w: 1120, h: 660 })
 });
 

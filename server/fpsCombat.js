@@ -1,7 +1,7 @@
 'use strict';
 
 const Shared = require('../shared/constants');
-const { FPS_CONST, FPS_WEAPONS, castGridRay, intersectRayHitbox } = Shared;
+const { FPS_CONST, FPS_WEAPONS, castGridRay, intersectRayHitbox, getSprayOffset } = Shared;
 const { throwGrenade } = require('./fpsNades');
 const { pickBestHeldSlot, dropOnDeath, throwWeapon, tryPickupItem } = require('./fpsDrops');
 
@@ -80,7 +80,7 @@ function applyWeaponAction(engine, p, cmd) {
       if (p.wIdx < 8) p.prevGunIdx = p.wIdx;
       p.wIdx = cmd.wIdx;
       p.drawCd = FPS_CONST.DRAW_COOLDOWN_SEC;
-      p.reloadLeft = 0; p.scoped = false;
+      p.reloadLeft = 0; p.scoped = false; p.sprayStep = 0; p.lastShotMs = 0;
     }
   }
   if (cmd.drop) throwWeapon(engine, p, true);
@@ -124,13 +124,17 @@ function processFire(engine, shooter, cmd, w) {
   }
   shooter.fireCd = w.fireInterval;
 
-  if (engine.elapsedMs - (shooter.lastShotMs || 0) > 300) shooter.burstShots = 0;
+  if (engine.elapsedMs - (shooter.lastShotMs || 0) > Math.min(460, Math.max(240, w.fireInterval * 2200))) {
+    const idleSec = (engine.elapsedMs - (shooter.lastShotMs || 0) - 180) * 0.001;
+    shooter.sprayStep = Math.max(0, Math.floor((shooter.sprayStep || 0) - idleSec * 18));
+  }
   shooter.lastShotMs = engine.elapsedMs;
-  const tapMult = (shooter.burstShots || 0) === 0 ? 0.58 : (shooter.burstShots === 1 ? 0.82 : 1.0);
-  shooter.burstShots = Math.min(8, (shooter.burstShots || 0) + 1);
+  const sprayStep = shooter.sprayStep || 0;
+  const [patPitch, patYaw] = w.melee ? [0, 0] : getSprayOffset(w.idx, sprayStep);
+  shooter.sprayStep = Math.min(w.mag || 30, sprayStep + 1);
 
   const moving = Boolean(cmd.fwd || cmd.back || cmd.left || cmd.right);
-  let sp = (((w.zoom || 1) > 1 && !shooter.scoped) ? (w.unscopedSpread || w.spread) : w.spread) * tapMult;
+  let sp = (((w.zoom || 1) > 1 && !shooter.scoped) ? (w.unscopedSpread || w.spread) : w.spread) * (1 + sprayStep * 0.085);
   if (moving) sp += w.moveSpread;
   if (!shooter.onGround) sp += 0.085;
   if (cmd.crouch) sp *= 0.65;
@@ -143,8 +147,8 @@ function processFire(engine, shooter, cmd, w) {
   for (let i = 0; i < (w.pellets || 1); i++) {
     if (engine.isGg && shooter.wIdx !== shotWIdx) break;
     const jy = w.melee ? 0 : (((Math.random() + Math.random()) - 1) * sp);
-    const jp = w.melee ? 0 : (((Math.random() + Math.random()) - 1) * sp * 0.75);
-    const ry = shooter.yaw + jy, rp = Math.max(-1.05, Math.min(1.05, shooter.pitch + jp)), cp = Math.cos(rp);
+    const jp = w.melee ? 0 : (((Math.random() + Math.random()) - 1) * sp * 0.72);
+    const ry = shooter.yaw + patYaw + jy, rp = Math.max(-1.05, Math.min(1.05, shooter.pitch + patPitch + jp)), cp = Math.cos(rp);
     const ux = Math.cos(ry) * cp, uy = Math.sin(ry) * cp, uz = Math.sin(rp);
 
     const wall = castGridRay(engine.map, shooter.x, shooter.y, oz, ux, uy, uz, w.range);

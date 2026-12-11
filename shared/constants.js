@@ -10,7 +10,8 @@
       require('./autobattleRoles'),
       require('./raceConfig'),
       require('./fallguysCourses'),
-      require('./rouletteConfig'),
+      require('./buckshotConfig'),
+      require('./diceDropConfig'),
       require('./boardConfig'),
       require('./slotsConfig'),
       require('./derbyConfig'),
@@ -32,7 +33,8 @@
       root.PencilAutobattleRoles,
       root.PencilRaceConfig,
       root.PencilFallCourses,
-      root.PencilRouletteConfig,
+      root.PencilBuckshotConfig,
+      root.PencilDiceDropConfig,
       root.PencilBoardConfig,
       root.PencilSlotsConfig,
       root.PencilDerbyConfig,
@@ -44,12 +46,12 @@
       root.PencilGameModes
     );
   }
-})(typeof self !== 'undefined' ? self : this, function (cfg, weaponsCore, weaponsExpanded, weaponsMore, physics, mapGen, autobattle, raceCfg, fallCourses, rouletteCfg, boardCfg, slotsCfg, derbyCfg, randomFairness, fpsMaps, fpsCfg, fpsPhys, kothCfg, gameModes) {
+})(typeof self !== 'undefined' ? self : this, function (cfg, weaponsCore, weaponsExpanded, weaponsMore, physics, mapGen, autobattle, raceCfg, fallCourses, buckshotCfg, diceDropCfg, boardCfg, slotsCfg, derbyCfg, randomFairness, fpsMaps, fpsCfg, fpsPhys, kothCfg, gameModes) {
   'use strict';
 
   const WEAPONS = [...weaponsCore, ...weaponsExpanded, ...(weaponsMore || [])];
 
-  const APP_SYNC_TAG = 'r23';
+  const APP_SYNC_TAG = 'r24';
 
   function fnv32Hex(str) {
     let h = 2166136261;
@@ -84,7 +86,8 @@
     ...(autobattle || {}),
     ...(raceCfg || {}),
     ...(fallCourses || {}),
-    ...(rouletteCfg || {}),
+    ...(buckshotCfg || {}),
+    ...(diceDropCfg || {}),
     ...(boardCfg || {}),
     ...(slotsCfg || {}),
     ...(derbyCfg || {}),

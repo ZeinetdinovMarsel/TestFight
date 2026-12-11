@@ -3,7 +3,33 @@
 
   const App = window.PencilApp;
   const { $, state, Shared } = App;
-  const { FPS_MAPS, FPS_WEAPON_SKINS } = Shared;
+  const { FPS_MAPS, FPS_WEAPON_SKINS, FPS_SUBMODES } = Shared;
+
+  function selectFpsSubMode(subId) {
+    if (!state.isAdmin || state.roomStatus !== 'LOBBY') return false;
+    state.fpsSubMode = subId || 'fps';
+    renderFpsSubmodes();
+    App.send({ type: 'set_fps_submode', subMode: state.fpsSubMode });
+    return true;
+  }
+
+  function renderFpsSubmodes() {
+    const box = $('fpsSubmodesContainer');
+    if (!box) return;
+    box.replaceChildren();
+    const cur = state.gameMode && state.gameMode !== 'fps' && state.gameMode.startsWith('fps') ? state.gameMode : (state.fpsSubMode || 'fps');
+    const isAdmin = Boolean(state.isAdmin);
+    (FPS_SUBMODES || []).forEach(sm => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'track-mini-card' + (cur === sm.id ? ' selected' : '') + (!isAdmin ? ' locked' : '');
+      btn.disabled = !isAdmin;
+      const ico = App.sketchIconSvg ? App.sketchIconSvg(sm.id === 'fps_infect' ? 'skull' : 'crosshair', 16) : '';
+      btn.innerHTML = `<div class="track-mini-icon">${ico}</div><div class="track-mini-meta"><b>${sm.shortName}</b><span>${sm.tag}</span></div>`;
+      btn.onclick = () => selectFpsSubMode(sm.id);
+      box.appendChild(btn);
+    });
+  }
 
   function selectFpsMap(mapId) {
     if (!state.isAdmin || state.roomStatus !== 'LOBBY') return false;
@@ -17,6 +43,7 @@
     if (!FPS_WEAPON_SKINS || !FPS_WEAPON_SKINS.some(s => s.id === skinId)) return false;
     state.myFpsSkinId = skinId;
     if (typeof localStorage !== 'undefined') localStorage.setItem('pencil_fps_skin', skinId);
+    renderFpsSubmodes();
     renderFpsSkins();
     if (App.sendProfile) App.sendProfile();
     return true;
@@ -73,6 +100,7 @@
 
     box.appendChild(makeCard('random', '', 'Случайная', 'Автовыбор из 4 карт'));
     (FPS_MAPS || []).forEach(m => box.appendChild(makeCard(m.id, m.icon, m.name, m.desc)));
+    renderFpsSubmodes();
     renderFpsSkins();
 
     const sl = $('fpsSensLobby');
@@ -94,6 +122,8 @@
 
   App.renderFpsMaps = renderFpsMaps;
   App.selectFpsMap = selectFpsMap;
+  App.renderFpsSubmodes = renderFpsSubmodes;
+  App.selectFpsSubMode = selectFpsSubMode;
   App.renderFpsSkins = renderFpsSkins;
   App.selectFpsSkin = selectFpsSkin;
 })();

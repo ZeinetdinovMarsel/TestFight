@@ -169,7 +169,7 @@
       tone(340, 560, 0.08, 'square', 0.045);
       setTimeout(() => tone(480, 720, 0.09, 'triangle', 0.05), 55);
     },
-    rouletteClick() { tone(880, 1120, 0.06, 'sine', 0.055); },
+    chamberClick() { tone(920, 1180, 0.055, 'sine', 0.06); },
     chestOpen() {
       tone(523, 784, 0.09, 'triangle', 0.06);
       setTimeout(() => tone(784, 1046, 0.14, 'sine', 0.055), 65);

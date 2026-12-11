@@ -28,13 +28,20 @@
     badge.classList.toggle('hidden', !txt);
   }
 
+  function getEffectiveModeMeta(mode) {
+    const isFps = typeof mode === 'string' && mode.startsWith('fps');
+    const subId = isFps ? (mode !== 'fps' ? mode : (state.fpsSubMode || 'fps')) : mode;
+    return (GAME_MODES_BY_ID && GAME_MODES_BY_ID[subId]) || (GAME_MODES_BY_ID && GAME_MODES_BY_ID[mode]) || GAME_MODES[0];
+  }
+
   function updateGameModeUI() {
     renderModeCards();
     const mode = state.gameMode;
-    const meta = (GAME_MODES_BY_ID && GAME_MODES_BY_ID[mode]) || GAME_MODES[0];
+    const isFps = typeof mode === 'string' && mode.startsWith('fps');
+    const meta = getEffectiveModeMeta(mode);
 
     document.querySelectorAll('.mode-card').forEach(btn => {
-      btn.classList.toggle('active', btn.dataset.mode === mode);
+      btn.classList.toggle('active', btn.dataset.mode === (isFps ? 'fps' : mode));
       btn.disabled = !state.isAdmin;
       btn.title = state.isAdmin ? 'Переключить режим игры' : 'Режим игры выбирает только админ';
     });
@@ -56,8 +63,8 @@
     if ($('autoRolesContainer')) $('autoRolesContainer').classList.toggle('hidden', meta.lobbySelector !== 'autoRoles');
     if ($('raceKartsContainer')) $('raceKartsContainer').classList.toggle('hidden', meta.lobbySelector !== 'raceKarts');
     if ($('raceTrackPickerWrap')) $('raceTrackPickerWrap').classList.toggle('hidden', mode !== 'race');
-    const isFps = typeof mode === 'string' && mode.startsWith('fps');
-    if ($('fpsMapPickerWrap')) $('fpsMapPickerWrap').classList.toggle('hidden', !isFps);
+    const isFpsLine = typeof mode === 'string' && mode.startsWith('fps');
+    if ($('fpsMapPickerWrap')) $('fpsMapPickerWrap').classList.toggle('hidden', !isFpsLine);
     if ($('btnRandomTrack')) $('btnRandomTrack').classList.toggle('hidden', mode !== 'race' || !state.isAdmin);
     if ($('raceTrackAdminNote')) $('raceTrackAdminNote').textContent = state.isAdmin ? '— нажмите на карту' : '— выбирает админ';
     if ($('fpsMapAdminNote')) $('fpsMapAdminNote').textContent = state.isAdmin ? '— нажмите на карту' : '— выбирает админ';
@@ -72,7 +79,7 @@
   }
 
   function updateRoundPills() {
-    const meta = (GAME_MODES_BY_ID && GAME_MODES_BY_ID[state.gameMode]) || GAME_MODES[0];
+    const meta = getEffectiveModeMeta(state.gameMode);
     const rng = meta.roundsRange || [1, 3];
     document.querySelectorAll('.round-pill').forEach(btn => {
       const r = Number(btn.dataset.rounds);

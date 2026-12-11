@@ -119,9 +119,10 @@
       if (document.activeElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
       if (e.code === 'Space' && String(state.gameMode).startsWith('fps') && state.roomStatus === 'PLAYING') e.preventDefault();
       keys.add(e.code);
-      if (state.roomStatus === 'PLAYING' && !state.isSpectator) {
+      if (state.roomStatus === 'PLAYING') {
         const driver = App.getModeDriver && App.getModeDriver(state.gameMode);
-        if (driver && driver.onKeyDown) driver.onKeyDown(e, state);
+        if (!state.isSpectator && driver && driver.onKeyDown) driver.onKeyDown(e, state);
+        else if (state.isSpectator && driver && driver.onSpectatorKey) driver.onSpectatorKey(e, state);
       }
     });
     window.addEventListener('keyup', e => keys.delete(e.code));
@@ -130,15 +131,18 @@
     let lastTouchTapAt = 0;
     canvas.addEventListener('mousemove', e => {
       updateMouseCoords(e.clientX, e.clientY);
-      if (state.isSpectator) return;
       const driver = App.getModeDriver && App.getModeDriver(state.gameMode);
+      if (state.isSpectator) {
+        if (state.roomStatus === 'PLAYING' && driver && driver.onSpectatorMove) driver.onSpectatorMove(mouse.x, mouse.y, state);
+        return;
+      }
       if (driver && driver.onLookDelta && document.pointerLockElement === canvas && state.roomStatus === 'PLAYING') {
         driver.onLookDelta(e.movementX, e.movementY, state);
       }
       if (driver && driver.onCanvasMove) driver.onCanvasMove(mouse.x, mouse.y, state);
     });
     canvas.addEventListener('mouseenter', e => updateMouseCoords(e.clientX, e.clientY));
-    canvas.addEventListener('mouseleave', () => { mouse.inside = false; mouse.down = false; state.rouletteHoverTile = -1; state.modeState.hoverTarget = -1; });
+    canvas.addEventListener('mouseleave', () => { mouse.inside = false; mouse.down = false; state.modeState.hoverTarget = -1; });
     canvas.addEventListener('mousedown', e => {
       SoundFX.unlock();
       if (Date.now() - lastTouchTapAt < 450) return;

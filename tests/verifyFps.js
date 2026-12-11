@@ -7,8 +7,8 @@ const path = require('path');
 
 const Shared = require('../shared/constants');
 const {
-  FPS_CONST, FPS_WEAPONS, FPS_WEAPON_SKINS, FPS_GG_LADDER, FPS_MAPS, pickFpsMap, splitFpsTeams, parseFpsMap,
-  stepFpsPlayer, castGridRay, intersectRayHitbox, tileAt, isTileBlocking, tileHeight
+  FPS_CONST, FPS_WEAPONS, FPS_WEAPON_SKINS, FPS_GG_LADDER, FPS_MAPS, FPS_SUBMODES, pickFpsMap, splitFpsTeams, parseFpsMap,
+  stepFpsPlayer, castGridRay, intersectRayHitbox, tileAt, isTileBlocking, tileHeight, getSprayOffset
 } = Shared;
 const { FpsEngine } = require('../server/fpsEngine');
 const { FpsLagComp } = require('../server/fpsLagComp');
@@ -57,18 +57,18 @@ function runFpsTests() {
 
   // Multi-height raycast & ramp->platform elevation checks
   assert(tileHeight('^') > tileHeight('#') && tileHeight('B') > tileHeight('W') && tileHeight('W') > tileHeight('X') && tileHeight('=') === FPS_CONST.RAMP_H, 'Height tiers ordered');
-  const crateX = 24.5 * FPS_CONST.TILE, crateY = 4.5 * FPS_CONST.TILE;
-  assert.strictEqual(tileAt(map, 24, 4), 'X', 'dust2 crate fixture cell');
+  const crateX = 25.5 * FPS_CONST.TILE, crateY = 5.5 * FPS_CONST.TILE;
+  assert.strictEqual(tileAt(map, 25, 5), 'X', 'dust2 crate fixture cell');
   assert.strictEqual(castGridRay(map, crateX - 96, crateY, 12, 1, 0, 0, 400).hitType, 'X', 'Low shot blocked by X');
   assert.notStrictEqual(castGridRay(map, crateX - 96, crateY, FPS_CONST.EYE_H, 1, 0, 0, 400).hitType, 'X', 'Eye ray clears X');
   const dl = Math.hypot(0.75, -0.66);
   const topCrate = castGridRay(map, crateX - 60, crateY, 64, 0.75 / dl, 0, -0.66 / dl, 400);
   assert(topCrate.hitType === 'X' && topCrate.side === 2, 'Downward ray onto crate hits top face');
-  assert.strictEqual(castGridRay(map, 13.5 * FPS_CONST.TILE, 15.5 * FPS_CONST.TILE, 42, 0.2, 0, -0.98, 120).hitType, 'H', 'Downward shot hits platform H underfoot');
-  assert.notStrictEqual(castGridRay(map, 4.5 * FPS_CONST.TILE, 5.2 * FPS_CONST.TILE, 24, 0, 1, 0, 220).hitType, 'A', 'Low ray passes under arch A');
-  assert.strictEqual(castGridRay(map, 4.5 * FPS_CONST.TILE, 5.2 * FPS_CONST.TILE, 64, 0, 1, 0, 220).hitType, 'A', 'High ray hits arch A');
-  const sRamp = { x: 16.5 * FPS_CONST.TILE, y: 15.5 * FPS_CONST.TILE, z: 0, vz: 0, yaw: Math.PI, pitch: 0, crouch: false, onGround: true };
-  for (let i = 0; i < 45; i++) stepFpsPlayer(sRamp, { fwd: 1, yaw: Math.PI }, map, FPS_CONST.STEP_DT);
+  assert.strictEqual(castGridRay(map, 16.5 * FPS_CONST.TILE, 8.5 * FPS_CONST.TILE, 42, 0.2, 0, -0.98, 120).hitType, 'H', 'Downward shot hits platform H underfoot');
+  assert.notStrictEqual(castGridRay(map, 4.5 * FPS_CONST.TILE, 6.2 * FPS_CONST.TILE, 24, 0, 1, 0, 220).hitType, 'A', 'Low ray passes under arch A');
+  assert.strictEqual(castGridRay(map, 4.5 * FPS_CONST.TILE, 6.2 * FPS_CONST.TILE, 64, 0, 1, 0, 220).hitType, 'A', 'High ray hits arch A');
+  const sRamp = { x: 14.5 * FPS_CONST.TILE, y: 10.5 * FPS_CONST.TILE, z: 0, vz: 0, yaw: 0, pitch: 0, crouch: false, onGround: true };
+  for (let i = 0; i < 45; i++) stepFpsPlayer(sRamp, { fwd: 1, yaw: 0 }, map, FPS_CONST.STEP_DT);
   assert(sRamp.z >= FPS_CONST.PLAT_H - 1, `Ramp must elevate player onto H platform (z=${sRamp.z})`);
 
   const hitHead = intersectRayHitbox(crateX - 96, crateY, 43, 1, 0, 0, { x: crateX + 64, y: crateY, z: 0, crouch: false }, 300);
@@ -90,6 +90,8 @@ function runFpsTests() {
   assert(sKnife.x > sAwp.x, 'Knife speedMult (1.12) must outpace AWP (0.90)');
   assert.strictEqual(FPS_WEAPONS.length, 8, 'Expected 8 FPS weapons (0..7)');
   assert.strictEqual(FPS_GG_LADDER.length, 8, 'Expected 8-stage Gun Game ladder');
+  assert.strictEqual((FPS_SUBMODES || []).length, 5, 'Expected 5 unified CS submodes');
+  assert(getSprayOffset(5, 10)[0] > 0.1 && Math.abs(getSprayOffset(5, 10)[1]) > 0.01, 'AK spray pattern lifts and sweeps');
 
   // 3. Lobby team split parity (2..10 players, even/odd + bots) & underdog armor bonus
   for (let h = 1; h <= 6; h++) {
@@ -189,6 +191,8 @@ function runFpsTests() {
   assert(!d2.alive && d2.flashLeft === 0 && d2.respawnLeft > 1.0, 'HE kill in DM must clear flashLeft & trigger respawn delay');
   d2.alive = true; d2.hp = 100; d2.respawnLeft = 0;
   d1.alive = false; d1.respawnLeft = 0.2;
+  assert(dmEng.handleAction('d1', { action: 'buy', itemId: 'm4' }), 'DM shop must stay usable even during respawn');
+  assert(dmEng.handleAction('d1', { action: 'buy', itemId: 'awp' }), 'DM shop can switch back to AWP during respawn');
   dmEng.setInput('d1', { cmds: [{ seq: 2, yaw: Math.PI, pitch: 0, nade: 2 }] });
   for (let s = 0; s < 40; s++) dmEng.step(1 / 30);
   assert(d1.alive && d1.slots.primary === 7, 'DM respawn must preserve bought AWP primary');

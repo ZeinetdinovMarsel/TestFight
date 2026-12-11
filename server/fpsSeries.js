@@ -6,10 +6,11 @@ const { FpsEngine } = require('./fpsEngine');
 const { buildParticipants, finishMatch, runCountdownAndLoop } = require('./modeRunner');
 const { registerServerMode } = require('./modeRegistry');
 
-function makeFpsStarter(modeId) {
-  const isFfa = modeId !== 'fps';
-  const defDur = modeId === 'fps_gg' ? FPS_CONST.GG_DURATION_SEC : (modeId === 'fps_infect' ? 80 : FPS_CONST.DM_DURATION_SEC);
+function makeFpsStarter(fixedModeId) {
   return function startMatch({ room, broadcast, clearTimers, botNames }, activeHumans, effectiveBots) {
+    const modeId = fixedModeId === 'fps' ? (room.fpsSubMode || 'fps') : fixedModeId;
+    const isFfa = modeId !== 'fps';
+    const defDur = modeId === 'fps_gg' ? FPS_CONST.GG_DURATION_SEC : (modeId === 'fps_infect' ? 80 : FPS_CONST.DM_DURATION_SEC);
     const skins = FPS_WEAPON_SKINS || [{ id: 'classic' }];
     const participants = buildParticipants(activeHumans, effectiveBots, botNames, {
       pickHuman: p => ({ fpsSkinId: p.fpsSkinId || 'asiimov' }),

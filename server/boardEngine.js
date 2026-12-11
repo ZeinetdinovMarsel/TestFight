@@ -220,7 +220,7 @@ class BoardEngine {
     return sortRankedContenders(this.players, p => p.pos * 100 + (p.diceVal || 0), this.tieLoserId);
   }
 
-  getSnapshot() {
+  getSnapshot(viewerId = null) {
     const contenders = new Set(resolveLoserContenders(this.players, true).map(p => p.id));
     return {
       mode: 'board',
@@ -231,15 +231,20 @@ class BoardEngine {
       bannerText: this.bannerText,
       bananas: [...this.bananas],
       tiles: this.tiles,
-      players: this.players.map(p => ({
-        id: p.id, name: p.name, color: p.color, isBot: p.isBot, inContention: contenders.has(p.id),
-        pos: p.pos, animPos: Number(p.animPos.toFixed(2)), x: Math.round(p.x), y: Math.round(p.y),
-        dieChoice: this.phase === 'PICK' ? null : p.dieChoice,
-        myDieChoice: p.locked ? p.dieChoice : null, myLocked: p.locked, myUseItem: p.useItemQueued,
-        item: p.item ? { id: p.item, ...BOARD_ITEMS[p.item] } : null,
-        shielded: p.shielded, stickyCap: p.stickyCap,
-        lastRollLabel: p.lastRollLabel, diceVal: p.diceVal
-      })),
+      players: this.players.map(p => {
+        const isViewer = viewerId !== null && p.id === viewerId;
+        return {
+          id: p.id, name: p.name, color: p.color, isBot: p.isBot, inContention: contenders.has(p.id),
+          pos: p.pos, animPos: Number(p.animPos.toFixed(2)), x: Math.round(p.x), y: Math.round(p.y),
+          dieChoice: this.phase === 'PICK' ? null : p.dieChoice,
+          myDieChoice: isViewer && p.locked ? p.dieChoice : null,
+          myLocked: isViewer ? p.locked : false,
+          myUseItem: isViewer ? p.useItemQueued : false,
+          item: p.item ? { id: p.item, ...BOARD_ITEMS[p.item] } : null,
+          shielded: p.shielded, stickyCap: p.stickyCap,
+          lastRollLabel: p.lastRollLabel, diceVal: p.diceVal
+        };
+      }),
       popups: this.popups.map(pp => ({ x: Math.round(pp.x), y: Math.round(pp.y), text: pp.text, color: pp.color, ttl: Number(pp.ttl.toFixed(2)) })),
       events: this.events
     };

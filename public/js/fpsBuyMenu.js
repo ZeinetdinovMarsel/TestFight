@@ -28,11 +28,14 @@
 
     const free = net.modeId === 'fps_dm';
     const moneyText = free ? 'БЕСПЛАТНО (Дезматч)' : `Баланс: $${net.money || 0}`;
-    const statusText = net.canBuy ? 'Можно покупать' : 'Только на базе в первые 12с / Подготовка';
+    const statusText = net.canBuy ? (free ? 'Можно менять в любой момент' : 'Можно покупать') : 'Только на базе в первые 12с / Подготовка';
     const skinId = (App.state && App.state.myFpsSkinId) || 'asiimov';
+    const meAuth = net.lastAuthByIdx && net.lastAuthByIdx.get(net.myIdx);
     const itemsHtml = (FPS_SHOP_ITEMS || []).map((it, idx) => {
-      const hk = idx < 9 ? `[${idx + 1}]` : (idx === 9 ? '[0]' : '');
-      const owned = it.kind === 'weapon' && (net.slots.primary === it.wIdx || net.slots.secondary === it.wIdx);
+      const hk = idx < 9 ? `[${idx + 1}]` : (idx === 9 ? '[0]' : (idx === 10 ? '[Z]' : '[X]'));
+      const owned = (it.kind === 'weapon' && (net.slots.primary === it.wIdx || net.slots.secondary === it.wIdx))
+        || (it.kind === 'armor' && meAuth && meAuth.armor >= it.amt)
+        || (it.kind === 'nade' && (net.nades[it.nIdx] || 0) >= 2);
       const canAfford = free || (net.money || 0) >= it.price;
       const dis = !net.canBuy || !canAfford || owned;
       const iconHtml = it.kind === 'weapon'
@@ -79,6 +82,7 @@
     if (!net || !net.canBuy) return false;
     const it = (FPS_SHOP_ITEMS || []).find(x => x.id === itemId);
     if (it && it.kind === 'weapon' && (net.slots.primary === it.wIdx || net.slots.secondary === it.wIdx)) return false;
+    net.weaponSwitchSeq = 0;
     App.send({ type: 'mode_action', action: 'buy', itemId });
     if (SoundFX.pickup) SoundFX.pickup();
     return true;
@@ -94,7 +98,7 @@
     const net = App.fpsNet;
     if (!net) return false;
     const me = net.lastAuthByIdx && net.lastAuthByIdx.get(net.myIdx);
-    const allowed = (net.modeId === 'fps' || net.modeId === 'fps_dm') && App.state.roomStatus === 'PLAYING' && !App.state.isSpectator && me && me.alive;
+    const allowed = (net.modeId === 'fps' || net.modeId === 'fps_dm') && App.state.roomStatus === 'PLAYING' && !App.state.isSpectator && (net.modeId === 'fps_dm' || (me && me.alive));
     const wasOpen = net.buyOpen, wantOpen = force !== undefined ? Boolean(force) : !wasOpen;
     if (wantOpen && (!allowed || !net.canBuy)) return false;
     net.buyOpen = allowed ? wantOpen : false;
@@ -102,7 +106,7 @@
       net.scoped = false;
       if (typeof document !== 'undefined' && document.pointerLockElement && document.exitPointerLock) document.exitPointerLock();
     } else if (wasOpen && allowed && $('canvas') && $('canvas').requestPointerLock) {
-      try { $('canvas').requestPointerLock(); } catch {}
+      try { Promise.resolve($('canvas').requestPointerLock()).catch(() => {}); } catch {}
     }
     renderBuyMenu();
     return net.buyOpen;

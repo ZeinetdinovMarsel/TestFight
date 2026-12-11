@@ -3,7 +3,7 @@
 const Shared = require('../shared/constants');
 const {
   ARENA, AUTOBATTLE_ROLES, RACE_KARTS, RACE_TRACKS, FPS_MAPS, PLAYER_COLORS,
-  WEAPONS, UPGRADES, GAME_MODES_BY_ID, FPS_WEAPON_SKINS, clamp, normalizeHexColor
+  WEAPONS, UPGRADES, GAME_MODES_BY_ID, FPS_SUBMODES_BY_ID, FPS_WEAPON_SKINS, clamp, normalizeHexColor
 } = Shared;
 const { getServerMode } = require('./modeRegistry');
 
@@ -62,25 +62,37 @@ function attachWebSocketHandlers({ wss, roomMgr, sendTo }) {
       case 'set_game_mode': {
         if (!player.isAdmin || room.status !== 'LOBBY') return;
         const meta = GAME_MODES_BY_ID && GAME_MODES_BY_ID[msg.mode];
-        if (!meta || meta.id === room.gameMode) return;
+        if (!meta) return;
+        if (FPS_SUBMODES_BY_ID && FPS_SUBMODES_BY_ID[meta.id]) {
+          if (meta.id !== 'fps' || String(room.gameMode || '').startsWith('fps')) room.fpsSubMode = meta.id;
+        } else if (meta.id === room.gameMode) return;
         room.gameMode = meta.id;
-        room.duration = meta.defaultDuration;
-        if (meta.defaultRounds !== null && meta.defaultRounds !== undefined) room.roundsTotal = meta.defaultRounds;
-        else if (meta.roundsRange) room.roundsTotal = clamp(room.roundsTotal, meta.roundsRange[0], meta.roundsRange[1]);
-
+        const effMeta = (meta.id === 'fps' && FPS_SUBMODES_BY_ID && FPS_SUBMODES_BY_ID[room.fpsSubMode]) || meta;
+        room.duration = effMeta.defaultDuration;
+        if (effMeta.defaultRounds !== null && effMeta.defaultRounds !== undefined) room.roundsTotal = effMeta.defaultRounds;
+        else if (effMeta.roundsRange) room.roundsTotal = clamp(room.roundsTotal, effMeta.roundsRange[0], effMeta.roundsRange[1]);
         room.players.forEach(p => {
           p.ready = false;
-          if (!p.isSpectator && (p.autoRoleId === null || p.autoRoleId === undefined)) {
-            p.autoRoleId = findFreeAutoRoleId(room.players);
-          }
+          if (!p.isSpectator && (p.autoRoleId === null || p.autoRoleId === undefined)) p.autoRoleId = findFreeAutoRoleId(room.players);
         });
+        broadcastLobby();
+        break;
+      }
+
+      case 'set_fps_submode': {
+        if (!player.isAdmin || room.status !== 'LOBBY') return;
+        const sub = FPS_SUBMODES_BY_ID && FPS_SUBMODES_BY_ID[msg.subMode];
+        if (!sub) return;
+        room.gameMode = 'fps'; room.fpsSubMode = sub.id;
+        room.duration = sub.defaultDuration; room.roundsTotal = sub.defaultRounds || 1;
         broadcastLobby();
         break;
       }
 
       case 'set_rounds': {
         if (!player.isAdmin || room.status !== 'LOBBY') return;
-        const meta = GAME_MODES_BY_ID && GAME_MODES_BY_ID[room.gameMode];
+        const effId = room.gameMode === 'fps' ? (room.fpsSubMode || 'fps') : room.gameMode;
+        const meta = GAME_MODES_BY_ID && GAME_MODES_BY_ID[effId];
         const rng = (meta && meta.roundsRange) ? meta.roundsRange : null;
         if (!rng) return;
         room.roundsTotal = clamp(Math.floor(Number(msg.rounds) || rng[0]), rng[0], rng[1]);
@@ -91,20 +103,14 @@ function attachWebSocketHandlers({ wss, roomMgr, sendTo }) {
       case 'set_race_track': {
         if (!player.isAdmin || room.status !== 'LOBBY') return;
         const tid = typeof msg.trackId === 'string' ? msg.trackId : 'random';
-        if (tid === 'random' || (RACE_TRACKS || []).some(t => t.id === tid)) {
-          room.raceTrackId = tid;
-          broadcastLobby();
-        }
+        if (tid === 'random' || (RACE_TRACKS || []).some(t => t.id === tid)) { room.raceTrackId = tid; broadcastLobby(); }
         break;
       }
 
       case 'set_fps_map': {
         if (!player.isAdmin || room.status !== 'LOBBY') return;
         const mid = typeof msg.mapId === 'string' ? msg.mapId : 'random';
-        if (mid === 'random' || (FPS_MAPS || []).some(m => m.id === mid)) {
-          room.fpsMapId = mid;
-          broadcastLobby();
-        }
+        if (mid === 'random' || (FPS_MAPS || []).some(m => m.id === mid)) { room.fpsMapId = mid; broadcastLobby(); }
         break;
       }
 
@@ -247,29 +253,13 @@ function attachWebSocketHandlers({ wss, roomMgr, sendTo }) {
     const activeMap = adapter && adapter.getMapDims ? adapter.getMapDims(room) : null;
 
     sendTo(ws, {
-      type: 'handshake',
-      playerId: id,
-      syncTag: Shared.APP_SYNC_TAG,
-      syncSig: Shared.SYNC_SIG,
-      status: room.status,
-      gameMode: room.gameMode,
-      raceTrackId: room.raceTrackId,
-      fpsMapId: room.fpsMapId,
-      duration: room.duration,
-      roundsTotal: extra.roundsTotal || room.roundsTotal,
-      currentRound: room.currentRound,
-      botCount: room.botCount,
-      isSpectator: player.isSpectator,
-      defaultColor,
-      autoRoleId,
-      defaultKartId,
-      track: room.raceTrackPayload || null,
-      course: room.fallCoursePayload || null,
-      ...extra,
-      map: activeMap,
-      snapshot: activeSnap,
-      intermission: room.lastIntermission,
-      result: room.lastResult
+      type: 'handshake', playerId: id, syncTag: Shared.APP_SYNC_TAG, syncSig: Shared.SYNC_SIG,
+      status: room.status, gameMode: room.gameMode, raceTrackId: room.raceTrackId,
+      fpsMapId: room.fpsMapId, fpsSubMode: room.fpsSubMode || 'fps', duration: room.duration,
+      roundsTotal: extra.roundsTotal || room.roundsTotal, currentRound: room.currentRound,
+      botCount: room.botCount, isSpectator: player.isSpectator, defaultColor,
+      autoRoleId, defaultKartId, track: room.raceTrackPayload || null, course: room.fallCoursePayload || null,
+      ...extra, map: activeMap, snapshot: activeSnap, intermission: room.lastIntermission, result: room.lastResult
     });
 
     broadcastLobby();

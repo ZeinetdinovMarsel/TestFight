@@ -15,8 +15,13 @@
       ctx.beginPath(); ctx.moveTo(0, H / 2); ctx.lineTo(W, H / 2); ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, H); ctx.stroke();
     } else if (!cam.isSpec) {
       const cw = FPS_WEAPONS[cam.wIdx] || {};
-      const spreadGap = (cw.spread || 0.015) * 240 + (cam.recoil || 0) * 16 + (Math.abs(net.camKickPitch || 0) * 110);
-      const gap = Math.max(4, Math.min(28, spreadGap));
+      const pr = net.localPred;
+      const moving = App.keys && (App.keys.has('KeyW') || App.keys.has('KeyS') || App.keys.has('KeyA') || App.keys.has('KeyD'));
+      const mvAdd = moving ? (cw.moveSpread || 0.02) * 180 : 0;
+      const airAdd = pr && !pr.onGround ? 14 : 0;
+      const crouchK = pr && pr.crouch ? 0.65 : 1;
+      const spreadGap = ((cw.spread || 0.015) * 240 + (net.sprayStep || 0) * 1.35 + (cam.recoil || 0) * 14 + Math.abs(net.camKickPitch || 0) * 90 + mvAdd + airAdd) * crouchK;
+      const gap = Math.max(4, Math.min(38, spreadGap));
       ctx.strokeStyle = '#fffdf5'; ctx.lineWidth = 3.2;
       ctx.beginPath();
       ctx.moveTo(W / 2 - gap - 8, H / 2); ctx.lineTo(W / 2 - gap, H / 2);

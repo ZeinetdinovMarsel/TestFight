@@ -90,6 +90,7 @@ class FpsEngine {
         return;
       }
       applyModeLoadout(this, killer, false);
+      killer.lastClientWIdx = killer.wIdx; killer.sprayStep = 0; killer.lastShotMs = 0;
       killer.drawCd = 0.25; killer.reloadLeft = 0; killer.fireCd = 0; killer.scoped = false;
       this.tickEvents.push([9, killer.idx, killer.ggLevel]);
     }

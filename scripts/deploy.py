@@ -59,6 +59,7 @@ def deploy_front():
             rel = '' if rel == '.' else rel
             rdir = '/'.join(p for p in (full_prefix, rel) if p)
             ensure_dir(rdir)
+            print(f'      -> /{rdir or "."} ({len(fs)} files)...', flush=True)
             for fn in fs:
                 if fn.startswith('room_') or fn.startswith('.'):
                     continue
@@ -70,10 +71,25 @@ def deploy_front():
                             continue
                     except Exception:
                         pass
-                with open(lp, 'rb') as fh:
-                    ftp.storbinary(f'STOR {rp}', fh)
+                for attempt in range(2):
+                    try:
+                        with open(lp, 'rb') as fh:
+                            ftp.storbinary(f'STOR {rp}', fh)
+                        break
+                    except ftplib.all_errors:
+                        if attempt == 1:
+                            raise
+                        ftp.connect(host, 21, timeout=30)
+                        ftp.login(user, pw)
+                        ftp.set_pasv(True)
                 cnt += 1
         return cnt
+
+    for obsolete in ('/shared/rouletteConfig.js', '/js/drawRoulette.js', '/js/rouletteUi.js'):
+        try:
+            ftp.delete(obsolete)
+        except Exception:
+            pass
 
     c1 = upload_tree(os.path.join(ROOT, 'public'), '', skip_dirs=('signal_data',), skip_same=('three.min.js',))
     c2 = upload_tree(os.path.join(ROOT, 'shared'), 'shared')

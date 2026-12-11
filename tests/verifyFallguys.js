@@ -200,6 +200,37 @@ function runFallGuysTests() {
   yrEng.runners[0].x = 260; yrEng.runners[0].y = 205; yrEng.runners[0].z = 40;
   yrEng.step(0.033);
   assert(yrEng.runners[0].groundZ >= 35, 'Sideways axis:"y" ramp with dir:-1 must elevate top edge toward z1');
+
+  // Test Fall Guys spectator cycling + free-fly camera across the obstacle map
+  const vm = require('vm'), fs = require('fs'), path = require('path');
+  const noop = () => {};
+  const ctxStub = new Proxy({}, { get: (_t, k) => (k === 'createLinearGradient' ? () => ({ addColorStop: noop }) : noop) });
+  const fSbx = {
+    window: {
+      PencilApp: {
+        $: () => null, ctx: ctxStub, Shared, escapeHtml: s => s, particles: [], remoteInterp: new Map(),
+        state: { myId: 'y1', isSpectator: true, roomStatus: 'PLAYING', gameMode: 'fallguys', fallCourse: yRampCourse, fallCamera: { x: 0, y: 0 }, latestSnap: yrEng.getSnapshot(), modeState: {}, currentRound: 1, currentRoundsTotal: 1, sketchFrame: 0 },
+        keys: new Set(['KeyD', 'ShiftLeft']), mouse: { x: 560, y: 300, down: false }, touchState: { moveVec: {}, aimVec: {} },
+        getMapDims: () => ({ w: 1120, h: 680 }), fallProj: (x, y, z, cx) => [x - cx, 128 + y * 0.6 - (z || 0)],
+        registerMode: (id, d) => { fSbx.window.PencilApp._fallDrv = d; },
+        renderVerdictShell: () => '', buildStandingsTable: () => '', send: noop
+      }
+    }, Math, performance: { now: () => 500 }
+  };
+  fSbx.window.window = fSbx.window;
+  vm.createContext(fSbx);
+  const root = path.resolve(__dirname, '..');
+  vm.runInContext(fs.readFileSync(path.join(root, 'public/js/fallUi.js'), 'utf8'), fSbx);
+  vm.runInContext(fs.readFileSync(path.join(root, 'public/js/drawFallActors.js'), 'utf8'), fSbx);
+  fSbx.window.PencilApp.drawFallScene(0.25, 0.5);
+  assert(fSbx.window.PencilApp.state.modeState.fallCamMode === 'free' && fSbx.window.PencilApp.state.fallCamera.x > 200, 'WASD spectator must activate free-fly camera');
+  fSbx.window.PencilApp.keys.clear();
+  fSbx.window.PencilApp._fallDrv.onSpectatorClick(560, 300);
+  fSbx.window.PencilApp._fallDrv.onMouseBtn(0, false);
+  assert.strictEqual(fSbx.window.PencilApp.state.modeState.fallCamMode, 'follow', 'Click release must switch to follow runner');
+  const firstId = fSbx.window.PencilApp.state.modeState.fallSpecId;
+  fSbx.window.PencilApp._fallDrv.onSpectatorKey({ code: 'KeyE', preventDefault: noop });
+  assert.notStrictEqual(fSbx.window.PencilApp.state.modeState.fallSpecId, firstId, 'KeyE must cycle to next runner');
 }
 
 module.exports = { runFallGuysTests };

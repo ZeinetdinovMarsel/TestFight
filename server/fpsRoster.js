@@ -91,7 +91,7 @@ function respawnPlayer(engine, p) {
   p.x = sp.x; p.y = sp.y; p.spawnX = sp.x; p.spawnY = sp.y; p.z = 0; p.vz = 0; p.yaw = sp.yaw || 0; p.pitch = 0;
   p.crouch = false; p.onGround = true; p.alive = !p.disconnected;
   applyModeLoadout(engine, p, false);
-  p.lastClientWIdx = p.wIdx;
+  p.lastClientWIdx = p.wIdx; p.sprayStep = 0; p.lastShotMs = 0;
   p.fireCd = 0; p.nadeCd = 0; p.reloadLeft = 0; p.drawCd = 0; p.scoped = false;
   p.flashLeft = 0; p.respawnLeft = 0; p.spawnShield = engine.isFfa ? FPS_CONST.DM_SPAWN_SHIELD_SEC : 0;
   p.cmdQueue = []; p.stepCredit = 2; p.lastInteract = false; p.prevInteractCmd = false;
@@ -118,7 +118,7 @@ function setupRoundSpawns(engine) {
     p.x = sp.x; p.y = sp.y; p.spawnX = sp.x; p.spawnY = sp.y; p.z = 0; p.vz = 0; p.yaw = sp.yaw || 0; p.pitch = 0;
     p.crouch = false; p.onGround = true; p.alive = !p.disconnected;
     applyModeLoadout(engine, p, survivedPrev);
-    p.lastClientWIdx = p.wIdx;
+    p.lastClientWIdx = p.wIdx; p.sprayStep = 0; p.lastShotMs = 0;
     p.fireCd = 0; p.nadeCd = 0; p.reloadLeft = 0; p.drawCd = 0; p.scoped = false; p.flashLeft = 0;
     p.spawnShield = engine.isFfa ? FPS_CONST.DM_SPAWN_SHIELD_SEC : 0; p.respawnLeft = 0;
     p.hasC4 = Boolean(carrier && carrier.id === p.id);

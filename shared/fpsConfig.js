@@ -117,6 +117,39 @@
   ];
   const FPS_SKINS_BY_ID = Object.fromEntries(FPS_WEAPON_SKINS.map(s => [s.id, s]));
 
+  // CS recoil spray patterns: [pitchLiftRad, yawShiftRad] per shot step
+  const FPS_SPRAY_PATTERNS = {
+    1: [[0.018, 0], [0.034, -0.004], [0.048, 0.005], [0.060, -0.008], [0.070, 0.008]],
+    2: [[0.036, 0], [0.072, 0.009], [0.105, -0.012], [0.130, 0.016], [0.145, -0.020]],
+    3: [
+      [0.010, 0], [0.022, 0.003], [0.036, 0.008], [0.052, 0.014], [0.068, 0.010],
+      [0.082, -0.004], [0.094, -0.018], [0.104, -0.028], [0.112, -0.020], [0.118, -0.004],
+      [0.122, 0.016], [0.125, 0.032], [0.127, 0.024], [0.128, 0.006], [0.129, -0.018],
+      [0.130, -0.034], [0.130, -0.026], [0.130, 0.008], [0.130, 0.028], [0.130, 0.012]
+    ],
+    4: [[0.055, 0], [0.095, 0.010], [0.125, -0.015]],
+    5: [
+      [0.016, 0.001], [0.034, 0.003], [0.056, 0.006], [0.082, 0.012], [0.108, 0.020],
+      [0.132, 0.024], [0.150, 0.018], [0.164, 0.004], [0.172, -0.016], [0.176, -0.038],
+      [0.178, -0.056], [0.179, -0.062], [0.179, -0.048], [0.178, -0.020], [0.176, 0.014],
+      [0.175, 0.044], [0.175, 0.064], [0.176, 0.056], [0.178, 0.032], [0.180, -0.006],
+      [0.181, -0.036], [0.181, -0.054], [0.180, -0.040], [0.179, 0.004], [0.179, 0.038]
+    ],
+    6: [
+      [0.012, 0.001], [0.026, 0.002], [0.042, 0.005], [0.060, 0.009], [0.078, 0.014],
+      [0.096, 0.016], [0.112, 0.010], [0.124, -0.006], [0.132, -0.024], [0.136, -0.038],
+      [0.138, -0.044], [0.139, -0.032], [0.138, -0.012], [0.137, 0.014], [0.136, 0.034],
+      [0.136, 0.042], [0.137, 0.028], [0.138, 0.004], [0.139, -0.022], [0.139, -0.036]
+    ],
+    7: [[0.075, 0]]
+  };
+
+  function getSprayOffset(wIdx, step) {
+    const pat = FPS_SPRAY_PATTERNS[wIdx];
+    if (!pat || !pat.length || step <= 0) return [0, 0];
+    return pat[Math.min(pat.length - 1, Math.max(0, Math.floor(step) - 1))];
+  }
+
   const FPS_MAP_LAYOUT = fpsMaps.FPS_MAPS[0].layout;
 
   function splitFpsTeams(participants) {
@@ -145,5 +178,5 @@
     return { teamsById, ctCount, tCount, underdogTeam: ctCount < tCount ? 'CT' : (tCount < ctCount ? 'T' : null) };
   }
 
-  return { FPS_CONST, FPS_WEAPONS, FPS_WEAPONS_BY_ID, FPS_GG_LADDER, FPS_SHOP_ITEMS, FPS_GRENADES, FPS_WEAPON_SKINS, FPS_SKINS_BY_ID, FPS_MAP_LAYOUT, ...fpsMaps, splitFpsTeams };
+  return { FPS_CONST, FPS_WEAPONS, FPS_WEAPONS_BY_ID, FPS_GG_LADDER, FPS_SHOP_ITEMS, FPS_GRENADES, FPS_WEAPON_SKINS, FPS_SKINS_BY_ID, FPS_SPRAY_PATTERNS, getSprayOffset, FPS_MAP_LAYOUT, ...fpsMaps, splitFpsTeams };
 });

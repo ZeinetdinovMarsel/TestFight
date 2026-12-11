@@ -147,8 +147,8 @@
       camera.updateProjectionMatrix();
     }
 
-    const totalPitch = pose.pitch + (!pose.isSpec ? (net.camKickPitch || 0) : 0);
-    const totalYaw = pose.yaw + (!pose.isSpec ? (net.camKickYaw || 0) : 0);
+    const totalPitch = Math.max(-1.05, Math.min(1.05, pose.pitch + (!pose.isSpec ? ((net.camKickPitch || 0) + (net.sprayVisPitch || 0)) : 0)));
+    const totalYaw = pose.yaw + (!pose.isSpec ? ((net.camKickYaw || 0) + (net.sprayVisYaw || 0)) : 0);
     camera.rotation.order = 'YXZ';
     camera.rotation.y = -totalYaw - Math.PI * 0.5;
     camera.rotation.x = totalPitch;

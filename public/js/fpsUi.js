@@ -191,7 +191,7 @@
         if (e.code === 'KeyB' && App.toggleFpsBuyMenu) { App.toggleFpsBuyMenu(); return true; }
         if (net.buyOpen) {
           if (e.code === 'Escape') { App.toggleFpsBuyMenu(false); return true; }
-          const n = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4, Digit6: 5, Digit7: 6, Digit8: 7, Digit9: 8, Digit0: 9 }[e.code];
+          const n = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4, Digit6: 5, Digit7: 6, Digit8: 7, Digit9: 8, Digit0: 9, KeyZ: 10, KeyX: 11 }[e.code];
           if (n !== undefined && App.buyFpsShopIndex) { App.buyFpsShopIndex(n); return true; }
           return false;
         }
@@ -243,7 +243,7 @@
           jump: !net.buyOpen && (keys.has('Space') || Boolean(touchState.reflectHeld)),
           crouch: !net.buyOpen && (keys.has('ShiftLeft') || keys.has('ShiftRight') || keys.has('KeyC')),
           scoped: !net.buyOpen && net.scoped && w && (w.zoom || 1) > 1 && net.meHud.reloadLeft <= 0 && net.meHud.drawCd <= 0,
-          wIdx: net.wIdx, fire: !net.buyOpen && ((locked && hadLockOnDown && mouse.down) || Boolean(touchState.specialHeld)), reload: false,
+          wIdx: net.wIdx, fire: !net.buyOpen && ((mouse.down && (locked || canvasMouseDown)) || Boolean(touchState.specialHeld)), reload: false,
           interact: !net.buyOpen && (keys.has('KeyE') || keys.has('KeyF') || Boolean(state.modeState.fpsInteract) || Boolean(touchState.dashHeld))
         };
         net.stepLocal(dt, cmd, now);

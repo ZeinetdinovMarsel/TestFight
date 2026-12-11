@@ -3,7 +3,7 @@
 
   const App = window.PencilApp;
   const { state, SoundFX, Shared } = App;
-  const { FPS_CONST, FPS_WEAPONS, FPS_MAPS_BY_ID, parseFpsMap, stepFpsPlayer, quantizeAngle } = Shared;
+  const { FPS_CONST, FPS_WEAPONS, FPS_MAPS_BY_ID, parseFpsMap, stepFpsPlayer, quantizeAngle, getSprayOffset } = Shared;
 
   function loadSens() {
     if (typeof localStorage === 'undefined') return 1;
@@ -26,6 +26,7 @@
       corrErr: { x: 0, y: 0, z: 0 }, tracers: [], killfeed: [],
       banner: { text: '', until: 0 }, killBanner: { text: '', hs: false, until: 0 }, killedBy: '', deathDropT: 0, wasAlive: false,
       wIdx: 1, prevGunIdx: 1, yaw: 0, pitch: 0, scoped: false, specIdx: -1, recoil: 0, camKickPitch: 0, camKickYaw: 0, bobPhase: 0, inspectT: 0, throwAnimT: 0, stepCd: 0, reloadSnd: 0,
+      muzzleFlashT: 0, boltKick: 0, localFireCd: 0, sprayStep: 0, lastShotPerf: 0, sprayVisPitch: 0, sprayVisYaw: 0, buyRenderSig: '',
       latched: { fire: false, reload: false, nade: 0, interact: false, drop: false }
     };
   }
@@ -64,6 +65,7 @@
     if (!canClientHold(nxt) || nxt === net.wIdx) return;
     if (net.wIdx < 8) net.prevGunIdx = net.wIdx;
     net.wIdx = nxt; net.scoped = false; net.inspectT = 0; net.weaponSwitchSeq = net.localSeq + 1;
+    net.sprayStep = 0; net.sprayVisPitch = 0; net.sprayVisYaw = 0; net.camKickPitch = 0; net.camKickYaw = 0;
     net.meHud.drawCd = FPS_CONST.DRAW_COOLDOWN_SEC; net.meHud.reloadLeft = 0;
   }
 
@@ -118,7 +120,9 @@
     if (!net.hasClockSync) net.srvClockOffsetMs = snap.srvTs - nowPerf;
     if (snap.me) {
       const m = snap.me, prevNades = net.nades.slice(), prevSlots = { ...net.slots };
-      net.myIdx = m[0]; net.meHud.mag = m[2]; net.meHud.fireCd = m[3] / 100; net.meHud.reloadLeft = m[4] / 100;
+      net.myIdx = m[0]; net.meHud.mag = m[2]; net.meHud.reloadLeft = m[4] / 100;
+      if (m[4] > 0 || m[5] > 0) net.localFireCd = Math.max(net.localFireCd, m[3] / 100);
+      net.meHud.fireCd = net.localFireCd;
       net.meHud.drawCd = m[5] / 100; net.meHud.interactProg = m[6] / 100;
       if (net.meHud.reloadLeft > 0) {
         if (net.reloadSnd === 0 && SoundFX.fpsReload) { SoundFX.fpsReload(1); net.reloadSnd = 1; }
@@ -140,21 +144,21 @@
         net.money = m[20]; net.slots.primary = m[21] >= 0 ? m[21] : null; net.slots.secondary = m[22] >= 0 ? m[22] : null;
         net.canBuy = Boolean(m[23]); net.ggLevel = m[24] || 0;
       }
-      const meAuth = net.lastAuthByIdx.get(net.myIdx);
-      if (meAuth && net.wasAlive && !meAuth.alive) { net.deathDropT = 0.9; net.scoped = false; clearLatched(); if (!net.isFfa && !net.isInfect && typeof document !== 'undefined' && document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); }
-      const justRespawned = Boolean(meAuth && !net.wasAlive && meAuth.alive);
-      if (justRespawned) { net.deathDropT = 0; net.killedBy = ''; net.scoped = false; clearLatched(); }
-      if (roundReset) net.scoped = false;
-      if (meAuth) net.wasAlive = meAuth.alive;
-      if (!net.canBuy && net.buyOpen && App.toggleFpsBuyMenu) App.toggleFpsBuyMenu(false);
-      else if (net.buyOpen && App.renderFpsBuyMenu) App.renderFpsBuyMenu();
-      if (meAuth && meAuth.alive) {
-        const authSwitched = net.prevAuthWIdx >= 0 && meAuth.wIdx !== net.prevAuthWIdx;
-        net.prevAuthWIdx = meAuth.wIdx;
-        if (net.wIdx >= 8 && (net.nades[net.wIdx - 8] < prevNades[net.wIdx - 8] || net.nades[net.wIdx - 8] <= 0)) { net.wIdx = meAuth.wIdx; net.meHud.drawCd = 0.25; }
-        else if (!canClientHold(net.wIdx) || (m[1] >= net.weaponSwitchSeq && authSwitched)) net.wIdx = meAuth.wIdx;
-      } else net.prevAuthWIdx = -1;
-      reconcileLocal(m[1], roundReset || justRespawned || (meAuth && meAuth.alive && !net.localPred));
+    const meAuth = net.lastAuthByIdx.get(net.myIdx), justResp = Boolean(meAuth && !net.wasAlive && meAuth.alive);
+    if (meAuth && net.wasAlive && !meAuth.alive) { net.deathDropT = 0.9; net.scoped = false; net.sprayStep = 0; net.sprayVisPitch = 0; net.sprayVisYaw = 0; clearLatched(); if (!net.isFfa && !net.isInfect && typeof document !== 'undefined' && document.pointerLockElement) document.exitPointerLock(); }
+    if (justResp || roundReset) { net.deathDropT = justResp ? 0 : net.deathDropT; if (justResp) net.killedBy = ''; net.scoped = false; net.sprayStep = 0; net.sprayVisPitch = 0; net.sprayVisYaw = 0; net.camKickPitch = 0; net.camKickYaw = 0; clearLatched(); }
+    if (meAuth) net.wasAlive = meAuth.alive;
+    const bSig = `${net.buyOpen}:${net.canBuy}:${net.money}:${net.slots.primary}:${net.slots.secondary}:${net.nades.join(',')}:${meAuth ? meAuth.armor : 0}:${meAuth ? meAuth.alive : 1}`;
+    if (!net.canBuy && net.buyOpen && App.toggleFpsBuyMenu) App.toggleFpsBuyMenu(false);
+    else if (net.buyOpen && bSig !== net.buyRenderSig && App.renderFpsBuyMenu) { net.buyRenderSig = bSig; App.renderFpsBuyMenu(); }
+    else if (!net.buyOpen) net.buyRenderSig = '';
+    if (meAuth && meAuth.alive) {
+      const authSwitched = net.prevAuthWIdx >= 0 && meAuth.wIdx !== net.prevAuthWIdx;
+      net.prevAuthWIdx = meAuth.wIdx;
+      if (net.wIdx >= 8 && (net.nades[net.wIdx - 8] < prevNades[net.wIdx - 8] || net.nades[net.wIdx - 8] <= 0)) { net.wIdx = meAuth.wIdx; net.meHud.drawCd = 0.25; }
+      else if (!canClientHold(net.wIdx) || (authSwitched && m[1] >= net.weaponSwitchSeq)) net.wIdx = meAuth.wIdx;
+    } else net.prevAuthWIdx = -1;
+    reconcileLocal(m[1], roundReset || justResp || (meAuth && meAuth.alive && !net.localPred));
     }
 
     const firedThisTick = new Set(), camP = net.localPred || net.lastAuthByIdx.get(net.myIdx);
@@ -162,10 +166,9 @@
       const s = net.lastAuthByIdx.get(tr[0]);
       if (s && tr[0] !== net.myIdx && !firedThisTick.has(tr[0])) {
         firedThisTick.add(tr[0]);
-        const d = camP ? Math.hypot(s.x - camP.x, s.y - camP.y) : 300;
-        const vol = Math.max(0.08, Math.min(0.75, 1 - d / 1150));
-        const ang = camP ? Math.atan2(s.y - camP.y, s.x - camP.x) - net.yaw : 0;
-        if (SoundFX.fpsShoot) SoundFX.fpsShoot(s.wIdx, vol, Math.sin(ang));
+        if (App.threeFpsPlayers && App.threeFpsPlayers.triggerFire) App.threeFpsPlayers.triggerFire(tr[0]);
+        const d = camP ? Math.hypot(s.x - camP.x, s.y - camP.y) : 300, ang = camP ? Math.atan2(s.y - camP.y, s.x - camP.x) - net.yaw : 0;
+        if (SoundFX.fpsShoot) SoundFX.fpsShoot(s.wIdx, Math.max(0.08, Math.min(0.75, 1 - d / 1150)), Math.sin(ang));
       }
       const ex = tr[1] / 10, ey = tr[2] / 10, ez = tr[3] / 10;
       net.tracers.push({ sIdx: tr[0], sx: s ? s.x : ex, sy: s ? s.y : ey, sz: s ? (s.z + 36) : 36, ex, ey, ez, code: tr[4], life: (s && s.wIdx === 7) ? 0.32 : 0.14, maxLife: (s && s.wIdx === 7) ? 0.32 : 0.14 });
@@ -217,11 +220,15 @@
 
   function stepVisuals(dt, nowPerf) {
     if (state.roomStatus === 'PLAYING' && nowPerf - net.lastPingPerf >= FPS_CONST.PING_INTERVAL_MS) { net.lastPingPerf = nowPerf; App.send({ type: 'fps_ping', cTs: Math.round(nowPerf) }); }
-    net.recoil = Math.max(0, net.recoil - dt * 6); net.inspectT = Math.max(0, net.inspectT - dt); net.throwAnimT = Math.max(0, net.throwAnimT - dt);
-    net.meHud.hitMarker = Math.max(0, net.meHud.hitMarker - dt); net.meHud.fireCd = Math.max(0, net.meHud.fireCd - dt);
-    net.meHud.drawCd = Math.max(0, net.meHud.drawCd - dt); net.deathDropT = Math.max(0, net.deathDropT - dt);
-    const kDec = Math.exp(-12 * dt); net.camKickPitch *= kDec; net.camKickYaw *= kDec; net.stepCd = Math.max(0, net.stepCd - dt);
-    const cDec = Math.pow(0.05, dt * 8); net.corrErr.x *= cDec; net.corrErr.y *= cDec; net.corrErr.z *= cDec;
+    net.recoil = Math.max(0, net.recoil - dt * 5); net.inspectT = Math.max(0, net.inspectT - dt); net.throwAnimT = Math.max(0, net.throwAnimT - dt);
+    net.muzzleFlashT = Math.max(0, net.muzzleFlashT - dt); net.boltKick = Math.max(0, net.boltKick - dt * 11);
+    net.localFireCd = Math.max(0, net.localFireCd - dt); net.meHud.fireCd = net.localFireCd;
+    net.meHud.hitMarker = Math.max(0, net.meHud.hitMarker - dt); net.meHud.drawCd = Math.max(0, net.meHud.drawCd - dt); net.deathDropT = Math.max(0, net.deathDropT - dt);
+    const cwNow = FPS_WEAPONS[net.wIdx] || {};
+    if (nowPerf - net.lastShotPerf > Math.min(460, Math.max(220, (cwNow.fireInterval || 0.1) * 2100))) { net.sprayStep = Math.max(0, net.sprayStep - dt * 20); const sd = Math.exp(-9 * dt); net.sprayVisPitch *= sd; net.sprayVisYaw *= sd; }
+    const kDec = Math.exp(-10 * dt), cDec = Math.pow(0.05, dt * 8);
+    net.camKickPitch *= kDec; net.camKickYaw *= kDec; net.stepCd = Math.max(0, net.stepCd - dt);
+    net.corrErr.x *= cDec; net.corrErr.y *= cDec; net.corrErr.z *= cDec;
     for (let i = net.tracers.length - 1; i >= 0; i--) if ((net.tracers[i].life -= dt) <= 0) net.tracers.splice(i, 1);
     for (let i = net.killfeed.length - 1; i >= 0; i--) if ((net.killfeed[i].ttl -= dt) <= 0) net.killfeed.splice(i, 1);
     if (App.fpsFx) App.fpsFx.stepFx(dt);
@@ -236,8 +243,8 @@
     let firedEdge = false, usedFire = false;
     while (net.accumDt >= FPS_CONST.STEP_DT) {
       net.accumDt -= FPS_CONST.STEP_DT; net.localSeq++;
-      const useFire = Boolean(cmdInput.fire || net.latched.fire), useReload = Boolean(cmdInput.reload || net.latched.reload);
-      const useNade = net.latched.nade || 0, useInt = Boolean(cmdInput.interact || net.latched.interact), useDrop = Boolean(net.latched.drop);
+      const useFire = Boolean(cmdInput.fire || net.latched.fire), useReload = Boolean(cmdInput.reload || net.latched.reload), useNade = net.latched.nade || 0;
+      const useInt = Boolean(cmdInput.interact || net.latched.interact), useDrop = Boolean(net.latched.drop);
       if (useFire) usedFire = true;
       clearLatched();
       const cmd = { seq: net.localSeq, ...cmdInput, fire: useFire, reload: useReload, nade: useNade, interact: useInt, drop: useDrop, yaw: qYaw, pitch: qPitch };
@@ -250,17 +257,17 @@
       net.unsentCmds.push(cmd);
       if (cmd.fire || cmd.reload || cmd.interact || cmd.nade || cmd.drop) firedEdge = true;
     }
-    const cw = FPS_WEAPONS[net.wIdx];
-    if (firedEdge && usedFire && !cmdInput.interact && cw && net.roundInfo.phase === 'LIVE' && net.meHud.fireCd <= 0 && net.meHud.drawCd <= 0 && net.meHud.reloadLeft <= 0) {
+    const cw = FPS_WEAPONS[net.wIdx], busyBomb = Boolean(auth.isPlanting || auth.isDefusing);
+    if (firedEdge && usedFire && !busyBomb && cw && net.roundInfo.phase === 'LIVE' && net.localFireCd <= 0 && net.meHud.drawCd <= 0 && net.meHud.reloadLeft <= 0) {
       if (cw.melee || net.meHud.mag > 0) {
-        net.inspectT = 0; net.recoil = Math.min(1, net.recoil + ((cw.zoom || 1) > 1 ? 0.95 : 0.38));
-        net.camKickPitch = Math.min(0.18, net.camKickPitch + (cw.kick || 0.018)); net.camKickYaw += (Math.random() - 0.5) * (cw.kick || 0.015) * 0.5;
-        net.meHud.fireCd = cw.fireInterval; SoundFX.fpsShoot && SoundFX.fpsShoot(cw.idx, 0.85, 0);
+        const [patP, patY] = cw.melee || !getSprayOffset ? [0, 0] : getSprayOffset(cw.idx, net.sprayStep);
+        net.inspectT = 0; net.recoil = Math.min(1, net.recoil + ((cw.zoom || 1) > 1 ? 0.95 : 0.65)); net.muzzleFlashT = cw.melee ? 0 : 0.055; net.boltKick = 1.0;
+        net.sprayStep = Math.min(cw.mag || 30, net.sprayStep + 1); net.lastShotPerf = nowPerf; net.sprayVisPitch = patP * 0.85; net.sprayVisYaw = patY * 0.85;
+        net.camKickPitch = Math.min(0.025, cw.melee ? 0 : (cw.kick || 0.01) * 0.35); net.camKickYaw = (Math.random() - 0.5) * 0.008;
+        net.localFireCd = cw.fireInterval; net.meHud.fireCd = cw.fireInterval; SoundFX.fpsShoot && SoundFX.fpsShoot(cw.idx, 0.85, 0);
       } else if (SoundFX.fpsDry) SoundFX.fpsDry();
     }
-    if (net.unsentCmds.length > 0 && (firedEdge || nowPerf - net.lastFlushPerf >= 32)) {
-      net.lastFlushPerf = nowPerf; App.send({ type: 'input', cmds: net.unsentCmds.splice(0, 8) });
-    }
+    if (net.unsentCmds.length > 0 && (firedEdge || nowPerf - net.lastFlushPerf >= 32)) { net.lastFlushPerf = nowPerf; App.send({ type: 'input', cmds: net.unsentCmds.splice(0, 8) }); }
   }
 
   function lerpAngle(a, b, t) { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return a + d * t; }

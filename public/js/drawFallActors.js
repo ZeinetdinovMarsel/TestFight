@@ -86,17 +86,58 @@
     ctx.restore();
   }
 
+  function drawFallSpectatorBar(runners, target, viewW, viewH) {
+    const sy = viewH - 54, cx = viewW * 0.5, isFree = state.modeState && state.modeState.fallCamMode === 'free';
+    ctx.save();
+    ctx.fillStyle = 'rgba(255, 253, 244, 0.94)'; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(cx - 224, sy - 14, 448, 28, 8); ctx.fill(); ctx.stroke();
+    ctx.font = 'bold 12px "Comic Sans MS", cursive'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#0f172a'; ctx.fillText('< [Q]', cx - 175, sy); ctx.fillText('[E] >', cx + 175, sy);
+    ctx.fillStyle = isFree ? '#0284c7' : '#334155';
+    ctx.fillText(isFree ? 'ПОЛЁТ [F] · [WASD/Драг]' : `${target ? target.name.slice(0, 12) : '—'} (${target ? target.pct : 0}%)`, cx - 45, sy, 155);
+    ctx.fillStyle = isFree ? '#dcfce7' : '#e0f2fe'; ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.roundRect(cx + 28, sy - 10, 94, 20, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#0369a1'; ctx.font = 'bold 11px "Comic Sans MS", cursive';
+    ctx.fillText(isFree ? 'За игроком' : 'Полёт [F]', cx + 75, sy);
+    ctx.restore();
+  }
+
   App.drawFallScene = function drawFallScene(dt, now) {
     const snap = state.latestSnap, course = state.fallCourse;
     const { w: viewW, h: viewH } = App.getMapDims();
     if (!course) return;
     const runners = (snap && snap.runners) || [];
-    const target = runners.find(r => r.id === state.myId && !r.finished) || runners.find(r => !r.finished) || runners[0];
-    if (target) {
+    const me = runners.find(r => r.id === state.myId);
+    const canSpec = Boolean(state.isSpectator || (me && me.finished));
+    const ms = state.modeState || (state.modeState = {});
+    const specById = canSpec && ms.fallSpecId ? runners.find(r => r.id === ms.fallSpecId) : null;
+    const target = specById || runners.find(r => r.id === state.myId && !r.finished) || runners.find(r => !r.finished) || runners[0];
+    if (canSpec) {
+      const ks = App.keys, mv = App.touchState && App.touchState.moveVec;
+      let fx = 0, fy = 0;
+      if (ks && (ks.has('KeyA') || ks.has('ArrowLeft'))) fx -= 1;
+      if (ks && (ks.has('KeyD') || ks.has('ArrowRight'))) fx += 1;
+      if (ks && (ks.has('KeyW') || ks.has('ArrowUp'))) fy -= 1;
+      if (ks && (ks.has('KeyS') || ks.has('ArrowDown'))) fy += 1;
+      if (mv && mv.active) { fx = mv.x; fy = mv.y; }
+      if (Math.abs(fx) > 0.05 || Math.abs(fy) > 0.05) {
+        ms.fallCamMode = 'free';
+        const spd = ks && (ks.has('ShiftLeft') || ks.has('ShiftRight')) ? 1320 : 780;
+        state.fallCamera.x = clamp((state.fallCamera.x || 0) + fx * spd * dt, 0, Math.max(0, course.w - viewW));
+        state.fallCamera.y = clamp((state.fallCamera.y || 0) + fy * 340 * dt, -95, 95);
+      } else if (ms.fallCamMode !== 'free' && target) {
+        const wantX = clamp(target.x - viewW * 0.36, 0, Math.max(0, course.w - viewW));
+        state.fallCamera.x += (wantX - (state.fallCamera.x || 0)) * Math.min(1, dt * 8);
+        state.fallCamera.y = (state.fallCamera.y || 0) * Math.max(0, 1 - dt * 8);
+      }
+    } else if (target) {
       const wantX = clamp(target.x - viewW * 0.36, 0, Math.max(0, course.w - viewW));
-      state.fallCamera.x += (wantX - state.fallCamera.x) * Math.min(1, dt * 8);
+      state.fallCamera.x += (wantX - (state.fallCamera.x || 0)) * Math.min(1, dt * 8);
+      state.fallCamera.y = 0;
     }
-    const camX = state.fallCamera.x;
+    const camX = state.fallCamera.x || 0, camY = state.fallCamera.y || 0;
+    ctx.save();
+    if (camY) ctx.translate(0, -camY);
 
     if (App.drawFallFloor25D) App.drawFallFloor25D(course, snap, camX, viewW, now);
 
@@ -142,7 +183,11 @@
       ctx.save(); ctx.globalAlpha = clamp(p.life / p.maxLife, 0, 1); ctx.fillStyle = p.color;
       ctx.beginPath(); ctx.arc(px, py, p.size, 0, Math.PI * 2); ctx.fill(); ctx.restore();
     }
+    ctx.restore();
 
-    if (snap) drawFallProgressBar(course, snap, viewW, viewH);
+    if (snap) {
+      if (canSpec) drawFallSpectatorBar(runners, target, viewW, viewH);
+      drawFallProgressBar(course, snap, viewW, viewH);
+    }
   };
 })();

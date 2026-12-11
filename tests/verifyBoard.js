@@ -29,6 +29,9 @@ function runBoardTests() {
   assert.strictEqual(eng.players[0].useItemQueued, true);
   eng.setInput('p1', { useItem: false });
   assert.strictEqual(eng.players[0].useItemQueued, false, 'Item toggle must allow unqueueing cleanly');
+  const sSelf = eng.getSnapshot('p1'), sOther = eng.getSnapshot('p2');
+  assert.strictEqual(sSelf.players[0].myDieChoice, 'safe');
+  assert.strictEqual(sOther.players[0].myDieChoice, null, 'Other viewers must NOT see locked myDieChoice');
   eng._beginHopPhase();
   assert(eng.bannerText.includes('прыгают'));
 

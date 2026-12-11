@@ -50,7 +50,7 @@ function throwWeapon(engine, p, manual, explicitWIdx) {
 
   p.slots[spec.slot] = null;
   if (p.wIdx === wIdx) {
-    p.wIdx = pickBestHeldSlot(p);
+    p.wIdx = pickBestHeldSlot(p); p.lastClientWIdx = p.wIdx; p.sprayStep = 0; p.lastShotMs = 0;
     p.drawCd = 0.25; p.reloadLeft = 0; p.scoped = false;
   }
   return true;
@@ -76,7 +76,7 @@ function tryPickupItem(engine, p, item, manualSwap) {
     p.mags[spec.idx] = Number.isInteger(item.ammo) ? Math.max(0, Math.min(spec.mag, item.ammo)) : spec.mag;
     if (engine.isDm) { if (spec.slot === 'primary') p.dmPrimary = spec.idx; else p.dmSecondary = spec.idx; }
     if (p.wIdx === 0 || manualSwap || (spec.slot === 'primary' && p.wIdx <= 2)) {
-      p.wIdx = spec.idx; p.drawCd = 0.28; p.reloadLeft = 0; p.scoped = false;
+      p.wIdx = spec.idx; p.lastClientWIdx = p.wIdx; p.sprayStep = 0; p.lastShotMs = 0; p.drawCd = 0.28; p.reloadLeft = 0; p.scoped = false;
     }
     return true;
   }

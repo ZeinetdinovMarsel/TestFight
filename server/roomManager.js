@@ -9,7 +9,8 @@ require('./arenaSeries');
 require('./autoSeries');
 require('./raceSeries');
 require('./fallguysSeries');
-require('./rouletteSeries');
+require('./buckshotSeries');
+require('./diceDropSeries');
 require('./boardSeries');
 require('./slotsSeries');
 require('./derbySeries');
@@ -48,6 +49,7 @@ function createRoomManager(broadcast) {
     raceTrackId: 'random',
     raceTrackPayload: null,
     fpsMapId: 'random',
+    fpsSubMode: 'fps',
     lastFpsMapId: null,
     fallEngine: null,
     fallCoursePayload: null,
@@ -55,7 +57,6 @@ function createRoomManager(broadcast) {
     fallCourseOrder: [],
     fallTotalRounds: 1,
     fallBracket: [],
-    rouletteEngine: null,
     autoActiveIds: [],
     autoTotalRounds: 1,
     autoBracket: [],
@@ -79,6 +80,7 @@ function createRoomManager(broadcast) {
       gameMode: room.gameMode,
       raceTrackId: room.raceTrackId,
       fpsMapId: room.fpsMapId,
+      fpsSubMode: room.fpsSubMode || 'fps',
       duration: room.duration,
       roundsTotal: room.roundsTotal,
       botCount: room.botCount,
@@ -134,7 +136,6 @@ function createRoomManager(broadcast) {
     room.fallEngine = null;
     room.fallCoursePayload = null;
     room.fallBracket = [];
-    room.rouletteEngine = null;
     room.autoBracket = [];
     room.modeState = {};
     room.lastResult = null;

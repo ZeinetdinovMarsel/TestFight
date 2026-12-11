@@ -101,29 +101,54 @@
       countdown: { emoji: 'ПОЛОСА ПРЕПЯТСТВИЙ', goText: 'БЕГИ!', tipHtml: 'Первая половина спасается от заказа!' }
     },
     {
-      id: 'roulette',
+      id: 'buckshot',
       icon: '',
-      name: 'Рулетка Хаоса',
-      tag: '100% Рандом',
-      desc: 'Колесо Судьбы, кубик d6, мимики, мины и карты! Скилл не решает — последний заказывает!',
-      subTitleHtml: ' 2.5D Рулетка Хаоса · Чистый рандом без скилла: плитки, колесо, d6, мимики — <b>последний заказывает!</b>',
+      name: 'Блеф-Револьвер',
+      tag: 'Рус. Рулетка + Блеф',
+      desc: 'Патроны на виду, лупа, чай, наручники, обрез и блеф! Стреляй в себя за х2 или рискуй с другом.',
+      subTitleHtml: 'Блеф-Револьвер (Buckshot + Liar\'s Bar) · Секретный подгляд, предметы и блеф за столом — <b>крайний заказывает!</b>',
       controlsHint: [
-        '<b>Клик по плитке / WASD</b> — Выбор плитки из 16',
-        '<b>[Пробел / E]</b> — Применить случайную карту ([Щит]   )',
-        '<b>7 раундов хаоса</b> (Финал x2!) · В конце дуэль без ничьих',
-        '<b>Чистый рандом:</b> равные шансы для всех — последний заказывает!'
+        '<b>Клик по игроку / [Пробел]</b> — Выстрел в выбранную цель',
+        '<b>[S] В себя</b> — Если холостой: +2 звезды и ещё один ход!',
+        '<b>[1–3] Предметы</b> — Лупа (подгляд), Чай (+1 HP), Наручники, Обрез (x2), Сброс',
+        '<b>[Q / E] Блеф-крик</b> — Соври всему столу: «Боевой!» или «Холостой!»'
       ],
-      defaultDuration: 70,
-      defaultRounds: 7,
+      defaultDuration: 60,
+      defaultRounds: 3,
       roundsRange: null,
-      roundsLabel: 'Раунды:',
+      roundsLabel: 'Камеры:',
       lobbySelector: 'none',
-      selectorTitle: 'Случайный режим — без прокачки пушек!',
-      randomBtnText: ' Случайный цвет',
+      selectorTitle: 'Режим блефа — оружие выдаётся за столом!',
+      randomBtnText: 'Случайный цвет',
       defaultMap: { w: 1120, h: 660 },
       paperStyle: 'grid',
       hud: { bottomBar: 'modeHudBar', showMiniBoard: false, showLeaderBar: false, allowTouchLayer: false },
-      countdown: { emoji: '[Заказ]', goText: 'УДАЧИ!', tipHtml: '<b>Кликай по плитке</b> или бегай на <b>WASD</b> · <b>[Пробел]</b> карта хаоса!' }
+      countdown: { emoji: 'БЛЕФ-РЕВОЛЬВЕР', goText: 'К СТОЛУ!', tipHtml: 'Кликай в соперника или жми <b>[S]</b> в себя! Предметы <b>[1–3]</b>!' }
+    },
+    {
+      id: 'dice_drop',
+      icon: '',
+      name: 'Кубик Судьбы',
+      tag: 'Куб-Давилка 1–6',
+      desc: 'Огромный 3D-кубик падает на арену и давит игроков! Выпавшая грань 1–6 пускает молнии, дыры или монстров.',
+      subTitleHtml: '2.5D Кубик Судьбы · Бегай от падающего куба, собирай звёзды и выживай в ивентах граней 1–6 — <b>кто на дне, тот заказывает!</b>',
+      controlsHint: [
+        '<b>WASD / Стрелки</b> — Бегать по тетрадной платформе и собирать звёзды',
+        '<b>[Пробел / ЛКМ]</b> — Рывок сквозь удар куба (неуязвимость!)',
+        '<b>Грани 1–6:</b> 1 Молнии · 2 Провал пола · 3 Монстры · 4 Волна+Кляксы · 5 Град кубов · 6 Куш!',
+        '<b>Красный квадрат на полу</b> — Зона падения гигантского 3D-куба!'
+      ],
+      defaultDuration: 50,
+      defaultRounds: null,
+      roundsRange: null,
+      roundsLabel: 'Матч:',
+      lobbySelector: 'none',
+      selectorTitle: 'Общие условия — чистый рандом грань-ивентов!',
+      randomBtnText: 'Случайный цвет',
+      defaultMap: { w: 1120, h: 660 },
+      paperStyle: 'grid',
+      hud: { bottomBar: 'modeHudBar', showMiniBoard: false, showLeaderBar: false, allowTouchLayer: true },
+      countdown: { emoji: 'КУБИК СУДЬБЫ', goText: 'УВОРАЧИВАЙСЯ!', tipHtml: 'Убегай из <b>красной зоны</b>, жми <b>[Пробел]</b> для рывка и лови звёзды!' }
     },
     {
       id: 'board',
@@ -225,10 +250,15 @@
       hud: { bottomBar: 'modeHudBar', showMiniBoard: false, showLeaderBar: false, allowTouchLayer: true },
       countdown: { emoji: '', goText: 'НА ГОРУ!', tipHtml: 'Запрыгивай в золотой центр и сбрасывай остальных в пропасть!' }
     },
-    ...(fpsModes || [])
+    fpsModes.FPS_LOBBY_MODE || fpsModes[0]
   ];
 
-  const GAME_MODES_BY_ID = Object.fromEntries(GAME_MODES.map(m => [m.id, m]));
+  const FPS_SUBMODES = fpsModes.FPS_SUBMODES || [];
+  const FPS_SUBMODES_BY_ID = Object.fromEntries(FPS_SUBMODES.map(m => [m.id, m]));
+  const GAME_MODES_BY_ID = Object.fromEntries([
+    ...GAME_MODES.map(m => [m.id, m]),
+    ...FPS_SUBMODES.filter(s => s.id !== 'fps').map(s => [s.id, s])
+  ]);
 
-  return { GAME_MODES, GAME_MODES_BY_ID };
+  return { GAME_MODES, GAME_MODES_BY_ID, FPS_SUBMODES, FPS_SUBMODES_BY_ID };
 });

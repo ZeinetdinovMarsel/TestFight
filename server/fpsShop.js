@@ -7,9 +7,9 @@ const { throwWeapon } = require('./fpsDrops');
 const SHOP_BY_ID = Object.fromEntries((FPS_SHOP_ITEMS || []).map(x => [x.id, x]));
 
 function canPlayerBuy(engine, p) {
-  if (!engine || !p || !p.alive) return false;
-  if (engine.isDm) return true;
-  if (engine.modeId !== 'fps') return false;
+  if (!engine || !p) return false;
+  if (engine.isDm) return engine.phase === 'LIVE';
+  if (!p.alive || engine.modeId !== 'fps') return false;
   if (engine.phase === 'PREP') return true;
   if (engine.phase !== 'LIVE') return false;
   if ((engine.liveSec || 0) > FPS_CONST.BUY_WINDOW_SEC) return false;
@@ -35,7 +35,7 @@ function buyItem(engine, p, itemId) {
     p.slots[spec.slot] = spec.idx;
     if (engine.isDm) { if (spec.slot === 'primary') p.dmPrimary = spec.idx; else p.dmSecondary = spec.idx; }
     p.mags[spec.idx] = spec.mag;
-    p.wIdx = spec.idx;
+    p.wIdx = spec.idx; p.lastClientWIdx = p.wIdx; p.sprayStep = 0; p.lastShotMs = 0;
     p.drawCd = FPS_CONST.DRAW_COOLDOWN_SEC;
     p.reloadLeft = 0; p.scoped = false;
     return true;
