@@ -26,6 +26,7 @@
       myColor: storedColor,
       myWeaponId: storedWeapon,
       myKartId: localStorage.getItem('pencil_kart') || 'pencil_f1',
+      myMkFighterId: localStorage.getItem('pencil_mk_fighter') || 'scorpion',
       myFpsSkinId: storedSkin,
       myAutoRoleId: null,
       myAutoStats: { str: 4, agi: 4, int: 4 },
@@ -46,6 +47,7 @@
       latestSnap: null, localPred: null,
       shakeAmt: 0, sketchFrame: 0, lastResult: null, lastIntermissionData: null,
       pendingDash: false, pendingSpecial: false, pendingReflect: false,
+      rouletteHoverTile: -1, rouletteClickTile: null, rouletteUseCard: false,
       modeState: {},
       lastInputSentAt: 0, prevInputSig: ''
     },

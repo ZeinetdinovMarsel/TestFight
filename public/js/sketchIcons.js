@@ -51,7 +51,7 @@
   }
 
   const ALIAS = {
-    minefield: 'bomb', dice_duel: 'dice', mimic_chests: 'chest',
+    minefield: 'bomb', dice_duel: 'dice', russian_roulette: 'blast', mimic_chests: 'chest',
     magnifier: 'diamond', tea: 'shield', cuffs: 'hole', saw: 'blast', eject: 'lightning',
     hot_pizza: 'pizza', robin_hood: 'star', lightning_cross: 'lightning', golden_bunker: 'shield',
     butterfly_swap: 'star', coin_storm: 'coin', sticky: 'hole', swap1: 'lightning',
@@ -176,7 +176,8 @@
 
   const SVG_ALIASES = {
     arena: 'sword', autobattle: 'shield', race: 'bolt', fallguys: 'crown',
-    buckshot: 'crosshair', dice_drop: 'dice', board: 'star', slots: 'star', derby: 'bolt',
+    buckshot: 'crosshair', dice_drop: 'dice', board: 'star', roulette: 'dice', derby: 'bolt',
+    mk_fight: 'sword', football: 'bolt', mind_luck: 'dice',
     fps: 'crosshair', fps_dm: 'crosshair', fps_gg: 'crosshair', fps_loot: 'crosshair', fps_infect: 'skull', koth: 'crown'
   };
 

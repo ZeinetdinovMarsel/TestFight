@@ -18,6 +18,7 @@ function runDiceDropTests() {
     { id: 'p2', name: 'P2', color: '#222', isBot: false }
   ]);
   assert.strictEqual(eng.phase, 'LIVE');
+  assert.strictEqual(eng.getSnapshot().die.face, null, 'Airborne cube must NOT reveal rolled number before landing');
 
   // Verify crushing die damages stationary player directly under target zone
   eng.players[0].gx = eng.die.gx + 1;

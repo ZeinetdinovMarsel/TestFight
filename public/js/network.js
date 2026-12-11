@@ -51,6 +51,7 @@
   function clearPendingInputs() {
     state.pendingDash = false; state.pendingSpecial = false; state.pendingReflect = false;
     state.pendingItem = false; state.pendingKartSkill = false;
+    state.rouletteClickTile = null; state.rouletteUseCard = false;
     touchState.moveVec.active = false; touchState.moveVec.x = 0; touchState.moveVec.y = 0;
     touchState.aimVec.active = false; touchState.aimVec.x = 0; touchState.aimVec.y = 0;
   }

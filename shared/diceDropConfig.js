@@ -8,23 +8,23 @@
     COLS: 7,
     ROWS: 5,
     START_STARS: 6,
-    MATCH_SEC: 50,
-    TELEGRAPH_SEC: 1.55,
-    LINGER_SEC: 1.65,
-    PLAYER_SPEED: 3.1,
-    DASH_SPEED: 6.4,
+    MATCH_SEC: 55,
+    TELEGRAPH_SEC: 1.18,
+    LINGER_SEC: 1.08,
+    PLAYER_SPEED: 3.15,
+    DASH_SPEED: 6.5,
     DASH_DUR: 0.24,
-    DASH_CD: 1.5,
+    DASH_CD: 1.75,
     TIE_SEC: 2.5
   };
 
   const DICE_EVENTS = {
-    1: { face: 1, id: 'lightning', name: 'Грань 1: Молнии!', color: '#facc15', desc: 'Разряды бьют по случайным клеткам!' },
-    2: { face: 2, id: 'pitfall',   name: 'Грань 2: Провал пола!', color: '#475569', desc: 'Плитки обваливаются в бездну!' },
-    3: { face: 3, id: 'monsters',  name: 'Грань 3: Чернильные монстры!', color: '#7c3aed', desc: 'Из кубика выпрыгивают злые охотники!' },
-    4: { face: 4, id: 'ink_wave',  name: 'Грань 4: Волна и кляксы!', color: '#2563eb', desc: 'Ударная волна и скользкие лужи чернил!' },
-    5: { face: 5, id: 'mini_dice', name: 'Грань 5: Град кубиков!', color: '#ef4444', desc: 'С неба падают тяжёлые мини-кубики!' },
-    6: { face: 6, id: 'jackpot',   name: 'Грань 6: Звёздный куш!', color: '#f59e0b', desc: 'Дождь золотых звёзд и ускорение!' }
+    1: { face: 1, id: 'lightning', name: 'Грань 1: Шторм молний!', color: '#facc15', desc: '9 быстрых разрядов бьют по арене!' },
+    2: { face: 2, id: 'pitfall',   name: 'Грань 2: Обвал пола!', color: '#475569', desc: '6 плиток рушатся в бездну!' },
+    3: { face: 3, id: 'monsters',  name: 'Грань 3: Стая монстров!', color: '#7c3aed', desc: '4 быстрых охотника выпрыгивают из куба!' },
+    4: { face: 4, id: 'ink_wave',  name: 'Грань 4: Мега-клякса!', color: '#2563eb', desc: 'Ударная волна и 8 скользких луж!' },
+    5: { face: 5, id: 'mini_dice', name: 'Грань 5: Метеоритный град!', color: '#ef4444', desc: '11 тяжёлых мини-кубиков с неба!' },
+    6: { face: 6, id: 'jackpot',   name: 'Грань 6: Бешеный куш!', color: '#f59e0b', desc: 'Звёздный дождь и мгновенный следующий бросок!' }
   };
 
   function diceGridToScreen(gx, gy, z = 0) {

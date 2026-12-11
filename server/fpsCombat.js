@@ -174,7 +174,7 @@ function processFire(engine, shooter, cmd, w) {
       tgt.hp = Math.max(0, tgt.hp - dealt);
       shotDmg += dealt;
       shooter.dmgDealt += dealt; shooter.roundDmg = (shooter.roundDmg || 0) + dealt;
-      shooter.score += Math.round(dealt * 0.25);
+      shooter.score += Math.round(dealt * (engine.isInfect ? 0.08 : 0.25));
       shooter.dealtSeq = (shooter.dealtSeq || 0) + 1;
       shooter.lastDealtHs = bestHit.headshot; shooter.lastDealtDmg = shotDmg;
       tgt.hurtSeq = (tgt.hurtSeq || 0) + 1;

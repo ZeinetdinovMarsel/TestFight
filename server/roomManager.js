@@ -12,8 +12,11 @@ require('./fallguysSeries');
 require('./buckshotSeries');
 require('./diceDropSeries');
 require('./boardSeries');
-require('./slotsSeries');
+require('./rouletteSeries');
 require('./derbySeries');
+require('./mkSeries');
+require('./footballSeries');
+require('./mindLuckSeries');
 require('./fpsSeries');
 require('./kothSeries');
 
@@ -68,7 +71,7 @@ function createRoomManager(broadcast) {
   function getLobbyPlayersPayload() {
     return Array.from(room.players.values()).map(p => ({
       id: p.id, name: p.name, color: p.color, weaponId: p.weaponId,
-      autoRoleId: p.autoRoleId, stats: p.stats, kartId: p.kartId,
+      autoRoleId: p.autoRoleId, stats: p.stats, kartId: p.kartId, mkFighterId: p.mkFighterId || 'scorpion',
       ready: p.ready, isAdmin: p.isAdmin, isSpectator: p.isSpectator
     }));
   }
@@ -136,6 +139,7 @@ function createRoomManager(broadcast) {
     room.fallEngine = null;
     room.fallCoursePayload = null;
     room.fallBracket = [];
+    room.rouletteEngine = null;
     room.autoBracket = [];
     room.modeState = {};
     room.lastResult = null;

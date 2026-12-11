@@ -15,7 +15,7 @@ function setupInfectMatch(engine) {
 
 function applyInfectLoadout(p) {
   if (p.team === 'T') {
-    p.hp = 210; p.armor = 50; p.speedMult = 1.15;
+    p.hp = 1000; p.armor = 0; p.speedMult = 1.15;
     p.slots = { primary: null, secondary: null, melee: 0 };
     p.wIdx = 0; p.nades = [0, 0, 0];
     return;
@@ -41,7 +41,7 @@ function handleInfectKill(engine, killer, victim) {
     victim.respawnLeft = 1.6;
   }
   if (killer && killer.team === 'T') {
-    killer.hp = Math.min(250, killer.hp + 45);
+    killer.hp = Math.min(1000, killer.hp + 150);
   }
   const aliveSurvs = engine.players.filter(p => p.team === 'CT' && !p.disconnected);
   if (aliveSurvs.length === 0) {

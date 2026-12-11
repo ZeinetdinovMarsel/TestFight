@@ -132,7 +132,43 @@
       return;
     }
 
-    // Default: 'tubes_zerog'out.walls.push({ x: x0 + 20, y: flip ? 32 : 265, w: 34, h: 363 });
+    if (type === 'hex_bridge') {
+      const cols = 4, tileW = 86;
+      const pw = cols * tileW, px = x0 + Math.round((len - pw) * 0.5);
+      out.pits.push({ x: px, y: 185, w: pw, h: 425 });
+      out.tiles.push({ x: px, cols, rows: 4, tileW, tileH: 102, startY: 192, tiptoe: true });
+      // Narrow risky high sky-bridge with sweeping bar on top lane
+      out.ramps.push({ x: x0 + 14, y: 58, w: 68, h: 98, z0: 0, z1: 42, axis: 'x' });
+      out.elevations.push({ x: x0 + 82, y: 58, w: Math.max(180, len - 170), h: 98, z: 42, underpass: true });
+      out.ramps.push({ x: x0 + len - 88, y: 58, w: 68, h: 98, z0: 42, z1: 0, axis: 'x' });
+      out.sweeperBars.push({ x: midX, y: 107, arm: 82, lowSpeed: 2.3, highSpeed: -3.2, zBase: 42 });
+      out.bumpers.push({ x: midX, y: 395, r: 28 });
+      return;
+    }
+
+    if (type === 'laser_piston') {
+      out.walls.push({ x: x0 + 18, y: flip ? 32 : 255, w: 34, h: 370 });
+      out.lasers.push({ x: x0 + 135, y1: 45, y2: 615, period: 2.0, phase: 0 });
+      out.lasers.push({ x: midX + 35, y1: 45, y2: 615, period: 2.0, phase: 1.0 });
+      out.punchers.push({ x: midX - 55, y: 40, range: 175, speed: 3.1, phase: 0, r: 22 });
+      out.punchers.push({ x: x0 + len - 75, y: 620, range: -175, speed: 3.1, phase: 1.4, r: 22 });
+      out.sawblades.push({ x1: midX + 55, y1: 110, x2: midX + 55, y2: 550, r: 28, speed: 2.7 });
+      out.trampolines.push({ x: x0 + 80, y: flip ? 500 : 160, r: 28, launchZ: 360, boostVx: 245 });
+      return;
+    }
+
+    if (type === 'wind_zigzag') {
+      out.pits.push({ x: x0 + 60, y: 32, w: len - 120, h: 175 }, { x: x0 + 60, y: 455, w: len - 120, h: 175 });
+      out.conveyors.push({ x: x0 + 70, y: 225, w: len - 140, h: 210, vx: -95, vy: flip ? 75 : -75 });
+      out.fans.push({ x: midX - 70, y: 205, w: 140, h: 34, vx: 0, vy: 285 });
+      out.fans.push({ x: midX - 70, y: 420, w: 140, h: 34, vx: 0, vy: -285 });
+      out.spinners.push({ x: midX, y: 330, arm: 108, speed: flip ? 2.4 : -2.4 });
+      out.flippers.push({ x: x0 + 100, y: 330, r: 30, period: 2.1, phase: rnd() });
+      return;
+    }
+
+    // Default: 'tubes_zerog'
+    out.walls.push({ x: x0 + 20, y: flip ? 32 : 265, w: 34, h: 363 });
     out.tubes.push({ x1: x0 + 90, y1: flip ? 515 : 145, x2: x0 + len - 95, y2: flip ? 175 : 485, r: 30, boostVx: 290, boostVy: 0 });
     out.lowGravZones.push({ x: x0 + 120, y: 60, w: len - 210, h: 540 });
     out.geysers.push({ x: midX - 20, y: 210, r: 42, period: 2.3, phase: 0, fx: 330, fy: 60 });

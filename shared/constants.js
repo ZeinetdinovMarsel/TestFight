@@ -13,13 +13,16 @@
       require('./buckshotConfig'),
       require('./diceDropConfig'),
       require('./boardConfig'),
-      require('./slotsConfig'),
+      require('./rouletteConfig'),
       require('./derbyConfig'),
       require('./randomFairness'),
       require('./fpsMaps'),
       require('./fpsConfig'),
       require('./fpsPhysics'),
       require('./kothConfig'),
+      require('./mkConfig'),
+      require('./footballConfig'),
+      require('./mindLuckConfig'),
       require('./gameModes')
     );
   } else {
@@ -36,22 +39,25 @@
       root.PencilBuckshotConfig,
       root.PencilDiceDropConfig,
       root.PencilBoardConfig,
-      root.PencilSlotsConfig,
+      root.PencilRouletteConfig,
       root.PencilDerbyConfig,
       root.PencilRandomFairness,
       root.PencilFpsMaps,
       root.PencilFpsConfig,
       root.PencilFpsPhysics,
       root.PencilKothConfig,
+      root.PencilMkConfig,
+      root.PencilFootballConfig,
+      root.PencilMindLuckConfig,
       root.PencilGameModes
     );
   }
-})(typeof self !== 'undefined' ? self : this, function (cfg, weaponsCore, weaponsExpanded, weaponsMore, physics, mapGen, autobattle, raceCfg, fallCourses, buckshotCfg, diceDropCfg, boardCfg, slotsCfg, derbyCfg, randomFairness, fpsMaps, fpsCfg, fpsPhys, kothCfg, gameModes) {
+})(typeof self !== 'undefined' ? self : this, function (cfg, weaponsCore, weaponsExpanded, weaponsMore, physics, mapGen, autobattle, raceCfg, fallCourses, buckshotCfg, diceDropCfg, boardCfg, rouletteCfg, derbyCfg, randomFairness, fpsMaps, fpsCfg, fpsPhys, kothCfg, mkCfg, fbCfg, mindCfg, gameModes) {
   'use strict';
 
   const WEAPONS = [...weaponsCore, ...weaponsExpanded, ...(weaponsMore || [])];
 
-  const APP_SYNC_TAG = 'r24';
+  const APP_SYNC_TAG = 'r25';
 
   function fnv32Hex(str) {
     let h = 2166136261;
@@ -89,12 +95,15 @@
     ...(buckshotCfg || {}),
     ...(diceDropCfg || {}),
     ...(boardCfg || {}),
-    ...(slotsCfg || {}),
+    ...(rouletteCfg || {}),
     ...(derbyCfg || {}),
     ...(randomFairness || {}),
     ...(fpsCfg || {}),
     ...(fpsPhys || {}),
     ...(kothCfg || {}),
+    ...(mkCfg || {}),
+    ...(fbCfg || {}),
+    ...(mindCfg || {}),
     ...(gameModes || {})
   };
 });

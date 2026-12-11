@@ -25,16 +25,24 @@ class DiceDropEngine {
     this.tieTimer = 0;
     this.die = this.makeNextDie();
     this.pickupTimer = 1.2;
+    this.targetFace = this.die.targetFace;
   }
 
   makeNextDie() {
+    const tf = 1 + randInt(6);
+    const speedF = this.timeLeft < 20 ? 0.78 : 1.0;
+    const gx = this.players.length && Math.random() < 0.55
+      ? clamp(Math.floor(this.players[randInt(this.players.length)].gx) - 1, 0, DICE_DROP_CFG.COLS - 2)
+      : randInt(DICE_DROP_CFG.COLS - 1);
+    const gy = this.players.length && Math.random() < 0.55
+      ? clamp(Math.floor(this.players[randInt(this.players.length)].gy) - 1, 0, DICE_DROP_CFG.ROWS - 2)
+      : randInt(DICE_DROP_CFG.ROWS - 1);
+    this.targetFace = tf;
     return {
-      gx: randInt(DICE_DROP_CFG.COLS - 1),
-      gy: randInt(DICE_DROP_CFG.ROWS - 1),
-      w: 2, h: 2, state: 'TELEGRAPH',
-      timer: DICE_DROP_CFG.TELEGRAPH_SEC,
-      z: 5.8, face: 1 + randInt(6),
-      rollA: randRange(0, Math.PI * 2), rollB: randRange(0, Math.PI * 2)
+      gx, gy, w: 2, h: 2, state: 'TELEGRAPH',
+      timer: DICE_DROP_CFG.TELEGRAPH_SEC * speedF,
+      z: 6.2, face: null, targetFace: tf,
+      rollA: randRange(0, Math.PI * 2), rollB: randRange(0, Math.PI * 2), rollC: randRange(0, Math.PI * 2)
     };
   }
 
@@ -172,9 +180,10 @@ class DiceDropEngine {
     d.timer -= dt;
     if (d.state === 'TELEGRAPH') {
       const prog = clamp(1 - d.timer / DICE_DROP_CFG.TELEGRAPH_SEC, 0, 1);
-      d.z = (1 - prog * prog) * 5.6;
-      d.rollA += dt * 4.5; d.rollB += dt * 3.1;
-      if (d.timer <= 0) triggerDieSlamEvent(this);
+      d.z = (1 - prog * prog) * 6.2;
+      d.rollA += dt * 7.8; d.rollB += dt * 5.9; d.rollC = (d.rollC || 0) + dt * 4.4;
+      d.face = null;
+      if (d.timer <= 0) { d.face = d.targetFace; triggerDieSlamEvent(this); }
     } else {
       d.z = 0;
       if (d.timer <= 0) this.die = this.makeNextDie();
@@ -215,7 +224,8 @@ class DiceDropEngine {
       mode: 'dice_drop', phase: this.phase,
       timeLeft: Math.max(0, Number(this.timeLeft.toFixed(1))),
       dropCount: this.dropCount, banner: this.banner,
-      die: { ...this.die }, holes: this.holes, inkTiles: this.inkTiles,
+      die: { gx: this.die.gx, gy: this.die.gy, w: this.die.w, h: this.die.h, state: this.die.state, timer: this.die.timer, z: this.die.z, face: this.die.state === 'LANDED' ? this.die.face : null, rollA: this.die.rollA, rollB: this.die.rollB, rollC: this.die.rollC || 0 },
+      holes: this.holes, inkTiles: this.inkTiles,
       monsters: this.monsters, hazards: this.hazards, pickups: this.pickups,
       tieRolls: this.tieRolls, tieLoserId: this.tieLoserId,
       players: this.players.map(p => ({

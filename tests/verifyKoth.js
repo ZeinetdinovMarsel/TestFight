@@ -24,8 +24,8 @@ function runKothAndInfectTests() {
   for (let s = 0; s < 30; s++) eng.step(1 / 30);
   assert(p1.score >= 8, 'Standing on Crown Summit earns crown points (~12 pts/sec)');
 
-  p1.x = 0; p1.y = 0; p1.z = Shared.KOTH_CONST.CROWN_Z; p1.waveCd = 0;
-  p2.x = 35; p2.y = 0; p2.z = Shared.KOTH_CONST.CROWN_Z;
+  p1.alive = true; p1.x = 0; p1.y = 0; p1.z = Shared.KOTH_CONST.CROWN_Z; p1.waveCd = 0;
+  p2.alive = true; p2.shield = false; p2.x = 35; p2.y = 0; p2.z = Shared.KOTH_CONST.CROWN_Z; p2.vx = 0; p2.vy = 0; p2.vz = 0;
   eng.setInput('h1', { mx: 1, my: 0, yaw: 0, wave: true });
   eng.step(1 / 30);
   assert(p2.vx > 100 && p2.lastHitBy === 'h1', 'Wave [Q] must knock nearby enemies back');
@@ -61,8 +61,8 @@ function runKothAndInfectTests() {
   const survs = inf.players.filter(p => p.team === 'CT');
   assert.strictEqual(mutants.length, 1, 'Exactly 1 initial patient-zero Mutant');
   assert.strictEqual(survs.length, 2, 'Remaining players start as CT Survivors');
-  assert(mutants[0].wIdx === 0 && mutants[0].hp >= 200, 'Mutant spawns melee-only with bonus HP');
-
+  assert(mutants[0].wIdx === 0 && mutants[0].hp === 1000, 'Mutant must spawn melee-only with 1000 HP');
+  mutants[0].hp = 700;
   const m0 = mutants[0], v0 = survs[0];
   m0.spawnShield = 0; v0.spawnShield = 0;
   m0.x = inf.map.sites.A.x; m0.y = inf.map.sites.A.y; m0.z = 0; m0.yaw = 0; m0.pitch = 0; m0.fireCd = 0; m0.drawCd = 0;
@@ -70,6 +70,7 @@ function runKothAndInfectTests() {
   inf.setInput(m0.id, { cmds: [{ seq: 1, yaw: 0, pitch: 0, fire: true }] });
   inf.step(1 / 30);
   assert.strictEqual(v0.team, 'T', 'Killed survivor converts to Mutant team T');
+  assert.strictEqual(m0.hp, 850, 'Mutant kill heal must grant +150 HP up to 1000');
   assert(inf.tickEvents.some(ev => ev[0] === 11 && ev[1] === v0.idx), 'Infection event [11] emitted');
 
   m0.x = inf.map.sites.A.x; m0.y = inf.map.sites.A.y;

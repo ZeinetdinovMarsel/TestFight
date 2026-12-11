@@ -1,7 +1,7 @@
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./fpsGameModes'));
-  else root.PencilGameModes = factory(root.PencilFpsGameModes);
-})(typeof self !== 'undefined' ? self : this, function (fpsModes) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./fpsGameModes'), require('./partyGameModes'));
+  else root.PencilGameModes = factory(root.PencilFpsGameModes, root.PencilPartyGameModes);
+})(typeof self !== 'undefined' ? self : this, function (fpsModes, partyModes) {
   'use strict';
 
   const GAME_MODES = [
@@ -176,29 +176,29 @@
       countdown: { emoji: '  ', goText: 'БРОСОК!', tipHtml: 'Выбирай <b>Тихий</b> или <b>Псих-кубик</b> · Включай <b>Предметы</b> в нужный миг!' }
     },
     {
-      id: 'slots',
+      id: 'roulette',
       icon: '',
-      name: 'Слот-Замес',
-      tag: 'Вегас',
-      desc: 'Однорукий бандит + общий барабан, жадный ре-ролл, ограбление сейфа и долги!',
-      subTitleHtml: ' Слот-Замес · Общий барабан, жадные ре-роллы и камикадзе — <b>банкрот заказывает!</b>',
+      name: 'Колесо Хаоса',
+      tag: 'Чистый Рандом',
+      desc: 'Большое колесо событий, 16 плиток, мимики, молнии, Робин Гуд и карты хаоса — решает чистая удача!',
+      subTitleHtml: '2.5D Колесо Хаоса · Выбирай плитку, кидай карты хаоса и молись удаче — <b>крайний заказывает!</b>',
       controlsHint: [
-        '<b>2 личных + 1 общий барабан</b> — Одинаковая удача для всех!',
-        '<b>Ре-ролл или Сейф:</b> если половина прячется в Сейфе — их грабят!',
-        '<b>  [Щит]    777</b> — Долги ниже 0 зв. тоже считаются!',
-        '<b>5 раундов (Финал x2):</b> кто на дне — тот оплачивает заказ!'
+        '<b>Клик по плитке / WASD</b> — Выбор плитки из 16 (ищи золотую x2!)',
+        '<b>[Пробел / E]</b> — Использовать карту (Зонтик, Свап, Магнит, +1 и Щит)',
+        '<b>10 безумных ивентов колеса:</b> от Робин Гуда и Грозового Креста до Пиццы!',
+        '<b>7 раундов (Финал x2):</b> чистый рандом — заказывает последний!'
       ],
-      defaultDuration: 60,
-      defaultRounds: 5,
+      defaultDuration: 70,
+      defaultRounds: 7,
       roundsRange: null,
       roundsLabel: 'Раунды:',
       lobbySelector: 'none',
-      selectorTitle: 'Случайный режим — без прокачки пушек!',
-      randomBtnText: ' Случайный цвет',
+      selectorTitle: 'Чистый рандом — без прокачки!',
+      randomBtnText: 'Случайный цвет',
       defaultMap: { w: 1120, h: 660 },
       paperStyle: 'grid',
       hud: { bottomBar: 'modeHudBar', showMiniBoard: false, showLeaderBar: false, allowTouchLayer: false },
-      countdown: { emoji: '777', goText: 'КРУТИМ!', tipHtml: 'Не будь трусом в Сейфе — <b>перекручивай</b> или попадёшь на ограбление!' }
+      countdown: { emoji: 'КОЛЕСО ХАОСА', goText: 'КРУТИМ!', tipHtml: 'Жми на плитку (ищи <b>x2 звезду</b>) и активируй карты <b>[Пробел]</b>!' }
     },
     {
       id: 'derby',
@@ -225,6 +225,7 @@
       hud: { bottomBar: 'modeHudBar', showMiniBoard: false, showLeaderBar: false, allowTouchLayer: false },
       countdown: { emoji: '    ', goText: 'НА СТАРТ!', tipHtml: 'Ставь на зверя и кидай тайный <b>?-токен</b> в любую дорожку!' }
     },
+    ...(partyModes || []),
     {
       id: 'koth',
       icon: '',
@@ -234,9 +235,9 @@
       subTitleHtml: 'Царь Горы 3D · Держи золотую вершину и скидывай врагов в бездну — <b>отстающий заказывает!</b>',
       controlsHint: [
         '<b>WASD + Пробел</b> — Бег и прыжки по 3 уровням острова · <b>Мышь</b> — Поворот камеры',
-        '<b>[ЛКМ / E]</b> — Таран-рывок вперёд · <b>[ПКМ / Q]</b> — Круговая ударная волна',
-        '<b>Сжатие арены на 35с:</b> внешнее кольцо падает! Лидер получает +20% к отбросу',
-        '<b>Сферы усиления:</b> Перо (скорость), Утяжелитель (мега-отброс), Мыльный Щит'
+        '<b>[ЛКМ / F]</b> — Оружие (Бита / Черниломёт / Гарпун / Бомбомёт)',
+        '<b>[E]</b> — Таран-рывок вперёд · <b>[ПКМ / Q]</b> — Круговая ударная волна',
+        '<b>Сферы и Ящики:</b> Перо (скорость), Утяжелитель (мега-отброс), Мыльный Щит и оружие!'
       ],
       defaultDuration: 75,
       defaultRounds: null,

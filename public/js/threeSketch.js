@@ -124,9 +124,10 @@
     const g = c.getContext('2d');
     if (g) {
       g.fillStyle = '#fcf8ee'; g.fillRect(0, 0, 128, 128);
-      pencilFillRect(g, 0, 0, 128, 128, hexStr, seed, 0.04, 0.85);
-      pencilFillRect(g, 0, 86, 128, 42, 'rgba(38,30,48,0.34)', seed + 7, 0.03, 0.65);
-      if (accentHex) pencilFillRect(g, 16, 16, 96, 26, accentHex, seed + 13, 0.05, 0.85);
+      pencilFillRect(g, 0, 0, 128, 128, hexStr, seed, 0.08, 0.88);
+      pencilFillRect(g, 0, 74, 128, 54, 'rgba(38,30,48,0.28)', seed + 7, 0.07, 0.72);
+      pencilFillRect(g, 0, 0, 128, 128, 'rgba(38,30,48,0.14)', seed + 29, 0.04, 0.5);
+      if (accentHex) pencilFillRect(g, 16, 16, 96, 26, accentHex, seed + 13, 0.09, 0.88);
       g.strokeStyle = 'rgba(38,30,48,0.5)'; g.lineWidth = 1.4;
       g.strokeRect(3, 3, 122, 122);
     }
@@ -147,7 +148,8 @@
     const g = c.getContext('2d');
     if (g) {
       g.fillStyle = '#fdfaf0'; g.fillRect(0, 0, 128, 128);
-      pencilFillRect(g, 0, 0, 128, 128, pal.flrTop || '#d9c59d', 3, 0.025, 0.65);
+      pencilFillRect(g, 0, 0, 128, 128, pal.flrTop || '#d9c59d', 3, 0.055, 0.72);
+      pencilFillRect(g, 0, 0, 128, 128, pal.flrBot || 'rgba(38,30,48,0.12)', 9, 0.03, 0.45);
       g.strokeStyle = 'rgba(71, 85, 105, 0.24)'; g.lineWidth = 1;
       g.beginPath();
       for (let i = 0; i <= 128; i += 32) { g.moveTo(i + 0.5, 0); g.lineTo(i + 0.5, 128); g.moveTo(0, i + 0.5); g.lineTo(128, i + 0.5); }
@@ -173,9 +175,9 @@
     const g = c.getContext('2d');
     if (g) {
       g.fillStyle = '#fbf7ec'; g.fillRect(0, 0, 128, 64);
-      pencilFillRect(g, 0, 0, 128, 64, sk.base, 21, 0.06, 0.88);
-      pencilFillRect(g, 16, 4, 50, 56, sk.sec, 25, 0.07, 0.82);
-      pencilFillRect(g, 84, 12, 36, 40, sk.accent, 31, 0.07, 0.85);
+      pencilFillRect(g, 0, 0, 128, 64, sk.base, 21, 0.1, 0.9);
+      pencilFillRect(g, 16, 4, 50, 56, sk.sec, 25, 0.11, 0.86);
+      pencilFillRect(g, 84, 12, 36, 40, sk.accent, 31, 0.1, 0.88);
       g.strokeStyle = sk.ink; g.lineWidth = 1.6;
       g.beginPath(); g.moveTo(0, 18); g.lineTo(128, 18); g.moveTo(42, 0); g.lineTo(68, 64); g.stroke();
     }

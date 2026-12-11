@@ -10,17 +10,18 @@ function triggerDieSlamEvent(eng) {
   eng.dropCount++;
   const d = eng.die;
   d.state = 'LANDED';
-  d.timer = DICE_DROP_CFG.LINGER_SEC;
+  if (!d.face) d.face = eng.targetFace || 1;
+  d.timer = d.face === 6 ? 0.72 : (eng.timeLeft < 20 ? 0.85 : DICE_DROP_CFG.LINGER_SEC);
   d.z = 0;
   const cx = d.gx + 1, cy = d.gy + 1;
   eng.events.push({ type: 'dice_slam', x: 560, y: 360 });
 
   eng.players.forEach(p => {
-    if (p.gx >= d.gx - 0.18 && p.gx <= d.gx + 2.18 && p.gy >= d.gy - 0.18 && p.gy <= d.gy + 2.18) {
+    if (p.gx >= d.gx - 0.22 && p.gx <= d.gx + 2.22 && p.gy >= d.gy - 0.22 && p.gy <= d.gy + 2.22) {
       const dx = p.gx - cx || (Math.random() - 0.5);
       const dy = p.gy - cy || (Math.random() - 0.5);
       const len = Math.max(0.01, Math.hypot(dx, dy));
-      if (eng.hurtPlayer(p, 3, (dx / len) * 5.2, (dy / len) * 5.2, 1.15)) {
+      if (eng.hurtPlayer(p, 4, (dx / len) * 5.6, (dy / len) * 5.6, 1.3)) {
         eng.events.push({ type: 'dice_crush', playerId: p.id, x: 560, y: 360 });
       }
     }
@@ -29,40 +30,40 @@ function triggerDieSlamEvent(eng) {
   const ev = DICE_EVENTS[d.face] || DICE_EVENTS[1];
   eng.banner = `${ev.name} — ${ev.desc}`;
   if (d.face === 1) {
-    for (let i = 0; i < 6; i++) {
-      eng.hazards.push({ kind: 'lightning', gx: randInt(DICE_DROP_CFG.COLS) + 0.5, gy: randInt(DICE_DROP_CFG.ROWS) + 0.5, r: 0.65, waitT: 0.85, fired: false, life: 1.2 });
+    for (let i = 0; i < 9; i++) {
+      eng.hazards.push({ kind: 'lightning', gx: randInt(DICE_DROP_CFG.COLS) + 0.5, gy: randInt(DICE_DROP_CFG.ROWS) + 0.5, r: 0.72, waitT: 0.58 + (i % 3) * 0.14, fired: false, life: 1.05 });
     }
   } else if (d.face === 2) {
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 6; i++) {
       const hx = randInt(DICE_DROP_CFG.COLS), hy = randInt(DICE_DROP_CFG.ROWS);
-      if (Math.hypot(hx + 0.5 - cx, hy + 0.5 - cy) > 1.3 && !eng.holes.some(h => h.gx === hx && h.gy === hy)) {
-        eng.holes.push({ gx: hx, gy: hy, warnT: 0.75, life: 4.8 });
+      if (Math.hypot(hx + 0.5 - cx, hy + 0.5 - cy) > 1.0 && !eng.holes.some(h => h.gx === hx && h.gy === hy)) {
+        eng.holes.push({ gx: hx, gy: hy, warnT: 0.65, life: 6.2 });
       }
     }
   } else if (d.face === 3) {
-    const cap = Math.max(0, 6 - eng.monsters.length);
-    for (let i = 0; i < Math.min(3, cap); i++) {
-      const ang = (i / 3) * Math.PI * 2;
+    const cap = Math.max(0, 8 - eng.monsters.length);
+    for (let i = 0; i < Math.min(4, cap); i++) {
+      const ang = (i / 4) * Math.PI * 2;
       eng.monsters.push({
         id: `m_${eng.dropCount}_${i}`,
-        gx: clamp(cx + Math.cos(ang) * 1.3, 0.5, DICE_DROP_CFG.COLS - 0.5),
-        gy: clamp(cy + Math.sin(ang) * 1.2, 0.5, DICE_DROP_CFG.ROWS - 0.5),
-        life: 6.2, speed: 1.75 + i * 0.14
+        gx: clamp(cx + Math.cos(ang) * 1.25, 0.4, DICE_DROP_CFG.COLS - 0.4),
+        gy: clamp(cy + Math.sin(ang) * 1.15, 0.4, DICE_DROP_CFG.ROWS - 0.4),
+        life: 7.5, speed: 2.35 + i * 0.16
       });
     }
     eng.events.push({ type: 'dice_monster' });
   } else if (d.face === 4) {
-    eng.hazards.push({ kind: 'wave', gx: cx, gy: cy, r: 0.5, maxR: 3.4, waitT: 0.1, fired: false, life: 0.65 });
-    for (let i = 0; i < 5; i++) {
-      eng.inkTiles.push({ gx: randInt(DICE_DROP_CFG.COLS), gy: randInt(DICE_DROP_CFG.ROWS), life: 5.5 });
+    eng.hazards.push({ kind: 'wave', gx: cx, gy: cy, r: 0.5, maxR: 4.1, waitT: 0.05, fired: false, life: 0.72 });
+    for (let i = 0; i < 8; i++) {
+      eng.inkTiles.push({ gx: randInt(DICE_DROP_CFG.COLS), gy: randInt(DICE_DROP_CFG.ROWS), life: 6.5 });
     }
   } else if (d.face === 5) {
-    for (let i = 0; i < 7; i++) {
-      eng.hazards.push({ kind: 'mini_die', gx: randRange(0.5, DICE_DROP_CFG.COLS - 0.5), gy: randRange(0.5, DICE_DROP_CFG.ROWS - 0.5), r: 0.55, waitT: 0.75 + i * 0.08, fired: false, life: 1.35 });
+    for (let i = 0; i < 11; i++) {
+      eng.hazards.push({ kind: 'mini_die', gx: randRange(0.45, DICE_DROP_CFG.COLS - 0.45), gy: randRange(0.45, DICE_DROP_CFG.ROWS - 0.45), r: 0.6, waitT: 0.56 + i * 0.06, fired: false, life: 1.3 });
     }
   } else {
     eng.spawnPickup(5);
-    eng.players.forEach(p => { p.boostT = Math.max(p.boostT, 3.2); });
+    eng.players.forEach(p => { p.boostT = Math.max(p.boostT, 3.0); });
   }
 }
 

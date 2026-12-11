@@ -28,12 +28,12 @@
   ];
 
   const ARCHETYPES = [
-    { name: 'Небесный Серпантин', desc: 'Узкие S-повороты над бездной, трубы и прыжки через пропасти!', chunks: ['serpentine_narrows', 'sky_balcony', 'abyss_playground', 'tubes_zerog', 'rhino_storm'] },
-    { name: 'Расколотые Острова', desc: 'Острова, боковые рампы, верхние мосты и карусели над пропастью!', chunks: ['split_islands', 'abyss_playground', 'tiptoe_temple', 'sky_balcony', 'door_turnstile'] },
-    { name: 'Пресс-Комбинат', desc: 'Бешеные конвейеры, сжимающие прессы, катки и выстрелы ядер!', chunks: ['conveyor_factory', 'door_turnstile', 'yeetus_cannons', 'serpentine_narrows', 'sky_balcony'] },
-    { name: 'Шторм Носорогов', desc: 'Разъярённые носороги, пилы, валуны и обходные небесные мостики!', chunks: ['rhino_storm', 'yeetus_cannons', 'split_islands', 'tubes_zerog', 'serpentine_narrows'] },
-    { name: 'Храм Хрупких Троп', desc: 'Тайные тропы Tip-Toe, фальшивые двери, турникеты и батуты!', chunks: ['tiptoe_temple', 'door_turnstile', 'serpentine_narrows', 'abyss_playground', 'tubes_zerog'] },
-    { name: 'Мега-Марафон', desc: 'Длинный микс из 8 уникальных секций со всеми ловушками сразу!', chunks: ['serpentine_narrows', 'split_islands', 'conveyor_factory', 'rhino_storm', 'tiptoe_temple', 'yeetus_cannons', 'door_turnstile', 'sky_balcony', 'abyss_playground', 'tubes_zerog'] }
+    { name: 'Небесный Серпантин', desc: 'Узкие S-повороты над бездной, трубы и прыжки через пропасти!', chunks: ['serpentine_narrows', 'sky_balcony', 'wind_zigzag', 'tubes_zerog', 'rhino_storm'] },
+    { name: 'Расколотые Острова', desc: 'Острова, хрупкие мосты, боковые рампы и карусели над пропастью!', chunks: ['split_islands', 'hex_bridge', 'abyss_playground', 'tiptoe_temple', 'door_turnstile'] },
+    { name: 'Пресс-Комбинат', desc: 'Бешеные конвейеры, сжимающие прессы, лазеры, катки и выстрелы ядер!', chunks: ['conveyor_factory', 'laser_piston', 'door_turnstile', 'yeetus_cannons', 'sky_balcony'] },
+    { name: 'Шторм Носорогов', desc: 'Разъярённые носороги, пилы, валуны, ветер и небесные мостики!', chunks: ['rhino_storm', 'yeetus_cannons', 'wind_zigzag', 'split_islands', 'tubes_zerog'] },
+    { name: 'Храм Хрупких Троп', desc: 'Тайные тропы Tip-Toe, хрупкие мостики, фальшивые двери и лазеры!', chunks: ['tiptoe_temple', 'hex_bridge', 'laser_piston', 'door_turnstile', 'abyss_playground'] },
+    { name: 'Мега-Марафон', desc: 'Длинный микс из 8 секций со всеми новыми ловушками и ветрами!', chunks: ['serpentine_narrows', 'split_islands', 'hex_bridge', 'laser_piston', 'wind_zigzag', 'conveyor_factory', 'rhino_storm', 'tiptoe_temple', 'yeetus_cannons', 'door_turnstile', 'sky_balcony', 'abyss_playground', 'tubes_zerog'] }
   ];
 
   function generateProceduralCourse(seed = Date.now()) {
@@ -64,7 +64,7 @@
     const entryTop = rnd() > 0.5;
     out.walls.push({ x: 295, y: entryTop ? 32 : 235, w: 34, h: 393 });
 
-    const count = arch.chunks.length >= 8 ? 7 : 6;
+    const count = arch.chunks.length >= 10 ? 7 : 6;
     let curX = 390;
     let prevType = '';
 

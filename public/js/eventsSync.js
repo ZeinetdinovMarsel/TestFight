@@ -53,7 +53,12 @@
     slot_jackpot: { sound: 'slotJackpot', shake: 4.0, p: ['#facc15', 18, 170] },
     bet_lock: { sound: 'betLock' },
     derby_whistle: { sound: 'derbyWhistle' },
-    banana_slip: { sound: 'bananaSlip', p: ['#facc15', 10, 120] }
+    banana_slip: { sound: 'bananaSlip', p: ['#facc15', 10, 120] },
+    koth_dash: { sound: 'shove', self: true },
+    koth_wave: { sound: 'boom', shake: 3.2 },
+    koth_fire: { sound: 'whiff', self: true },
+    koth_hit: { sound: 'hit', shake: 2.6 },
+    goal: { sound: 'slotJackpot', shake: 4.5, p: ['#facc15', 20, 180] }
   };
 
   function handleServerEvent(ev) {

@@ -181,9 +181,15 @@ function runFallGuysTests() {
   }
   assert(sawRhinoAimOrCharge, 'Mechanical rhino must lock on and charge runners');
 
-  // Test Fall Guys v2 procedural biomes, archetypes variety & sideways axis:'y' ramps
+  // Test Fall Guys v2 procedural biomes, new chunks (hex_bridge/laser_piston/wind_zigzag), archetypes variety & sideways axis:'y' ramps
   const { BIOMES, ARCHETYPES } = require('../shared/fallguysGenerator');
+  const CHUNKS = require('../shared/fallguysGenChunks');
   assert(BIOMES.length >= 5 && ARCHETYPES.length >= 6, 'Generator must expose 5 biomes and 6 archetypes');
+  const testOut = { pits: [], walls: [], bumpers: [], spinners: [], tiles: [], lasers: [], punchers: [], sawblades: [], trampolines: [], sweeperBars: [], elevations: [], ramps: [], conveyors: [], fans: [], flippers: [] };
+  CHUNKS.addChunk('hex_bridge', testOut, 500, 500, () => 0.4, a => a[0]);
+  CHUNKS.addChunk('laser_piston', testOut, 1100, 500, () => 0.4, a => a[0]);
+  CHUNKS.addChunk('wind_zigzag', testOut, 1700, 500, () => 0.4, a => a[0]);
+  assert(testOut.tiles.length >= 1 && testOut.sweeperBars.length >= 1 && testOut.lasers.length >= 2 && testOut.punchers.length >= 2 && testOut.fans.length >= 2, 'New procedural chunks hex_bridge, laser_piston, wind_zigzag must populate course obstacles');
   const seenNames = new Set(), seenPalettes = new Set();
   for (let sd = 1; sd <= 12; sd++) {
     const gc = Shared.buildFallCourse('procedural_1', sd * 4999);

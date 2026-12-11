@@ -50,7 +50,8 @@
     sk.addInkEdges(outerRing, 24);
     root.add(outerRing);
 
-    const midTex = sk.makePencilBodyTexture('#93c5fd', '#60a5fa', 21);
+    const midTex = sk.makePencilBodyTexture('#93c5fd', '#60a5fa', 21).clone();
+    midTex.repeat.set(5, 2); midTex.needsUpdate = true; midTex.userData.cached = true;
     const midTier = new THREE.Mesh(
       new THREE.CylinderGeometry(KOTH_CONST.MID_R, KOTH_CONST.MID_R - 6, 20, 24),
       sk.toonMat(0xffffff, { map: midTex })
@@ -59,7 +60,8 @@
     sk.addInkEdges(midTier, 24);
     root.add(midTier);
 
-    const crownTex = sk.makePencilBodyTexture('#facc15', '#f59e0b', 31);
+    const crownTex = sk.makePencilBodyTexture('#facc15', '#f59e0b', 31).clone();
+    crownTex.repeat.set(3, 1); crownTex.needsUpdate = true; crownTex.userData.cached = true;
     const crownTier = new THREE.Mesh(
       new THREE.CylinderGeometry(KOTH_CONST.CROWN_R, KOTH_CONST.CROWN_R - 4, 22, 22),
       sk.toonMat(0xffffff, { map: crownTex })
@@ -85,12 +87,17 @@
   function makeCrownMesh() {
     const sk = App.threeSketch;
     const g = new THREE.Group();
-    const base = new THREE.Mesh(
-      new THREE.CylinderGeometry(11, 9, 8, 6),
-      sk.toonMat(0xffffff, { map: sk.makePencilBodyTexture('#facc15', '#b45309', 41) })
-    );
+    const cMat = sk.toonMat(0xffffff, { map: sk.makePencilBodyTexture('#facc15', '#b45309', 41) });
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(11, 9, 6, 6), cMat);
     sk.addInkEdges(base, 20);
     g.add(base);
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(2.6, 7.5, 4), cMat);
+      tip.position.set(Math.cos(a) * 8.2, 6.2, Math.sin(a) * 8.2);
+      sk.addInkEdges(tip, 20);
+      g.add(tip);
+    }
     return g;
   }
 
@@ -126,10 +133,21 @@
     visorCrown.visible = false;
 
     const shield = new THREE.Mesh(
-      new THREE.SphereGeometry(24, 12, 10),
-      new THREE.MeshBasicMaterial({ color: 0xa855f7, wireframe: true, transparent: true, opacity: 0.45 })
+      new THREE.IcosahedronGeometry(23, 1),
+      sk.toonMat(0xffffff, { map: sk.makePencilBodyTexture('#a855f7', '#e9d5ff', 47), transparent: true, opacity: 0.35 })
     );
+    sk.addInkEdges(shield, 18);
     shield.position.y = 22; shield.visible = false;
+
+    const heavyRing = new THREE.Mesh(
+      new THREE.RingGeometry(18, 24, 16),
+      new THREE.MeshBasicMaterial({ color: 0xf97316, side: THREE.DoubleSide, transparent: true, opacity: 0.72 })
+    );
+    heavyRing.rotation.x = -Math.PI / 2; heavyRing.position.y = 2; heavyRing.visible = false;
+
+    const handSlot = new THREE.Group();
+    handSlot.position.set(13, 21, -2);
+    if (App.threeKothFx) handSlot.add(App.threeKothFx.makeWeaponProp('bat'));
 
     const chute = new THREE.Mesh(
       new THREE.SphereGeometry(24, 12, 6, 0, Math.PI * 2, 0, Math.PI * 0.5),
@@ -140,9 +158,9 @@
     const label = sk.makeLabelSprite(p.name || 'P', 'rgba(255,253,245,0.92)', '#1e293b');
     label.position.y = 56; label.scale.set(42, 10, 1);
 
-    grp.add(body, head, footL, footR, visorCrown, shield, chute, label);
+    grp.add(body, head, footL, footR, visorCrown, shield, heavyRing, handSlot, chute, label);
     root.add(grp);
-    return { grp, footL, footR, visorCrown, shield, chute, prevX: p.x, prevY: p.y, stride: 0 };
+    return { grp, footL, footR, visorCrown, shield, heavyRing, handSlot, curWep: 'bat', chute, prevX: p.x, prevY: p.y, stride: 0 };
   }
 
   function renderFrame(renderer, scene, camera, _modeState, nowPerf, dt) {
@@ -187,6 +205,17 @@
       rec.visorCrown.visible = p.id === snap.leaderId;
       rec.visorCrown.rotation.y = nowSec * 2.5;
       rec.shield.visible = Boolean(p.shield);
+      if (rec.shield.visible) rec.shield.rotation.y += dt * 1.8;
+      rec.heavyRing.visible = Boolean(p.heavyOn || p.dashOn);
+      rec.heavyRing.material.color.setHex(p.dashOn ? 0x38bdf8 : 0xf97316);
+      if (p.weaponId && p.weaponId !== rec.curWep && App.threeKothFx) {
+        rec.curWep = p.weaponId;
+        while (rec.handSlot.children.length) {
+          const ch = rec.handSlot.children[0]; rec.handSlot.remove(ch); App.threeSketch.disposeTree(ch);
+        }
+        rec.handSlot.add(App.threeKothFx.makeWeaponProp(p.weaponId));
+      }
+      rec.handSlot.rotation.x = p.swingOn ? Math.sin(nowSec * 28) * 1.15 - 0.5 : (p.dashOn ? -0.6 : 0);
       rec.chute.visible = Boolean(p.chute);
     });
     fighters.forEach((rec, id) => { if (!activeIds.has(id)) rec.grp.visible = false; });
@@ -233,6 +262,7 @@
       m.material.opacity = Math.max(0, 0.85 * (1 - pr));
     }
 
+    if (App.threeKothFx) App.threeKothFx.syncExtras(root, snap, nowSec);
     const camYaw = state.modeState.kothYaw ?? (me ? me.yaw : 0);
     const tx = me && me.alive ? me.x : 0;
     const ty = me && me.alive ? Math.max(0, me.z || 0) : KOTH_CONST.CROWN_Z;
@@ -251,6 +281,7 @@
     fighters.clear();
     orbPool.length = 0;
     wavePool.length = 0;
+    if (App.threeKothFx) App.threeKothFx.clear();
     outerRing = null; centerCrown = null;
     if (root && scene) { scene.remove(root); App.threeSketch.disposeTree(root); root = null; }
   }

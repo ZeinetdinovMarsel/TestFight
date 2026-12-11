@@ -61,7 +61,13 @@
       led.position.set(0.06, 0.045, -0.03); led.name = 'c4Led'; root.add(led);
       muzzleNode.position.set(0, 0.05, -0.15);
     } else if (wIdx === 0 && isMutant) {
-      for (const sx of [-0.065, 0, 0.065]) part(root, 0.022, 0.03, 0.38, sx, 0.01, -0.24, sk.toonMat(0xa855f7), -0.18, 0, sx * 1.4);
+      const clawMat = sk.toonMat(0xffffff, { map: sk.makeSkinTexture('mutant', true) });
+      part(root, 0.09, 0.05, 0.14, 0, 0, -0.06, clawMat);
+      for (const sx of [-0.055, 0, 0.055]) {
+        const blade = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.36, 5), clawMat);
+        blade.position.set(sx, 0.02, -0.26); blade.rotation.set(-Math.PI * 0.56, 0, -sx * 1.4);
+        sk.addInkOutline(blade, 1.15, 0x261e30); root.add(blade);
+      }
       muzzleNode.position.set(0, 0.02, -0.45);
     } else if (wIdx === 0) {
       part(root, 0.03, 0.046, 0.13, 0, -0.02, 0.04, darkMat, 0.15);

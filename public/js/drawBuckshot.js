@@ -7,7 +7,7 @@
 
   const INK = '#261e30';
   let gunAngle = -Math.PI * 0.5;
-  let lastShotBanner = '';
+  const fxState = () => (App.buckshotFx ? App.buckshotFx.state : { recoil: 0, flashT: 0 });
 
   function inkHatch(pts, col, pat, stroke = INK, lw = 2.2) {
     const v = (state.sketchFrame || 0) % 3;
@@ -113,44 +113,47 @@
     ctx.restore();
   }
 
-  function drawRevolver25D(snap, nowSec) {
+  function drawRevolver25D(snap, nowSec, hovered) {
     const actor = (snap.players || []).find(p => p.id === snap.activeId);
     let desired = gunAngle;
     if (snap.phase === 'RESOLVE' && snap.lastAction && snap.lastAction.targetId) {
       const tgt = snap.players.find(p => p.id === snap.lastAction.targetId);
       if (tgt) desired = Math.atan2(tgt.y - 365, tgt.x - 560);
     } else if (actor) {
-      const hovered = buckshotHitTestSeat(mouse.x, mouse.y, snap);
       const tgt = (hovered && snap.activeId === state.myId) ? hovered : actor;
       desired = Math.atan2(tgt.y - 365, tgt.x - 560);
     }
     const diff = Math.atan2(Math.sin(desired - gunAngle), Math.cos(desired - gunAngle));
-    gunAngle += diff * 0.22;
+    gunAngle += diff * 0.24;
+
+    if (snap.activeId === state.myId && snap.phase === 'TURN_DECIDE' && hovered && !hovered.ko) {
+      ctx.save(); ctx.strokeStyle = hovered.id === state.myId ? '#d97706' : '#dc2626';
+      ctx.lineWidth = 2.4; ctx.setLineDash([8, 6]);
+      ctx.beginPath(); ctx.moveTo(560, 365); ctx.lineTo(hovered.x, hovered.y); ctx.stroke();
+      ctx.restore();
+    }
 
     ctx.save();
-    ctx.translate(560, 365);
+    ctx.translate(560 - Math.cos(gunAngle) * fxState().recoil, 365 - Math.sin(gunAngle) * fxState().recoil);
     ctx.rotate(gunAngle);
     if (snap.sawed) {
       ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2.4; ctx.setLineDash([5, 4]);
       ctx.beginPath(); ctx.ellipse(18, 0, 68, 28, 0, 0, Math.PI * 2); ctx.stroke();
       ctx.setLineDash([]);
     }
-    // 2.5D shadow under revolver
     ctx.fillStyle = 'rgba(30,27,36,0.22)';
     ctx.beginPath(); ctx.ellipse(4, 12, 54, 14, 0, 0, Math.PI * 2); ctx.fill();
-    // Wooden grip + steel cylinder + barrel (cut shorter when sawed!)
     const bLen = snap.sawed ? 46 : 74;
     inkHatch([[-48, -6], [-20, -10], [-24, 18], [-54, 14]], '#b45309', 808, INK, 2.1);
     inkHatch([[-20, -14], [12, -14], [12, 12], [-20, 12]], '#94a3b8', 809, INK, 2.2);
     inkHatch([[12, -8], [bLen, -7], [bLen, 4], [12, 5]], '#cbd5e1', snap.sawed ? 812 : 810, INK, 2.2);
-    // Chamber flutes
     ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.6;
     ctx.beginPath(); ctx.moveTo(-16, -6); ctx.lineTo(8, -6); ctx.moveTo(-16, 4); ctx.lineTo(8, 4); ctx.stroke();
 
-    if (snap.phase === 'RESOLVE' && snap.lastAction && snap.lastAction.kind === 'shot') {
-      const burstCol = snap.lastAction.result === 'live' ? '#ef4444' : '#38bdf8';
-      const pulse = 18 + Math.sin(nowSec * 36) * 6;
-      inkHatch([[bLen, -6], [bLen + pulse, -14], [bLen + pulse * 0.7, 0], [bLen + pulse, 12], [bLen, 5]], burstCol, 811, INK, 1.8);
+    if (fxState().flashT > 0 && snap.lastAction && snap.lastAction.kind === 'shot') {
+      const live = snap.lastAction.result === 'live';
+      const pulse = (live ? 36 : 16) * (0.6 + 0.4 * Math.sin(nowSec * 36));
+      inkHatch([[bLen, -8], [bLen + pulse, -18], [bLen + pulse * 0.72, 0], [bLen + pulse, 16], [bLen, 6]], live ? '#f97316' : '#38bdf8', 811, INK, 2);
     }
     ctx.restore();
   }
@@ -235,14 +238,10 @@
     ctx.restore();
   }
 
-  function drawBuckshotScene(snap, nowSec) {
+  function drawBuckshotScene(snap, nowSec, dt = 0.016) {
     if (!snap || snap.mode !== 'buckshot') return;
-    if (snap.banner && snap.banner !== lastShotBanner) {
-      lastShotBanner = snap.banner;
-    }
     drawTable25D();
     drawShellTray(snap);
-
     const players = snap.players || [];
     const cont = players.filter(p => p.inContention !== false);
     const minS = cont.length ? Math.min(...cont.map(p => p.stars)) : 0;
@@ -253,16 +252,19 @@
       const isMe = p.id === state.myId;
       const isLoser = p.inContention !== false && p.stars === minS;
       drawSeatedPlayer(p, isActive, isMe, hovered && hovered.id === p.id, isLoser, snap, nowSec || 0);
+      if (isActive && snap.phase === 'TURN_DECIDE') {
+        ctx.save(); ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(p.x, p.y + 28, 42 + Math.sin((nowSec || 0) * 8) * 3, 16, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
     });
 
-    drawRevolver25D(snap, nowSec || 0);
+    drawRevolver25D(snap, nowSec || 0, hovered);
+    if (App.buckshotFx) App.buckshotFx.stepAndDraw(snap, dt);
 
-    // Top chalkboard banner in inked comic strip
     ctx.save(); ctx.translate(560, 48);
     inkHatch([[-330, -22], [330, -22], [326, 20], [-326, 20]], '#fffdf4', 840, INK, 2.2);
-    ctx.font = 'bold 16px "Comic Sans MS", cursive';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = INK;
+    ctx.font = 'bold 16px "Comic Sans MS", cursive'; ctx.textAlign = 'center'; ctx.fillStyle = INK;
     ctx.fillText(snap.banner || 'Блеф-Револьвер', 0, 5);
     ctx.restore();
   }

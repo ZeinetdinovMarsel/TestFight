@@ -160,7 +160,6 @@
       if (gs.active) {
         ctx.fillStyle = 'rgba(244, 114, 182, 0.55)';
         ctx.beginPath(); ctx.ellipse(sx, sy - 24, gs.r * 0.6, 22, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('', sx, sy - 18);
       }
     });
 

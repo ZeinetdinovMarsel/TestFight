@@ -60,6 +60,8 @@ function applyItemAction(eng, actor, slotIdx, targetId) {
     eng.discarded.push(popped);
     eng.peekedById = null;
     eng.peekedShell = null;
+    eng.actionSeq = (eng.actionSeq || 0) + 1;
+    eng.events.push({ type: 'shell_eject', shell: popped, playerId: actor.id, x: actor.x, y: actor.y });
     const lbl = popped === 'live' ? 'БОЕВОЙ' : 'ХОЛОСТОЙ';
     eng.banner = `${actor.name} сбросил патрон: ${lbl}!`;
     eng.lastAction = { kind: 'eject', actorId: actor.id, targetId: null, result: popped, dmg: 0, text: `Сброшен: ${lbl}` };
@@ -78,8 +80,10 @@ function resolveShotAction(eng, actor, targetId) {
   eng.peekedById = null;
   eng.peekedShell = null;
   const dmg = shell === 'live' ? (eng.sawed ? 2 : 1) : 0;
+  const wasSawed = eng.sawed;
   eng.sawed = false;
   let keepTurn = false;
+  eng.actionSeq = (eng.actionSeq || 0) + 1;
 
   if (shell === 'live') {
     target.hp = Math.max(0, target.hp - dmg);
@@ -92,13 +96,13 @@ function resolveShotAction(eng, actor, targetId) {
     eng.events.push({ type: 'shot_live', playerId: actor.id, targetId: target.id, x: target.x, y: target.y });
     const msg = isSelf ? `${actor.name} подстрелил СЕБЯ (-${dmg} HP)!` : `${actor.name} попал в ${target.name} (-${dmg} HP)!`;
     eng.banner = msg;
-    eng.lastAction = { kind: 'shot', actorId: actor.id, targetId: target.id, result: 'live', dmg, text: msg };
+    eng.lastAction = { kind: 'shot', actorId: actor.id, targetId: target.id, result: 'live', dmg, sawed: wasSawed, isSelf, text: msg };
   } else {
     if (isSelf) { actor.stars += 2; keepTurn = true; }
     eng.events.push({ type: 'shot_blank', playerId: actor.id, targetId: target.id, x: target.x, y: target.y });
     const msg = isSelf ? 'ЩЁЛК! Холостой в себя: +2 зв. и ещё ход!' : `ЩЁЛК! Холостой в ${target.name} — ход переходит!`;
     eng.banner = msg;
-    eng.lastAction = { kind: 'shot', actorId: actor.id, targetId: target.id, result: 'blank', dmg: 0, text: msg };
+    eng.lastAction = { kind: 'shot', actorId: actor.id, targetId: target.id, result: 'blank', dmg: 0, sawed: wasSawed, isSelf, text: msg };
   }
 
   eng.phase = 'RESOLVE';

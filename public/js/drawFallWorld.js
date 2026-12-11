@@ -93,7 +93,6 @@
         ctx.beginPath(); ctx.ellipse(sx, sy + 6, rr, rr * T, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#38bdf8';
         ctx.beginPath(); ctx.ellipse(sx, sy - (tr.bounceT > 0 ? 9 : 4), rr, rr * T, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.font = '15px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('', sx, sy - 1);
       });
     });
 
@@ -145,7 +144,6 @@
         ctx.setLineDash([]);
         ctx.fillStyle = 'rgba(34, 211, 238, 0.42)'; ctx.strokeStyle = '#0e7490'; ctx.lineWidth = 2.2;
         ctx.beginPath(); ctx.ellipse(ax, ay, tb.r, tb.r * 0.72, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.font = '16px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('', ax, ay + 5);
         ctx.restore();
       });
     });

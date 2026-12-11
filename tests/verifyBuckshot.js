@@ -74,6 +74,7 @@ function runBuckshotTests() {
   vm.createContext(sbx);
   const root = path.resolve(__dirname, '..');
   vm.runInContext(fs.readFileSync(path.join(root, 'public/js/modeRegistry.js'), 'utf8'), sbx);
+  vm.runInContext(fs.readFileSync(path.join(root, 'public/js/drawBuckshotFx.js'), 'utf8'), sbx);
   vm.runInContext(fs.readFileSync(path.join(root, 'public/js/drawBuckshot.js'), 'utf8'), sbx);
   vm.runInContext(fs.readFileSync(path.join(root, 'public/js/buckshotUi.js'), 'utf8'), sbx);
   const snap = botEng.getSnapshot('b1');

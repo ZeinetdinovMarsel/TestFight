@@ -142,7 +142,7 @@
       if (driver && driver.onCanvasMove) driver.onCanvasMove(mouse.x, mouse.y, state);
     });
     canvas.addEventListener('mouseenter', e => updateMouseCoords(e.clientX, e.clientY));
-    canvas.addEventListener('mouseleave', () => { mouse.inside = false; mouse.down = false; state.modeState.hoverTarget = -1; });
+    canvas.addEventListener('mouseleave', () => { mouse.inside = false; mouse.down = false; state.rouletteHoverTile = -1; state.modeState.hoverTarget = -1; });
     canvas.addEventListener('mousedown', e => {
       SoundFX.unlock();
       if (Date.now() - lastTouchTapAt < 450) return;

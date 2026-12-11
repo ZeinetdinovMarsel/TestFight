@@ -27,6 +27,7 @@ class BuckshotEngine {
     this.discarded = [];
     this.turnIdx = 0;
     this.turnSeq = 0;
+    this.actionSeq = 0;
     this.sawed = false;
     this.peekedById = null;
     this.peekedShell = null;
@@ -217,7 +218,7 @@ class BuckshotEngine {
       mode: 'buckshot',
       round: this.chamberRound, roundsTotal: this.chambersTotal,
       phase: this.phase, phaseTimer: Math.max(0, Number(this.phaseTimer.toFixed(2))),
-      activeId: actor ? actor.id : null, turnSeq: this.turnSeq,
+      activeId: actor ? actor.id : null, turnSeq: this.turnSeq, actionSeq: this.actionSeq,
       sawed: this.sawed, liveLeft, blankLeft: this.chamber.length - liveLeft,
       chamberTotal: this.chamber.length,
       initialLive: this.chamberInitialLive, initialBlank: this.chamberInitialBlank,

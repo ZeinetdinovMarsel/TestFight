@@ -154,7 +154,8 @@
     if (!isDm && p.team === cam.team && fallT === 0) {
       const bw = Math.max(24, w * 0.9);
       ctx.fillStyle = '#0f172a'; ctx.fillRect(sx - bw * 0.5, yTop - 10, bw, 4);
-      ctx.fillStyle = '#22c55e'; ctx.fillRect(sx - bw * 0.5, yTop - 10, bw * Math.max(0, Math.min(1, p.hp / 100)), 4);
+      const maxHp = p.team === 'T' && cam.modeId === 'fps_infect' ? 1000 : 100;
+      ctx.fillStyle = '#22c55e'; ctx.fillRect(sx - bw * 0.5, yTop - 10, bw * Math.max(0, Math.min(1, p.hp / maxHp)), 4);
     }
     ctx.restore();
   }

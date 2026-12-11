@@ -53,7 +53,7 @@ function runThreeTests() {
   for (const rel of [
     'fpsTextures.js', 'fpsFx.js', 'fpsNetcode.js', 'modeRegistry.js',
     'threeSketch.js', 'threeFpsWeapons.js', 'threeFpsMap.js',
-    'threeFpsPlayers.js', 'threeFpsFx.js', 'threeFps.js', 'threePartyKoth.js', 'kothUi.js'
+    'threeFpsPlayers.js', 'threeFpsFx.js', 'threeFps.js', 'threePartyKothFx.js', 'threePartyKoth.js', 'kothUi.js'
   ]) {
     vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../public/js', rel), 'utf8'), win, { filename: rel });
   }

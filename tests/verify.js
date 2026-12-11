@@ -16,11 +16,14 @@ const { runFallGuysTests } = require('./verifyFallguys');
 const { runBuckshotTests } = require('./verifyBuckshot');
 const { runDiceDropTests } = require('./verifyDiceDrop');
 const { runBoardTests } = require('./verifyBoard');
-const { runSlotsTests } = require('./verifySlots');
+const { runRouletteTests } = require('./verifyRoulette');
 const { runDerbyTests } = require('./verifyDerby');
 const { runFpsTests } = require('./verifyFps');
 const { runThreeTests } = require('./verifyThree');
 const { runKothAndInfectTests } = require('./verifyKoth');
+const { runMkFightTests } = require('./verifyMkFight');
+const { runFootballTests } = require('./verifyFootball');
+const { runMindLuckTests } = require('./verifyMindLuck');
 const { runP2pTests } = require('./verifyP2p');
 const { runSyncSplitTests } = require('./verifySyncSplit');
 const Shared = require('../shared/constants');
@@ -188,8 +191,11 @@ async function testLiveServerAndWebSocket() {
       ['buckshot', { action: 'bluff', claim: 'live' }, s => assert(s.liveLeft >= 1 && s.blankLeft >= 1)],
       ['dice_drop', { moveX: 1, moveY: 0, dash: true }, s => assert(s.die && s.players.length === 2)],
       ['board', { dieChoice: 'chaos', useItem: false }, s => assert.strictEqual(s.tiles.length, 28)],
-      ['slots', { action: 'respin', reelIdx: 0 }, s => assert.strictEqual(s.players[0].reels.length, 2)],
+      ['roulette', { tileIdx: 7, useCard: false }, s => assert.strictEqual(s.tiles.length, 16)],
       ['derby', { betLane: 2, tokenLane: 4 }, s => assert.strictEqual(s.racers.length, 5)],
+      ['mk_fight', { mx: 1, light: true }, s => assert.strictEqual(s.fighters.length, 2)],
+      ['football', { mx: 1, my: 0, kick: true }, s => assert.strictEqual(s.players.length, 2)],
+      ['mind_luck', { val: 28, lock: true }, s => assert.strictEqual(s.players.length, 2)],
       ['fps_dm', { cmds: [{ seq: 1, fwd: 1, yaw: 0.4, pitch: 0 }] }, (s, cd) => assert.strictEqual(cd.fpsMode, 'fps_dm')],
       ['fps_gg', { cmds: [{ seq: 1, fwd: 1, yaw: 0.4, pitch: 0 }] }, (s, cd) => { assert.strictEqual(cd.fpsMode, 'fps_gg'); assert(Array.isArray(s.gl), 'GG gl'); }],
       ['fps_loot', { cmds: [{ seq: 1, fwd: 1, yaw: 0.4, pitch: 0 }] }, (s, cd) => { assert.strictEqual(cd.fpsMode, 'fps_loot'); assert(Array.isArray(s.g) && s.g.length > 0, 'Loot g'); }]
@@ -268,11 +274,14 @@ function assertJsLineLimits(dir) {
     runBuckshotTests();
     runDiceDropTests();
     runBoardTests();
-    runSlotsTests();
+    runRouletteTests();
     runDerbyTests();
     runFpsTests();
     runThreeTests();
     runKothAndInfectTests();
+    runMkFightTests();
+    runFootballTests();
+    runMindLuckTests();
     await runP2pTests();
     await runSyncSplitTests();
     await testLiveServerAndWebSocket();

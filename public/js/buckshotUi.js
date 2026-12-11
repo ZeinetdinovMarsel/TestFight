@@ -111,7 +111,10 @@
   registerMode('buckshot', {
     onReset() { selectedTargetId = null; },
     sendInput() {},
-    drawScene(dt, nowSec, snap) { if (App.drawBuckshotScene) App.drawBuckshotScene(snap, nowSec); },
+    drawScene(dt, nowSec, snap) {
+      if (App.drawBuckshotScene) App.drawBuckshotScene(snap, nowSec, dt);
+      if (App.drawEffectsAndParticles) App.drawEffectsAndParticles(dt || 0.016);
+    },
     onKeyDown(e) {
       if (e.code === 'KeyS') { sendShot(state.myId); return true; }
       if (e.code === 'Digit1') { sendUseItem(0); return true; }

@@ -31,10 +31,10 @@
   function buildSoldierModel(team, colHex, isMutant) {
     const sk = App.threeSketch, grp = new THREE.Group();
     const tCol = isMutant ? '#9333ea' : (team === 'CT' ? '#2563eb' : '#ea580c');
-    const pantsCol = isMutant ? '#581c87' : (team === 'CT' ? '#1e3a8a' : '#78350f');
+    const pantsCol = isMutant ? '#4c1d95' : (team === 'CT' ? '#1e3a8a' : '#78350f');
     const vestMat = pencilMat(tCol, 11, '#1e293b'), clothMat = pencilMat(colHex || tCol, 17);
     const darkMat = pencilMat(pantsCol, 23), bootMat = pencilMat('#1e293b', 27);
-    const skinMat = pencilMat(isMutant ? '#c084fc' : '#fde6c4', 29);
+    const skinMat = isMutant ? sk.toonMat(0xffffff, { map: sk.makeSkinTexture('mutant', true) }) : pencilMat('#fde6c4', 29);
 
     const torso = new THREE.Mesh(new THREE.BoxGeometry(16, 19, 11), vestMat);
     torso.position.y = 26.5; sk.addInkEdges(torso, 24); grp.add(torso);
@@ -83,8 +83,13 @@
     const shield = new THREE.Mesh(new THREE.SphereGeometry(26, 12, 10), new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.38 }));
     shield.position.y = 26; shield.visible = false;
 
-    grp.add(legL, legR, armL, gunPivot, c4Pack, shield);
-    return { grp, head, legL, legR, armL, gunPivot, gunSlot, c4Pack, shield };
+    const hpBarBg = new THREE.Mesh(new THREE.BoxGeometry(24, 3, 2.2), new THREE.MeshBasicMaterial({ color: 0x1e293b }));
+    hpBarBg.position.y = 53; hpBarBg.visible = false;
+    const hpBarFill = new THREE.Mesh(new THREE.BoxGeometry(22, 2.2, 2.6), new THREE.MeshBasicMaterial({ color: 0xa855f7 }));
+    hpBarFill.position.y = 53; hpBarFill.visible = false;
+
+    grp.add(legL, legR, armL, gunPivot, c4Pack, shield, hpBarBg, hpBarFill);
+    return { grp, head, legL, legR, armL, gunPivot, gunSlot, c4Pack, shield, hpBarBg, hpBarFill };
   }
 
   function makeCorpse() {
@@ -151,6 +156,13 @@
       m.shield.visible = Boolean(p.spawnShield);
       if (m.shield.visible) m.shield.rotation.y = nowSec * 2.5;
       rec.badge.visible = !smokes.some(sm => Math.hypot(p.x - sm.x, p.y - sm.y) < (sm.r || 120) * 0.95);
+      const showHp = isMutant && rec.badge.visible;
+      m.hpBarBg.visible = showHp; m.hpBarFill.visible = showHp;
+      if (showHp) {
+        const hpFrac = Math.max(0.02, Math.min(1, (p.hp || 0) / 1000));
+        m.hpBarFill.scale.x = hpFrac;
+        m.hpBarFill.position.x = -11 * (1 - hpFrac);
+      }
       m.grp.updateMatrixWorld(true);
     }
 
@@ -163,7 +175,7 @@
       if (i >= corpses.length) { cRec.grp.visible = false; continue; }
       const c = corpses[i], t = Math.min(1, c.fallT || 0);
       cRec.grp.visible = true; cRec.grp.position.set(c.x, c.z || 0, c.y); cRec.grp.rotation.y = -(c.yaw || 0) - Math.PI * 0.5;
-      cRec.torso.material.map = App.threeSketch.makePencilBodyTexture(c.team === 'CT' ? '#2563eb' : '#c2410c', null, 51);
+      cRec.torso.material.map = App.threeSketch.makePencilBodyTexture(c.team === 'CT' ? '#2563eb' : (net && net.modeId === 'fps_infect' ? '#7e22ce' : '#c2410c'), null, 51);
       cRec.rig.rotation.z = c.fallDir * t * (Math.PI * 0.48); cRec.rig.position.y = (1 - t) * 4;
       cRec.hat.visible = Boolean(c.hatOff);
       if (c.hatOff) {

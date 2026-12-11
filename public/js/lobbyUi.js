@@ -3,7 +3,7 @@
 
   const App = window.PencilApp;
   const { $, state, escapeHtml, Shared } = App;
-  const { WEAPONS, AUTOBATTLE_ROLES, RACE_KARTS, GAME_MODES, GAME_MODES_BY_ID } = Shared;
+  const { WEAPONS, AUTOBATTLE_ROLES, RACE_KARTS, MK_FIGHTERS, GAME_MODES, GAME_MODES_BY_ID } = Shared;
 
   function renderModeCards() {
     const wrap = $('modeCards');
@@ -62,6 +62,7 @@
     if ($('weaponsContainer')) $('weaponsContainer').classList.toggle('hidden', meta.lobbySelector !== 'weapons');
     if ($('autoRolesContainer')) $('autoRolesContainer').classList.toggle('hidden', meta.lobbySelector !== 'autoRoles');
     if ($('raceKartsContainer')) $('raceKartsContainer').classList.toggle('hidden', meta.lobbySelector !== 'raceKarts');
+    if ($('mkFightersContainer')) $('mkFightersContainer').classList.toggle('hidden', meta.lobbySelector !== 'mkFighters');
     if ($('raceTrackPickerWrap')) $('raceTrackPickerWrap').classList.toggle('hidden', mode !== 'race');
     const isFpsLine = typeof mode === 'string' && mode.startsWith('fps');
     if ($('fpsMapPickerWrap')) $('fpsMapPickerWrap').classList.toggle('hidden', !isFpsLine);
@@ -74,6 +75,7 @@
     if ($('selectorTitle')) $('selectorTitle').textContent = meta.selectorTitle || '';
     if ($('btnRandomWeapon')) $('btnRandomWeapon').textContent = meta.randomBtnText || ' Случайный выбор';
     if (mode === 'race' && App.renderRaceTracks) App.renderRaceTracks();
+    if (mode === 'mk_fight' && App.renderMkFighters) App.renderMkFighters();
     if (isFps && App.renderFpsMaps) App.renderFpsMaps();
     if (App.updateAutoStatDisplays) App.updateAutoStatDisplays();
   }
@@ -118,13 +120,14 @@
     if (state.myName) localStorage.setItem('pencil_name', state.myName);
     App.send({
       type: 'set_profile', name: state.myName, weaponId: state.myWeaponId,
-      kartId: state.myKartId, fpsSkinId: state.myFpsSkinId, color: state.myColor, autoRoleId: state.myAutoRoleId, stats: state.myAutoStats
+      kartId: state.myKartId, mkFighterId: state.myMkFighterId, fpsSkinId: state.myFpsSkinId, color: state.myColor, autoRoleId: state.myAutoRoleId, stats: state.myAutoStats
     });
   }
 
   function selectRandomWeapon() {
     if (state.gameMode === 'autobattle') return App.selectRandomAutoRole ? App.selectRandomAutoRole() : null;
     if (state.gameMode === 'race') return App.selectRandomRaceKart ? App.selectRandomRaceKart() : null;
+    if (state.gameMode === 'mk_fight') return App.selectRandomMkFighter ? App.selectRandomMkFighter() : null;
     const meta = GAME_MODES_BY_ID && GAME_MODES_BY_ID[state.gameMode];
     if (meta && meta.lobbySelector === 'none') {
       if (App.applySelectedColor && App.randomInkHex) App.applySelectedColor(App.randomInkHex(), { sendNow: true, syncInput: true });
@@ -145,7 +148,11 @@
       const w = WEAPONS.find(x => x.id === p.weaponId) || WEAPONS[0];
       const ar = (AUTOBATTLE_ROLES || []).find(x => x.id === p.autoRoleId);
       const rk = (RACE_KARTS || []).find(x => x.id === p.kartId) || (RACE_KARTS && RACE_KARTS[0]);
-      const roleIcon = state.gameMode === 'autobattle' ? (ar ? ar.raceIcon : '?') : state.gameMode === 'race' ? (rk ? rk.icon : '') : w.icon;
+      const mkf = (MK_FIGHTERS || []).find(x => x.id === p.mkFighterId) || (MK_FIGHTERS && MK_FIGHTERS[0]);
+      const roleIcon = state.gameMode === 'autobattle' ? (ar ? ar.raceIcon : '?')
+        : state.gameMode === 'race' ? (rk ? rk.icon : '')
+        : state.gameMode === 'mk_fight' ? (mkf ? `[${mkf.name}]` : '')
+        : w.icon;
       const chip = document.createElement('div');
       chip.className = 'roster-chip' + (p.ready ? ' is-ready' : '');
       chip.innerHTML = `<span class="roster-dot" style="background:${p.color};"></span><span>${p.isAdmin ? ' ' : ''}<b>${escapeHtml(p.name || 'Без имени')}</b> ${p.id === state.myId ? '(Вы)' : ''}</span><span style="color:#666;">${p.isSpectator ? '' : roleIcon} ${p.isSpectator ? ' Смотрит' : p.ready ? '[OK] Готов' : ''}</span>`;

@@ -23,13 +23,21 @@
     WAVE_CD: 4.4,
     WAVE_R: 122,
     RESPAWN_SEC: 1.5,
-    ORBS_MAX: 3
+    ORBS_MAX: 3,
+    WEAPONS_MAX: 3
   };
 
   const KOTH_ORBS = {
     feather: { id: 'feather', name: 'Перо (+Скорость)', color: '#38bdf8', dur: 4.5 },
     anchor: { id: 'anchor', name: 'Утяжелитель (Отброс)', color: '#f97316', dur: 5.0 },
     bubble: { id: 'bubble', name: 'Мыльный Щит', color: '#a855f7', dur: 6.0 }
+  };
+
+  const KOTH_WEAPONS = {
+    bat:     { id: 'bat',     name: 'Кувалда-Бита',     color: '#d97706', cd: 0.58, ammo: 99, range: 48, knock: 500, vz: 235 },
+    blaster: { id: 'blaster', name: 'Черниломёт',       color: '#2563eb', cd: 0.52, ammo: 4,  spd: 520, rad: 34, knock: 560, vz: 240 },
+    harpoon: { id: 'harpoon', name: 'Гарпун-Крюк',      color: '#dc2626', cd: 0.72, ammo: 3,  spd: 650, rad: 22, knock: -490, vz: 195 },
+    bomb_gl: { id: 'bomb_gl', name: 'Клякса-Бомбомёт',  color: '#7c3aed', cd: 0.85, ammo: 3,  spd: 390, rad: 88, knock: 640, vz: 270 }
   };
 
   function getKothFloorZ(x, y, elapsedLostOuter) {
@@ -40,5 +48,5 @@
     return -999;
   }
 
-  return { KOTH_CONST, KOTH_ORBS, getKothFloorZ };
+  return { KOTH_CONST, KOTH_ORBS, KOTH_WEAPONS, getKothFloorZ };
 });

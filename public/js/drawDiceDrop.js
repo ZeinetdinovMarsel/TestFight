@@ -114,9 +114,40 @@
     });
   }
 
+  function drawTumblingCube(cenFloor, die, nowSec) {
+    const sc = diceGridToScreen(die.gx + 1, die.gy + 1, die.z + 0.85);
+    const sz = 66, ax = die.rollA || nowSec * 5, ay = die.rollB || nowSec * 4, az = die.rollC || nowSec * 3;
+    const ca = Math.cos(ax), sa = Math.sin(ax), cb = Math.cos(ay), sb = Math.sin(ay), cc = Math.cos(az), sc2 = Math.sin(az);
+    const rot = ([x, y, z]) => {
+      const y1 = y * ca - z * sa, z1 = y * sa + z * ca;
+      const x2 = x * cb + z1 * sb, z2 = -x * sb + z1 * cb;
+      const x3 = x2 * cc - y1 * sc2, y3 = x2 * sc2 + y1 * cc;
+      return { sx: sc.x + x3 * sz, sy: sc.y + y3 * sz * 0.72 - z2 * sz * 0.5, z: z2 };
+    };
+    const V = [[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]].map(rot);
+    const F = [
+      { idx: [4,5,6,7], col: '#fffdf4', f: 6 }, { idx: [0,1,2,3], col: '#e2e8f0', f: 1 },
+      { idx: [0,1,5,4], col: '#fef9c3', f: 2 }, { idx: [2,3,7,6], col: '#f1f5f9', f: 5 },
+      { idx: [1,2,6,5], col: '#cbd5e1', f: 3 }, { idx: [0,3,7,4], col: '#e2e8f0', f: 4 }
+    ];
+    F.map(fd => ({ ...fd, pts: fd.idx.map(i => V[i]), depth: fd.idx.reduce((s, i) => s + V[i].z, 0) }))
+      .sort((a, b) => a.depth - b.depth).slice(3)
+      .forEach(fd => {
+        const q = fd.pts.map(p => ({ x: p.sx, y: p.sy }));
+        strokeQuad(q, fd.col, INK, 2.4);
+        const cx = (q[0].x + q[2].x) * 0.5, cy = (q[0].y + q[2].y) * 0.5;
+        drawPipsOnQuad({ x: cx, y: cy }, 26, 20, fd.f);
+      });
+  }
+
   function drawGiant3DDie(die, nowSec) {
     if (!die) return;
     const warnQ = tileQuad(die.gx, die.gy, die.w, die.h, 0);
+    const cenFloor = diceGridToScreen(die.gx + 1, die.gy + 1, 0);
+    const shScale = Math.max(0.38, 1 - die.z * 0.085);
+    ctx.fillStyle = 'rgba(30,27,36,0.28)';
+    ctx.beginPath(); ctx.ellipse(cenFloor.x, cenFloor.y, 92 * shScale, 42 * shScale, 0, 0, Math.PI * 2); ctx.fill();
+
     if (die.state === 'TELEGRAPH') {
       const pulse = 0.25 + 0.16 * Math.sin(nowSec * 14);
       strokeQuad(warnQ, `rgba(239,68,68,${pulse.toFixed(2)})`, '#dc2626', 2.8);
@@ -125,26 +156,22 @@
       ctx.moveTo(warnQ[0].x, warnQ[0].y); ctx.lineTo(warnQ[2].x, warnQ[2].y);
       ctx.moveTo(warnQ[1].x, warnQ[1].y); ctx.lineTo(warnQ[3].x, warnQ[3].y);
       ctx.stroke(); ctx.setLineDash([]);
+      drawTumblingCube(cenFloor, die, nowSec);
+      return;
     }
 
-    // Cube shadow shrinks as die approaches floor
-    const cenFloor = diceGridToScreen(die.gx + 1, die.gy + 1, 0);
-    const shScale = Math.max(0.38, 1 - die.z * 0.085);
-    ctx.fillStyle = 'rgba(30,27,36,0.28)';
-    ctx.beginPath(); ctx.ellipse(cenFloor.x, cenFloor.y, 92 * shScale, 42 * shScale, 0, 0, Math.PI * 2); ctx.fill();
-
-    // 2.5D Cube vertices from grid 2x2 base and height hZ = 1.65
-    const hz = 1.65;
-    const wobble = die.state === 'TELEGRAPH' ? Math.sin(die.rollA) * 14 : 0;
-    const bot = tileQuad(die.gx + 0.06, die.gy + 0.06, 1.88, 1.88, die.z);
-    const top = tileQuad(die.gx + 0.06, die.gy + 0.06, 1.88, 1.88, die.z + hz);
-    if (wobble) [bot, top].forEach(q => q.forEach(pt => { pt.x += wobble; pt.y += Math.cos(die.rollB) * 6; }));
-
-    // Extruded visible side faces (front + right) & top face with colored-pencil texture
+    // Impact cracks + upright 2.5D cube revealing rolled face ONLY on slam
+    ctx.strokeStyle = INK; ctx.lineWidth = 2.0;
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * Math.PI * 2 + 0.3;
+      ctx.beginPath(); ctx.moveTo(cenFloor.x + Math.cos(a) * 48, cenFloor.y + Math.sin(a) * 28);
+      ctx.lineTo(cenFloor.x + Math.cos(a) * 112, cenFloor.y + Math.sin(a) * 62); ctx.stroke();
+    }
+    const bot = tileQuad(die.gx + 0.06, die.gy + 0.06, 1.88, 1.88, 0);
+    const top = tileQuad(die.gx + 0.06, die.gy + 0.06, 1.88, 1.88, 1.65);
     strokeQuad([bot[3], bot[2], top[2], top[3]], '#e2e8f0', INK, 2.6);
     strokeQuad([bot[1], bot[2], top[2], top[1]], '#cbd5e1', INK, 2.6);
     strokeQuad(top, '#fffdf4', INK, 2.8);
-    // Hatched pencil shade overlay inside top face
     const tc = { x: (top[0].x + top[2].x) * 0.5, y: (top[0].y + top[2].y) * 0.5 };
     polyLocal([[-68, -42], [68, -42], [64, 40], [-64, 40]], tc.x, tc.y, 'rgba(253,224,71,0.34)', 862, null, 0);
     drawPipsOnQuad(tc, 64, 42, die.face || 1);
