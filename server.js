@@ -6,17 +6,53 @@ const os = require('os');
 const express = require('express');
 const { WebSocketServer } = require('ws');
 
+const Shared = require('./shared/constants');
 const { createRoomManager } = require('./server/roomManager');
 const { attachWebSocketHandlers } = require('./server/wsHandlers');
 
 const PORT = process.env.PORT || 3000;
+const BACKEND_ONLY = process.env.BACKEND_ONLY === '1';
+const FRONTEND_URL = (process.env.FRONTEND_URL || '').trim();
+
+function configureHttpApp(targetApp, opts = {}) {
+  const backendOnly = Boolean(opts.backendOnly);
+  const frontendUrl = (opts.frontendUrl || '').trim();
+
+  targetApp.get('/health', (_req, res) => {
+    res.set('Access-Control-Allow-Origin', '*');
+    res.json({
+      ok: true,
+      role: backendOnly ? 'backend_only' : 'standalone',
+      syncTag: Shared.APP_SYNC_TAG,
+      syncSig: Shared.SYNC_SIG
+    });
+  });
+
+  if (backendOnly) {
+    targetApp.get('/', (_req, res) => {
+      if (frontendUrl) return res.redirect(302, frontendUrl);
+      return res.json({
+        ok: true,
+        service: 'pencil-rush-backend',
+        ws: true,
+        syncTag: Shared.APP_SYNC_TAG,
+        syncSig: Shared.SYNC_SIG
+      });
+    });
+    targetApp.use((_req, res) => {
+      res.status(404).json({ ok: false, error: 'backend_only_ws_server', syncTag: Shared.APP_SYNC_TAG });
+    });
+  } else {
+    targetApp.use(express.static(path.join(__dirname, 'public')));
+    targetApp.use('/shared', express.static(path.join(__dirname, 'shared')));
+  }
+}
 
 const app = express();
 const server = http.createServer(app);
 const wss = new WebSocketServer({ server, maxPayload: 65536 });
 
-app.use(express.static(path.join(__dirname, 'public')));
-app.use('/shared', express.static(path.join(__dirname, 'shared')));
+configureHttpApp(app, { backendOnly: BACKEND_ONLY, frontendUrl: FRONTEND_URL });
 
 function sendTo(ws, msg) {
   if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg));
@@ -51,11 +87,11 @@ if (require.main === module) {
   server.listen(PORT, '0.0.0.0', () => {
     const ips = getLocalIps();
     console.log('\n=============================================================');
-    console.log('ТЕТРАДНЫЙ ЗАМЕС (Кто последний — тот заказывает!)');
+    console.log(`ТЕТРАДНЫЙ ЗАМЕС (${BACKEND_ONLY ? 'BACKEND_ONLY WS' : 'STANDALONE'} · ${Shared.APP_SYNC_TAG}:${Shared.SYNC_SIG})`);
     console.log(` Локально: http://localhost:${PORT}`);
     ips.forEach(ip => console.log(` По сети:  http://${ip.address}:${PORT} (${ip.name})`));
     console.log('=============================================================\n');
   });
 }
 
-module.exports = { app, server, room: roomMgr.room };
+module.exports = { app, server, room: roomMgr.room, configureHttpApp };

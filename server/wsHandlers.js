@@ -249,6 +249,8 @@ function attachWebSocketHandlers({ wss, roomMgr, sendTo }) {
     sendTo(ws, {
       type: 'handshake',
       playerId: id,
+      syncTag: Shared.APP_SYNC_TAG,
+      syncSig: Shared.SYNC_SIG,
       status: room.status,
       gameMode: room.gameMode,
       raceTrackId: room.raceTrackId,

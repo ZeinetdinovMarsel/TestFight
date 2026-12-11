@@ -7,7 +7,8 @@
     "start": "node server.js",
     "build:p2p": "node scripts/build-p2p-bundle.js",
     "test": "node tests/verify.js",
-    "balance": "node run-balance-test.js"
+    "balance": "node run-balance-test.js",
+    "deploy": "python -u scripts/deploy.py"
   },
   "keywords": ["game", "canvas", "multiplayer", "websocket", "pencil", "arena"],
   "author": "",

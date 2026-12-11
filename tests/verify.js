@@ -21,6 +21,8 @@ const { runFpsTests } = require('./verifyFps');
 const { runThreeTests } = require('./verifyThree');
 const { runKothAndInfectTests } = require('./verifyKoth');
 const { runP2pTests } = require('./verifyP2p');
+const { runSyncSplitTests } = require('./verifySyncSplit');
+const Shared = require('../shared/constants');
 
 function httpGet(port, path) {
   return new Promise((resolve, reject) => {
@@ -64,7 +66,13 @@ async function testLiveServerAndWebSocket() {
     const ws2 = new WebSocket(`ws://127.0.0.1:${port}`);
 
     const [hs1, hs2] = await Promise.all([waitMsg(ws1, 'handshake'), waitMsg(ws2, 'handshake')]);
+    const healthRes = await httpGet(port, '/health');
+    assert.strictEqual(healthRes.status, 200, 'GET /health must return 200');
+    const healthJson = JSON.parse(healthRes.body);
+    assert.strictEqual(healthJson.syncTag, Shared.APP_SYNC_TAG, '/health syncTag must match Shared');
     assert(hs1.playerId && hs2.playerId && hs1.playerId !== hs2.playerId, 'Unique IDs assigned');
+    assert.strictEqual(hs1.syncTag, Shared.APP_SYNC_TAG, 'WS handshake syncTag must match Shared');
+    assert.strictEqual(hs1.syncSig, Shared.SYNC_SIG, 'WS handshake syncSig must match Shared');
 
     const lobbyColorPromise = waitMsg(ws1, 'lobby_state', m => {
       const a = m.players.find(p => p.name === 'Alice');
@@ -278,6 +286,7 @@ function assertJsLineLimits(dir) {
     runThreeTests();
     runKothAndInfectTests();
     await runP2pTests();
+    await runSyncSplitTests();
     await testLiveServerAndWebSocket();
     process.exit(0);
   } catch (err) {

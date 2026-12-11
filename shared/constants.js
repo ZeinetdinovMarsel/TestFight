@@ -49,11 +49,33 @@
 
   const WEAPONS = [...weaponsCore, ...weaponsExpanded, ...(weaponsMore || [])];
 
+  const APP_SYNC_TAG = 'r23';
+
+  function fnv32Hex(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return (h >>> 0).toString(16).padStart(8, '0');
+  }
+
+  const SYNC_SIG = fnv32Hex([
+    APP_SYNC_TAG,
+    WEAPONS.map(w => w.id).join(','),
+    ((gameModes && gameModes.GAME_MODES) || []).map(m => m.id).join(','),
+    ((fpsCfg && fpsCfg.FPS_WEAPONS) || []).map(w => w.id).join(','),
+    ((fpsMaps && fpsMaps.FPS_MAPS) || []).map(m => m.id).join(','),
+    ((derbyCfg && derbyCfg.DERBY_RACERS) || []).map(r => r.id).join(',')
+  ].join('|'));
+
   function getWeaponById(id) {
     return WEAPONS.find(w => w.id === id) || WEAPONS[0];
   }
 
   return {
+    APP_SYNC_TAG,
+    SYNC_SIG,
     ...cfg,
     WEAPONS,
     getWeaponById,

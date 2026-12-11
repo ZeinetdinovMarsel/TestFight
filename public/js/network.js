@@ -34,6 +34,20 @@
     if (driver && driver.onMessage) driver.onMessage(msg, state);
   }
 
+  let bannerTimer = null;
+
+  function showBanner(text, autoHideMs) {
+    const tb = $ && $('toastBanner');
+    if (!tb || !text) return;
+    if (bannerTimer) { clearTimeout(bannerTimer); bannerTimer = null; }
+    tb.dataset.sticky = '1';
+    tb.classList.remove('hidden');
+    tb.textContent = text;
+    if (autoHideMs > 0) {
+      bannerTimer = setTimeout(() => { bannerTimer = null; delete tb.dataset.sticky; tb.classList.add('hidden'); }, autoHideMs);
+    }
+  }
+
   function clearPendingInputs() {
     state.pendingDash = false; state.pendingSpecial = false; state.pendingReflect = false;
     state.pendingItem = false; state.pendingKartSkill = false;
@@ -45,6 +59,14 @@
   function handleMessage(msg) {
     switch (msg.type) {
       case 'handshake':
+        if (Shared.APP_SYNC_TAG && Shared.SYNC_SIG &&
+            (msg.syncTag !== Shared.APP_SYNC_TAG || msg.syncSig !== Shared.SYNC_SIG)) {
+          showBanner(`Версия сайта (${Shared.APP_SYNC_TAG}:${Shared.SYNC_SIG}) не совпадает с сервером (${msg.syncTag || 'old'}:${msg.syncSig || '-'}) — обновите страницу (Ctrl+F5)`, 0);
+        } else if ($ && $('toastBanner') && String($('toastBanner').textContent || '').includes('не совпадает с сервером')) {
+          if (bannerTimer) { clearTimeout(bannerTimer); bannerTimer = null; }
+          delete $('toastBanner').dataset.sticky;
+          $('toastBanner').classList.add('hidden');
+        }
         state.myId = msg.playerId; state.roomStatus = msg.status;
         state.gameMode = msg.gameMode || 'arena';
         state.raceTrackId = msg.raceTrackId || 'random';
@@ -184,12 +206,7 @@
         const driver = App.getModeDriver && App.getModeDriver(state.gameMode);
         if (driver && driver.onReset) driver.onReset(state);
         App.hideOverlay(); App.enterLobbyMode();
-        if (msg.notice) {
-          const tb = $('toastBanner');
-          tb.dataset.sticky = '1';
-          tb.classList.remove('hidden'); tb.textContent = msg.notice;
-          setTimeout(() => { delete tb.dataset.sticky; tb.classList.add('hidden'); }, 3200);
-        }
+        if (msg.notice) showBanner(msg.notice, 3200);
         break;
       }
 
@@ -264,7 +281,7 @@
     try {
       bindSocketHandlers(new WebSocket(getWsUrl()), false);
     } catch (_err) {
-      if (App.showToast) App.showToast('Не удалось подключиться к WebSocket (проверьте HTTP или адрес в «Сервер»)', 'error');
+      showBanner('Не удалось подключиться к WebSocket (откройте сайт по http:// или укажите wss:// в «Сервер»)', 4500);
       setTimeout(connect, 2400);
     }
   }
