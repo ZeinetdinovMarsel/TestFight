@@ -120,7 +120,8 @@
       m.visible = true;
       m.position.set(n.x, Math.max(3, n.z || 8), n.y);
       m.rotation.set(nowSec * 6 + i, nowSec * 4, i);
-      const def = FPS_GRENADES[n.kind] || FPS_GRENADES[0];
+      const gIdx = n.typeIdx !== undefined ? n.typeIdx : (n.kind || 0);
+      const def = FPS_GRENADES[gIdx] || FPS_GRENADES[0];
       m.material.color.set(def.color);
     }
 

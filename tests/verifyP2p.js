@@ -139,7 +139,7 @@ async function runP2pTests() {
 
   // Chunk codec: surrogate safety + 3-byte Cyrillic/emoji >25KB UTF-8 + bufferedAmount tick-drop
   const codec = win.PencilApp.p2pCodec;
-  const bigStr = '✏️⚔️❄️🔥АБВ'.repeat(2400) + '\uD83D\uDE80' + JSON.stringify({ w: Shared.WEAPONS, r: Shared.AUTOBATTLE_ROLES, k: Shared.RACE_KARTS });
+  const bigStr = '\u270F\uFE0F\u2694\uFE0F\u2744\uFE0F\uD83D\uDD25\u0410\u0411\u0412'.repeat(2400) + '\uD83D\uDE80' + JSON.stringify({ w: Shared.WEAPONS, r: Shared.AUTOBATTLE_ROLES, k: Shared.RACE_KARTS });
   assert(Buffer.byteLength(bigStr, 'utf8') > 25000, 'Test string must exceed 25KB UTF-8');
   const asm = codec.createChunkAssembler();
   let reassembled = null, seq = 0;
@@ -227,7 +227,7 @@ async function runP2pTests() {
 
   // Glue check: p2pLobby.js + network.js together verify guest onopen reveals lobby UI & ?room= wins over stored WS
   const mkEl = () => ({ classList: { _s: new Set(['hidden']), add(c) { this._s.add(c); }, remove(c) { this._s.delete(c); }, toggle(c, v) { if (v === undefined) v = !this._s.has(c); if (v) this._s.add(c); else this._s.delete(c); }, contains(c) { return this._s.has(c); } }, style: {}, dataset: {}, value: '', textContent: '', innerHTML: '', disabled: false });
-  const makeUiVm = (searchStr, savedWs = null) => {
+  const makeUiVm = (searchStr, savedWs = null, hostName = 'localhost', onWsUrl = null) => {
     const els = new Map(['p2pGate', 'p2pBanner', 'p2pGateName', 'p2pRoomInput', 'p2pGateStatus', 'btnP2pCreate', 'btnP2pJoin', 'btnP2pLeave', 'btnP2pCopy', 'p2pRoomCode', 'p2pHostWarn', 'overlay', 'overlayBox', 'arenaView', 'lobbyView', 'toastBanner', 'adminLoginForm', 'adminControls', 'btnOpenAdmin', 'durationPill'].map(k => [k, mkEl()]));
     const noop = () => {};
     const bodyCls = new Set();
@@ -236,13 +236,15 @@ async function runP2pTests() {
         $: id => els.get(id) || null, Shared,
         state: { ws: null, myId: null, myName: 'Юзер', roomStatus: 'LOBBY', gameMode: 'arena', lobbyPlayers: [], isAdmin: false, isKicked: false, myWeaponId: 'ak', myKartId: 'pencil_f1', myColor: '#111', myAutoStats: { str: 4, agi: 4, int: 4 } },
         remoteInterp: new Map(), particles: [], keys: new Set(), mouse: { down: false }, touchState: { moveVec: {}, aimVec: {} },
-        SoundFX: { finish: noop }, escapeHtml: s => s, formatTime: s => String(s),
+        SoundFX: { finish: noop }, escapeHtml: s => s, formatTime: s => String(s), showToast: noop,
         renderColorSwatches: noop, renderWeaponCards: noop, updateGameModeUI: noop, updateRoundPills: noop, updateSpectatorButton: noop, updateReadyAndSoloButtons: noop, renderRoster: noop, syncAdminControls: noop, enterLobbyMode: noop, hideOverlay: noop
       },
-      PencilShared: Shared, RTCPeerConnection: MockPC, WebSocket: function MockWS() { throw new Error('WS not expected'); }, fetch: mockFetch, navigator: {},
+      PencilShared: Shared, RTCPeerConnection: MockPC,
+      WebSocket: function MockWS(url) { if (onWsUrl) onWsUrl(url); this.readyState = 1; this.send = noop; this.close = noop; },
+      fetch: mockFetch, navigator: {},
       localStorage: { getItem: k => (k === 'pencil_server_url' ? savedWs : null), setItem: noop, removeItem: noop },
       document: { body: { classList: { toggle: (c, v) => { if (v) bodyCls.add(c); else bodyCls.delete(c); }, contains: c => bodyCls.has(c) } }, addEventListener: noop },
-      location: { origin: 'https://kollegi.beget.tech', pathname: '/', hostname: 'kollegi.beget.tech', protocol: 'https:', search: searchStr },
+      location: { origin: `http://${hostName}`, pathname: '/', hostname: hostName, protocol: 'http:', search: searchStr },
       setTimeout, clearTimeout, setInterval, clearInterval, queueMicrotask, console, JSON, Math, Date, Map, Set, Array, Object, Error, String, Number, Boolean, URL, Blob, URLSearchParams
     };
     u.window = u;
@@ -251,6 +253,14 @@ async function runP2pTests() {
     }
     return { u, els, bodyCls };
   };
+  let seenWs = '';
+  const prodUi = makeUiVm('', null, 'kollegi.beget.tech', url => { seenWs = url; });
+  await prodUi.u.PencilApp.connect();
+  assert.strictEqual(prodUi.u.PencilApp.state.transport, 'ws', 'Production host must default to server WS');
+  assert.strictEqual(seenWs, 'ws://109.69.20.104:3000', 'Production WS must target 109.69.20.104:3000');
+  const customUi = makeUiVm('', 'ws://custom.example:4000', 'kollegi.beget.tech', url => { seenWs = url; });
+  await customUi.u.PencilApp.connect();
+  assert.strictEqual(seenWs, 'ws://custom.example:4000', 'Saved pencil_server_url must override default');
   const hostUi = makeUiVm('');
   await hostUi.u.PencilApp.p2pLobby.createRoom();
   assert.strictEqual(hostUi.els.get('p2pGateStatus').textContent, '', 'Host createRoom must not hit error status');

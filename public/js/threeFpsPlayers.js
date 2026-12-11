@@ -16,53 +16,59 @@
     }
   }
 
+  function pencilMat(hex, seed = 11, acc = null) {
+    const sk = App.threeSketch;
+    return sk.toonMat(0xffffff, { map: sk.makePencilBodyTexture(hex, acc, seed) });
+  }
+
   function buildSoldierModel(team, colHex, isMutant) {
     const sk = App.threeSketch;
     const grp = new THREE.Group();
-    const tCol = isMutant ? 0x7e22ce : (team === 'CT' ? 0x1d4ed8 : 0xc2410c);
-    const pantsCol = isMutant ? 0x4c1d95 : (team === 'CT' ? 0x1e293b : 0x78350f);
-    const vestMat = sk.toonMat(tCol);
-    const clothMat = sk.toonMat(colHex || tCol);
-    const darkMat = sk.toonMat(pantsCol);
-    const skinMat = sk.toonMat(isMutant ? 0xa855f7 : 0xfde6c4);
+    const tCol = isMutant ? '#9333ea' : (team === 'CT' ? '#2563eb' : '#ea580c');
+    const pantsCol = isMutant ? '#581c87' : (team === 'CT' ? '#334155' : '#92400e');
+    const vestMat = pencilMat(tCol, 11, '#1e293b');
+    const clothMat = pencilMat(colHex || tCol, 17);
+    const darkMat = pencilMat(pantsCol, 23);
+    const skinMat = pencilMat(isMutant ? '#c084fc' : '#fde6c4', 29);
 
-    const torso = new THREE.Mesh(new THREE.BoxGeometry(15, 21, 10), vestMat);
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(8.5, 9.5, 21, 10), vestMat);
     torso.position.y = 26;
-    sk.addInkEdges(torso, 24);
+    sk.addInkOutline(torso, 1.09, 0x261e30);
     grp.add(torso);
 
-    const head = new THREE.Mesh(new THREE.SphereGeometry(7.2, 12, 10), skinMat);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(7.8, 12, 10), skinMat);
     head.position.y = 43.5;
-    sk.addInkOutline(head, 1.11, 0x0f172a);
+    sk.addInkOutline(head, 1.11, 0x261e30);
     grp.add(head);
 
     if (isMutant) {
       for (const sx of [-4.5, 4.5]) {
-        const horn = new THREE.Mesh(new THREE.ConeGeometry(2.2, 8, 6), sk.toonMat(0x581c87));
-        horn.position.set(sx, 50.5, 0); horn.rotation.z = sx < 0 ? 0.35 : -0.35;
-        sk.addInkEdges(horn, 20); grp.add(horn);
+        const horn = new THREE.Mesh(new THREE.ConeGeometry(2.3, 8.5, 6), pencilMat('#581c87', 31));
+        horn.position.set(sx, 50.8, 0); horn.rotation.z = sx < 0 ? 0.35 : -0.35;
+        sk.addInkOutline(horn, 1.12, 0x261e30); grp.add(horn);
       }
     } else if (team === 'CT') {
-      const helm = new THREE.Mesh(new THREE.BoxGeometry(15.6, 6.2, 15.6), sk.toonMat(0x1e3a8a));
-      helm.position.y = 47; sk.addInkEdges(helm, 24); grp.add(helm);
-      const visor = new THREE.Mesh(new THREE.BoxGeometry(11.5, 3.2, 2.2), sk.toonMat(0x38bdf8));
-      visor.position.set(0, 44.5, -7.2); sk.addInkEdges(visor, 24); grp.add(visor);
+      const helm = new THREE.Mesh(new THREE.SphereGeometry(8.6, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.56), pencilMat('#1e40af', 33));
+      helm.position.y = 44.6; sk.addInkOutline(helm, 1.09, 0x261e30); grp.add(helm);
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(11.5, 3.0, 2.2), pencilMat('#38bdf8', 35));
+      visor.position.set(0, 44.4, -7.2); sk.addInkEdges(visor, 24); grp.add(visor);
     } else {
-      const band = new THREE.Mesh(new THREE.BoxGeometry(15.2, 3.6, 15.2), sk.toonMat(0xdc2626));
-      band.position.y = 47.2; sk.addInkEdges(band, 24); grp.add(band);
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(8.1, 8.1, 3.6, 12), pencilMat('#dc2626', 37));
+      band.position.y = 46.8; sk.addInkOutline(band, 1.08, 0x261e30); grp.add(band);
     }
 
-    const mkEye = (x) => {
-      const e = new THREE.Mesh(new THREE.BoxGeometry(2.1, 2.1, 1.4), new THREE.MeshBasicMaterial({ color: isMutant ? 0xfacc15 : 0x0f172a }));
-      e.position.set(x, 43.2, -6.9);
-      grp.add(e);
-    };
-    mkEye(-2.6); mkEye(2.6);
+    for (const ex of [-2.8, 2.8]) {
+      const ew = new THREE.Mesh(new THREE.SphereGeometry(1.8, 8, 8), new THREE.MeshBasicMaterial({ color: isMutant ? 0xfef08a : 0xffffff }));
+      ew.scale.set(0.95, 1.3, 0.7); ew.position.set(ex, 43.4, -7.1);
+      const ep = new THREE.Mesh(new THREE.SphereGeometry(0.95, 6, 6), new THREE.MeshBasicMaterial({ color: 0x261e30 }));
+      ep.position.set(ex, 43.4, -8.1);
+      grp.add(ew, ep);
+    }
 
-    const legGeo = new THREE.BoxGeometry(5.6, 16, 6.2);
-    const legL = new THREE.Mesh(legGeo, darkMat); legL.position.set(-4.2, 8, 0); sk.addInkEdges(legL, 24);
-    const legR = new THREE.Mesh(legGeo, darkMat); legR.position.set(4.2, 8, 0); sk.addInkEdges(legR, 24);
-    const armL = new THREE.Mesh(new THREE.BoxGeometry(4.4, 14, 4.4), clothMat); armL.position.set(-9.5, 26, -3); armL.rotation.x = 0.65; sk.addInkEdges(armL, 24);
+    const legGeo = new THREE.CylinderGeometry(3.2, 3.0, 16, 8);
+    const legL = new THREE.Mesh(legGeo, darkMat); legL.position.set(-4.2, 8, 0); sk.addInkOutline(legL, 1.12, 0x261e30);
+    const legR = new THREE.Mesh(legGeo, darkMat); legR.position.set(4.2, 8, 0); sk.addInkOutline(legR, 1.12, 0x261e30);
+    const armL = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.1, 14, 8), clothMat); armL.position.set(-9.5, 26, -3); armL.rotation.x = 0.65; sk.addInkOutline(armL, 1.12, 0x261e30);
 
     const gunPivot = new THREE.Group();
     gunPivot.position.set(7.5, 29, -3);
@@ -70,8 +76,8 @@
     gunSlot.scale.setScalar(22);
     gunPivot.add(gunSlot);
 
-    const c4Pack = new THREE.Mesh(new THREE.BoxGeometry(9, 10, 4), sk.toonMat(0xd97706));
-    c4Pack.position.set(0, 26, 6.6); sk.addInkEdges(c4Pack, 24); c4Pack.visible = false;
+    const c4Pack = new THREE.Mesh(new THREE.BoxGeometry(9, 10, 4), pencilMat('#d97706', 41));
+    c4Pack.position.set(0, 26, 7.6); sk.addInkEdges(c4Pack, 24); c4Pack.visible = false;
 
     const shield = new THREE.Mesh(
       new THREE.SphereGeometry(26, 12, 10),
@@ -83,16 +89,16 @@
     return { grp, head, legL, legR, armL, gunPivot, gunSlot, c4Pack, shield };
   }
 
-  function makeCorpse(scene) {
+  function makeCorpse() {
     const sk = App.threeSketch;
     const grp = new THREE.Group();
     const rig = new THREE.Group();
-    const torso = new THREE.Mesh(new THREE.BoxGeometry(14, 20, 9), sk.toonMat(0x9a3412));
-    torso.position.y = 10; sk.addInkEdges(torso, 24);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(6.5, 10, 8), sk.toonMat(0xfde6c4));
-    head.position.y = 24; sk.addInkOutline(head, 1.1, 0x0f172a);
-    const hat = new THREE.Mesh(new THREE.BoxGeometry(13, 5, 13), sk.toonMat(0x1e3a8a));
-    hat.position.set(0, 27, 0); sk.addInkEdges(hat, 24);
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(7.8, 8.8, 20, 10), pencilMat('#c2410c', 51));
+    torso.position.y = 10; sk.addInkOutline(torso, 1.1, 0x261e30);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(6.8, 10, 8), pencilMat('#fde6c4', 53));
+    head.position.y = 24; sk.addInkOutline(head, 1.1, 0x261e30);
+    const hat = new THREE.Mesh(new THREE.SphereGeometry(7.5, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.55), pencilMat('#1e40af', 55));
+    hat.position.set(0, 26, 0); sk.addInkOutline(hat, 1.1, 0x261e30);
     const blot = new THREE.Mesh(
       new THREE.CircleGeometry(14, 12),
       new THREE.MeshBasicMaterial({ color: 0x991b1b, transparent: true, opacity: 0.72, side: THREE.DoubleSide })
@@ -112,7 +118,7 @@
     const smokes = (net && net.smokes) || [];
 
     for (const p of (remoteList || [])) {
-      if (!p.alive || (camPose && p.idx === camPose.idx && !camPose.isSpec)) continue;
+      if (!p.alive || (camPose && p.idx === camPose.idx)) continue;
       activeIds.add(p.idx);
       const isMutant = net && net.modeId === 'fps_infect' && p.team === 'T';
       const skinId = p.fpsSkinId || 'classic';
@@ -121,7 +127,7 @@
       if (!rec || rec.sig !== sig) {
         if (rec) { rootPlayers.remove(rec.model.grp); App.threeSketch.disposeTree(rec.model.grp); }
         const model = buildSoldierModel(p.team, p.color, isMutant);
-        const badge = App.threeSketch.makeLabelSprite(p.name || 'Bot', 'rgba(255,252,245,0.88)', p.team === 'CT' ? '#1d4ed8' : '#b91c1c');
+        const badge = App.threeSketch.makeLabelSprite(p.name || 'Bot', 'rgba(255,252,245,0.9)', p.team === 'CT' ? '#1d4ed8' : '#b91c1c');
         badge.position.y = 58; badge.scale.set(36, 9, 1);
         model.grp.add(badge);
         rootPlayers.add(model.grp);
@@ -171,7 +177,7 @@
     });
 
     const corpses = (App.fpsFx && App.fpsFx.corpses) || [];
-    while (corpsePool.length < corpses.length) corpsePool.push(makeCorpse(scene));
+    while (corpsePool.length < corpses.length) corpsePool.push(makeCorpse());
     for (let i = 0; i < corpsePool.length; i++) {
       const cRec = corpsePool[i];
       if (i >= corpses.length) { cRec.grp.visible = false; continue; }
@@ -179,18 +185,15 @@
       cRec.grp.visible = true;
       cRec.grp.position.set(c.x, c.z || 0, c.y);
       cRec.grp.rotation.y = -(c.yaw || 0) - Math.PI * 0.5;
-      cRec.torso.material.color.set(c.team === 'CT' ? 0x1d4ed8 : 0xb45309);
+      cRec.torso.material.map = App.threeSketch.makePencilBodyTexture(c.team === 'CT' ? '#2563eb' : '#c2410c', null, 51);
       const t = Math.min(1, c.fallT || 0);
       cRec.rig.rotation.z = c.fallDir * t * (Math.PI * 0.48);
       cRec.rig.position.y = (1 - t) * 4;
-      cRec.hat.visible = true;
-      cRec.hat.material.color.set(c.team === 'CT' ? 0x1e3a8a : 0xdc2626);
+      cRec.hat.visible = Boolean(c.hatOff);
       if (c.hatOff) {
+        cRec.hat.material.map = App.threeSketch.makePencilBodyTexture(c.team === 'CT' ? '#1e40af' : '#dc2626', null, 55);
         cRec.hat.position.set(c.fallDir * t * 18, Math.max(2.5, 26 - t * 24 + Math.sin(t * Math.PI) * 14), t * 10);
         cRec.hat.rotation.set(t * 2, t * 3, c.fallDir * t * 2.2);
-      } else {
-        cRec.hat.position.copy(cRec.rig.position);
-        cRec.hat.visible = false;
       }
       cRec.blot.scale.setScalar(0.35 + t * 0.85);
     }
@@ -203,16 +206,16 @@
     return (outVec || tmpMuzzle).copy(tmpMuzzle);
   }
 
+  function triggerThrow(pIdx) {
+    const rec = playerMap.get(pIdx);
+    if (rec) rec.throwT = 0.32;
+  }
+
   function clearPlayers(scene) {
     playerMap.clear();
     corpsePool.length = 0;
     if (rootPlayers) { scene.remove(rootPlayers); App.threeSketch.disposeTree(rootPlayers); rootPlayers = null; }
     if (rootCorpses) { scene.remove(rootCorpses); App.threeSketch.disposeTree(rootCorpses); rootCorpses = null; }
-  }
-
-  function triggerThrow(pIdx) {
-    const rec = playerMap.get(pIdx);
-    if (rec) rec.throwT = 0.32;
   }
 
   App.threeFpsPlayers = { syncPlayers, getPlayerMuzzleWorld, triggerThrow, clearPlayers };

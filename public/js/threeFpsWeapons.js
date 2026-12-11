@@ -40,9 +40,9 @@
     const isMutant = Boolean(opts.isMutant);
     const sTex = sk.makeSkinTexture(skinId, isMutant);
     const bodyMat = sk.toonMat(0xffffff, { map: sTex });
-    const darkMat = sk.toonMat(0x1e293b);
-    const steelMat = sk.toonMat(0x64748b);
-    const woodMat = sk.toonMat(0x92400e);
+    const darkMat = sk.toonMat(0xffffff, { map: sk.makePencilBodyTexture('#334155', '#1e293b', 4) });
+    const steelMat = sk.toonMat(0xffffff, { map: sk.makePencilBodyTexture('#94a3b8', '#475569', 8) });
+    const woodMat = sk.toonMat(0xffffff, { map: sk.makePencilBodyTexture('#b45309', '#78350f', 12) });
     const root = new THREE.Group();
     const magNode = new THREE.Group();
     const boltNode = new THREE.Group();
@@ -125,8 +125,9 @@
   function buildHandsRig(wMesh, teamColor, isMutant) {
     const sk = App.threeSketch;
     const grp = new THREE.Group();
-    const gloveMat = sk.toonMat(isMutant ? 0x6b21a8 : 0x1e293b);
-    const sleeveMat = sk.toonMat(isMutant ? 0x9333ea : teamColor);
+    const gloveMat = sk.toonMat(0xffffff, { map: sk.makePencilBodyTexture(isMutant ? '#7e22ce' : '#334155', null, 15) });
+    const sleeveCol = typeof teamColor === 'number' ? `#${teamColor.toString(16).padStart(6, '0')}` : teamColor;
+    const sleeveMat = sk.toonMat(0xffffff, { map: sk.makePencilBodyTexture(isMutant ? '#a855f7' : sleeveCol, null, 19) });
     part(grp, 0.085, 0.085, 0.34, 0.2, -0.17, 0.24, sleeveMat, 0.25, -0.2);
     part(grp, 0.065, 0.065, 0.12, 0.05, -0.07, 0.06, gloveMat);
     part(grp, 0.085, 0.085, 0.34, -0.22, -0.18, 0.14, sleeveMat, 0.32, 0.42);
@@ -140,6 +141,7 @@
     ensureVmScene();
     if (!vmPivot || !pose || pose.isSpec || pose.scoped) {
       if (vmPivot) vmPivot.visible = false;
+      App._vmMuzzleWorld = null;
       return;
     }
     const meta = (net.rosterByIdx && net.rosterByIdx.get(net.myIdx)) || {};

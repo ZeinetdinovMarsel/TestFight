@@ -3,10 +3,10 @@
 
   const App = window.PencilApp;
   const { $, ctx, state, keys, mouse, touchState, escapeHtml, Shared, registerMode, renderVerdictShell, buildStandingsTable } = App;
-  const { FPS_WEAPONS, FPS_GRENADES } = Shared;
+  const { FPS_CONST, FPS_WEAPONS, FPS_GRENADES } = Shared;
 
-  let dragPrev = null, unlockedDragged = false, canvasMouseDown = false;
-  if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('blur', () => { canvasMouseDown = false; if (App.fpsNet) App.fpsNet.scoped = false; });
+  let dragPrev = null, unlockedDragged = false, canvasMouseDown = false, hadLockOnDown = false;
+  if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('blur', () => { canvasMouseDown = false; hadLockOnDown = false; if (App.fpsNet) App.fpsNet.scoped = false; });
 
   function adjustSens(delta) {
     if (!App.fpsNet) return;
@@ -132,7 +132,7 @@
       onMessage(msg) { if (App.fpsNet && (msg.fpsMap || msg.fpsRoster)) App.fpsNet.onInitMessage(msg); },
       onReset() {
         if (App.fpsNet) App.fpsNet.resetNet();
-        dragPrev = null; unlockedDragged = false; canvasMouseDown = false; state.modeState.fpsInteract = false;
+        dragPrev = null; unlockedDragged = false; canvasMouseDown = false; hadLockOnDown = false; state.modeState.fpsInteract = false;
         if ($('btnTouchSpecial')) $('btnTouchSpecial').textContent = 'E';
         if ($('btnTouchDash')) $('btnTouchDash').textContent = 'РЫВОК';
         if ($('btnTouchReflect')) $('btnTouchReflect').textContent = 'Q';
@@ -153,12 +153,13 @@
           const w = FPS_WEAPONS[net.wIdx];
           net.scoped = Boolean(isDown && !net.buyOpen && w && (w.zoom || 1) > 1 && net.meHud.reloadLeft <= 0 && net.meHud.drawCd <= 0);
         }
-        if (btn === 0 && isDown && net && !net.buyOpen && document.pointerLockElement === $('canvas') && state.roomStatus === 'PLAYING' && !state.isSpectator) {
-          net.latched.fire = true;
+        if (btn === 0 && isDown && net && !net.buyOpen && state.roomStatus === 'PLAYING' && !state.isSpectator) {
+          hadLockOnDown = document.pointerLockElement === $('canvas');
+          if (hadLockOnDown) net.latched.fire = true;
         }
         if (btn === 0 && !isDown && net) {
-          if (canvasMouseDown && !net.buyOpen && !unlockedDragged && document.pointerLockElement !== $('canvas') && state.roomStatus === 'PLAYING' && !state.isSpectator) net.latched.fire = true;
-          canvasMouseDown = false; dragPrev = null; unlockedDragged = false; state.modeState.fpsInteract = false;
+          if (canvasMouseDown && !net.buyOpen && !unlockedDragged && !hadLockOnDown && document.pointerLockElement !== $('canvas') && state.roomStatus === 'PLAYING' && !state.isSpectator) net.latched.fire = true;
+          canvasMouseDown = false; hadLockOnDown = false; dragPrev = null; unlockedDragged = false; state.modeState.fpsInteract = false;
         }
       },
       onSpectatorClick() { cycleSpectator(isFfa); },
@@ -169,12 +170,14 @@
         if (auth && !auth.alive) { cycleSpectator(isFfa); return; }
         canvasMouseDown = true;
         const c = $('canvas');
-        if (c && c.requestPointerLock && document.pointerLockElement !== c && !(e && e.touches)) { try { c.requestPointerLock(); } catch {} }
+        if (c && c.requestPointerLock && document.pointerLockElement !== c && !(e && e.touches)) {
+          try { Promise.resolve(c.requestPointerLock()).catch(() => {}); } catch {}
+        }
         unlockedDragged = false;
-        dragPrev = (e && e.touches && e.touches[0]) ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : { x, y };
+        dragPrev = { x, y };
       },
       onCanvasMove(x, y) {
-        if (document.pointerLockElement === $('canvas') || (App.fpsNet && App.fpsNet.buyOpen)) return;
+        if (state.roomStatus !== 'PLAYING' || document.pointerLockElement === $('canvas') || (App.fpsNet && App.fpsNet.buyOpen)) return;
         if (mouse.down && dragPrev && App.fpsNet) {
           const dx = x - dragPrev.x, dy = y - dragPrev.y;
           if (Math.hypot(dx, dy) > 3) unlockedDragged = true;
@@ -240,7 +243,7 @@
           jump: !net.buyOpen && (keys.has('Space') || Boolean(touchState.reflectHeld)),
           crouch: !net.buyOpen && (keys.has('ShiftLeft') || keys.has('ShiftRight') || keys.has('KeyC')),
           scoped: !net.buyOpen && net.scoped && w && (w.zoom || 1) > 1 && net.meHud.reloadLeft <= 0 && net.meHud.drawCd <= 0,
-          wIdx: net.wIdx, fire: !net.buyOpen && ((locked && mouse.down) || Boolean(touchState.specialHeld)), reload: false,
+          wIdx: net.wIdx, fire: !net.buyOpen && ((locked && hadLockOnDown && mouse.down) || Boolean(touchState.specialHeld)), reload: false,
           interact: !net.buyOpen && (keys.has('KeyE') || keys.has('KeyF') || Boolean(state.modeState.fpsInteract) || Boolean(touchState.dashHeld))
         };
         net.stepLocal(dt, cmd, now);

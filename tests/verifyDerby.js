@@ -64,9 +64,10 @@ function runDerbyTests() {
   const noop = () => {};
   const mockCtx = {
     save: noop, restore: noop, beginPath: noop, closePath: noop, moveTo: noop, lineTo: noop,
+    quadraticCurveTo: noop, clip: noop, drawImage: noop, createPattern: () => null,
     arc: noop, ellipse: noop, rect: noop, roundRect: noop, fillRect: noop, strokeRect: noop,
     fill: noop, stroke: noop, fillText: noop, strokeText: noop, translate: noop, rotate: noop,
-    scale: noop, setLineDash: noop, font: '', textAlign: '', textBaseline: '', fillStyle: '', strokeStyle: '', lineWidth: 1, globalAlpha: 1
+    scale: noop, setLineDash: noop, font: '', textAlign: '', textBaseline: '', fillStyle: '', strokeStyle: '', lineWidth: 1, globalAlpha: 1, lineCap: 'butt', lineJoin: 'miter'
   };
   const els = {
     modeHudBar: { innerHTML: '', querySelectorAll: () => [] },
@@ -74,19 +75,29 @@ function runDerbyTests() {
     dDangerPill: { textContent: '' }, dMyTokLbl: { textContent: '' }
   };
   const sbx = {
-    window: { PencilApp: { $: id => els[id] || null, escapeHtml: s => String(s || ''), send: noop, ctx: mockCtx, state: { myId: 'b1', gameMode: 'derby', roomStatus: 'PLAYING', modeState: {} }, Shared } },
+    window: { PencilApp: { $: id => els[id] || null, escapeHtml: s => String(s || ''), send: noop, ctx: mockCtx, state: { myId: 'b1', gameMode: 'derby', roomStatus: 'PLAYING', modeState: {}, sketchFrame: 0 }, Shared } },
     performance: { now: () => 1500 }, Math, Date, Number, Array, Object, String, Boolean
   };
   sbx.window.window = sbx.window; sbx.self = sbx.window;
   vm.createContext(sbx);
   const root = path.resolve(__dirname, '..');
   vm.runInContext(fs.readFileSync(path.join(root, 'public/js/modeRegistry.js'), 'utf8'), sbx);
+  vm.runInContext(fs.readFileSync(path.join(root, 'public/js/drawDerbyRacers.js'), 'utf8'), sbx);
   vm.runInContext(fs.readFileSync(path.join(root, 'public/js/drawDerby.js'), 'utf8'), sbx);
   vm.runInContext(fs.readFileSync(path.join(root, 'public/js/derbyUi.js'), 'utf8'), sbx);
   const snap = botEng.getSnapshot();
   sbx.window.PencilApp.getModeDriver('derby').mountHud(els.modeHudBar);
   sbx.window.PencilApp.getModeDriver('derby').updateHud(snap, els.modeHudBar);
   sbx.window.PencilApp.drawDerbyScene(snap);
+  Shared.DERBY_RACERS.forEach((rc, i) => {
+    assert(sbx.window.PencilApp.drawDerbyRacer(mockCtx, rc, 200, 200, 1.5, i, 1, false), `drawDerbyRacer(${rc.id}) failed`);
+  });
+  let looseCalls = 0;
+  sbx.window.PencilApp.looseInk = () => { looseCalls++; return { image: {}, x: -16, y: -16, width: 32, height: 32 }; };
+  Shared.DERBY_RACERS.forEach((rc, i) => {
+    assert(sbx.window.PencilApp.drawDerbyRacer(mockCtx, rc, 200, 200, 1.5, i, 1, false), `looseInk drawDerbyRacer(${rc.id}) failed`);
+  });
+  assert(looseCalls >= 10, 'Expected looseInk to render multi-part derby racer geometry');
   assert.strictEqual(sbx.window.PencilApp.derbyHitTestLane(150, 150), 0);
 }
 

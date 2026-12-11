@@ -5,9 +5,22 @@
   const { $, state, remoteInterp, particles, touchState, escapeHtml, formatTime, SoundFX, Shared } = App;
   const { ARENA, GAME_MODES_BY_ID } = Shared;
 
+  const DEDICATED_WS = 'ws://109.69.20.104:3000';
+
+  function isPrivateHost(host) {
+    if (!host || host === 'localhost' || host === '127.0.0.1' || host === '[::1]' || host.endsWith('.local')) return true;
+    return /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host);
+  }
+
+  function isProductionHost() {
+    if (typeof WebSocket === 'undefined') return false;
+    return !isPrivateHost(window.location.hostname);
+  }
+
   function getWsUrl() {
     const custom = localStorage.getItem('pencil_server_url');
     if (custom) return custom.replace(/^http:/, 'ws:').replace(/^https:/, 'wss:');
+    if (isProductionHost()) return DEDICATED_WS;
     const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     return `${proto}//${window.location.host}`;
   }
@@ -232,20 +245,8 @@
       else { localStorage.setItem('pencil_server_url', qWs); return 'ws'; }
     }
     if (qp.get('room') || qp.get('p2p') === '1') return 'p2p';
+    if (isProductionHost()) return 'ws';
     if (localStorage.getItem('pencil_server_url')) return 'ws';
-    const host = window.location.hostname;
-    if (host === 'localhost' || host === '127.0.0.1' || host === '[::1]') return 'ws';
-    try {
-      const ac = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const t = ac ? setTimeout(() => ac.abort(), 1400) : null;
-      const res = await fetch('api/signal.php?action=ping', { cache: 'no-store', signal: ac ? ac.signal : undefined });
-      if (t) clearTimeout(t);
-      const ct = (res.headers && res.headers.get('content-type')) || '';
-      if (res.ok && ct.includes('application/json')) {
-        const d = await res.json();
-        if (d && d.ok && d.p2p) return 'p2p';
-      }
-    } catch {}
     return 'ws';
   }
 
@@ -262,8 +263,9 @@
     }
     try {
       bindSocketHandlers(new WebSocket(getWsUrl()), false);
-    } catch {
-      if (App.p2pLobby) { state.transport = 'p2p'; App.p2pLobby.initGate(); }
+    } catch (_err) {
+      if (App.showToast) App.showToast('Не удалось подключиться к WebSocket (проверьте HTTP или адрес в «Сервер»)', 'error');
+      setTimeout(connect, 2400);
     }
   }
 

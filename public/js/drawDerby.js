@@ -61,7 +61,9 @@
       ctx.strokeStyle = isMyLane ? '#0284c7' : '#1e293b'; ctx.lineWidth = isMyLane ? 3.2 : 2;
       ctx.beginPath(); ctx.roundRect(26, ly, 868, LANE_H, 10); ctx.fill(); ctx.stroke();
 
-      drawIco(r.id, 62, ly + 28, 15, r.color);
+      if (!(App.drawDerbyRacer && App.drawDerbyRacer(ctx, r, 74, ly + 27, now, idx, 0.72, true))) {
+        drawIco(r.id, 74, ly + 27, 15, r.color);
+      }
       ctx.font = 'bold 11px "Comic Sans MS", cursive'; ctx.textAlign = 'center'; ctx.fillStyle = '#334155';
       ctx.fillText(r.name.split('-')[0].slice(0, 10), 74, ly + 56);
       if (isMyLane) { ctx.font = 'bold 10px "Comic Sans MS", cursive'; ctx.fillStyle = '#0284c7'; ctx.fillText('ТВОЙ', 74, ly + 71); }
@@ -91,11 +93,20 @@
       });
 
       const curX = TRACK_X0 + (r.x / DERBY_CFG.TRACK_LEN) * TRACK_W;
-      const wob = r.sleepT ? 0 : Math.sin(now * 18 + idx) * 4;
-      ctx.fillStyle = 'rgba(15,23,42,0.2)';
-      ctx.beginPath(); ctx.ellipse(curX, ly + LANE_H * 0.5 + 18, 16, 6, 0, 0, Math.PI * 2); ctx.fill();
-      drawIco(r.id, curX, ly + LANE_H * 0.5 - 3 + wob, 18, r.color);
-      if (r.boostT) drawIco('rocket', curX - 24, ly + LANE_H * 0.5 + 3, 10, '#f97316');
+      const idle = r.sleepT || snap.phase === 'BET_PICK';
+      const wob = idle ? 0 : Math.sin(now * 18 + idx) * 3.5;
+      ctx.fillStyle = 'rgba(15,23,42,0.18)';
+      ctx.beginPath(); ctx.ellipse(curX, ly + LANE_H * 0.5 + 17, 19, 6, 0, 0, Math.PI * 2); ctx.fill();
+      if (!(App.drawDerbyRacer && App.drawDerbyRacer(ctx, r, curX, ly + LANE_H * 0.5 + wob, now, idx, 1.04, idle))) {
+        drawIco(r.id, curX, ly + LANE_H * 0.5 - 3 + wob, 18, r.color);
+      }
+      if (r.boostT) {
+        drawIco('rocket', curX - 28, ly + LANE_H * 0.5 + 2, 10, '#f97316');
+      }
+      if (r.sleepT) {
+        ctx.font = 'bold 12px "Comic Sans MS", cursive'; ctx.fillStyle = '#475569'; ctx.textAlign = 'center';
+        ctx.fillText('Zzz', curX + 18, ly + LANE_H * 0.5 - 14 + Math.sin(now * 5 + idx) * 3);
+      }
       if (r.bubble) {
         const bx = Math.max(206, Math.min(820, curX));
         ctx.fillStyle = '#fff'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.6;

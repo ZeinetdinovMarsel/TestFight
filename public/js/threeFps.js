@@ -153,6 +153,7 @@
     camera.rotation.y = -totalYaw - Math.PI * 0.5;
     camera.rotation.x = totalPitch;
     camera.rotation.z = pose.roll || 0;
+    camera.updateMatrixWorld();
 
     const nowSec = nowPerf * 0.001;
     App.threeWeapons.updateViewmodel(dt, pose, net, camera);
