@@ -76,7 +76,7 @@
   }
 
   function onInitMessage(msg) {
-    setMode(msg.fpsMode);
+    setMode(msg.fpsMode); App.fpsAudio && App.fpsAudio.resetState(); App.fpsAudio && App.fpsAudio.init();
     if (msg.fpsMap && msg.fpsMap.layout) {
       const def = (msg.fpsMap.id && FPS_MAPS_BY_ID && FPS_MAPS_BY_ID[msg.fpsMap.id]) || msg.fpsMap;
       net.map = parseFpsMap(def); net.mapId = def.id || 'dust2';
@@ -199,7 +199,7 @@
       else if (f === 10 && ev[1] === net.myIdx) net.banner = { text: '[НОЖ] Вас зарезали — уровень снижен!', until: nowPerf + 2300 };
       else if (f === 11) { const vt = net.rosterByIdx.get(ev[1]); if (vt) vt.team = 'T'; if (ev[1] === net.myIdx) net.banner = { text: '[ВИРУС] Вы заражены! Заразите выживших!', until: nowPerf + 2600 }; }
     }
-  }
+    if (App.fpsAudio) App.fpsAudio.onTick(net, snap, prevPhase); }
 
   function reconcileLocal(ackSeq, forceSnap) {
     const auth = net.lastAuthByIdx.get(net.myIdx);
@@ -281,11 +281,9 @@
       if (net.snapBuffer[i].srvTs <= renderTs && net.snapBuffer[i + 1].srvTs >= renderTs) { a = net.snapBuffer[i]; b = net.snapBuffer[i + 1]; break; }
     }
     let t = 0;
-    if (renderTs <= a.srvTs) { b = a; t = 0; }
-    else if (renderTs >= b.srvTs && net.snapBuffer.length >= 2) {
-      a = net.snapBuffer[net.snapBuffer.length - 2];
-      t = 1 + Math.min(FPS_CONST.MAX_EXTRAP_MS, renderTs - b.srvTs) / Math.max(1, b.srvTs - a.srvTs);
-    } else if (a !== b) t = Math.max(0, Math.min(1, (renderTs - a.srvTs) / Math.max(1, b.srvTs - a.srvTs)));
+    if (a !== b && renderTs > a.srvTs && renderTs < b.srvTs) t = Math.max(0, Math.min(1, (renderTs - a.srvTs) / Math.max(1, b.srvTs - a.srvTs)));
+    else if (renderTs <= a.srvTs) { b = a; t = 0; }
+    else if (renderTs >= b.srvTs && net.snapBuffer.length >= 2) { a = net.snapBuffer[net.snapBuffer.length - 2]; t = 1 + Math.min(FPS_CONST.MAX_EXTRAP_MS, renderTs - b.srvTs) / Math.max(1, b.srvTs - a.srvTs); }
 
     b.players.forEach((pb, idx) => {
       const pa = a.players.get(idx) || pb, meta = net.rosterByIdx.get(idx) || { name: '?', team: 'CT', color: '#334155' };

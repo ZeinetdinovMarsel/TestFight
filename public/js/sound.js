@@ -208,6 +208,7 @@
       setTimeout(() => tone(554, 659, 0.22, 'triangle', 0.08), 130);
     },
     fpsShoot(wIdx, vol = 0.8, pan = 0) {
+      if (App.fpsAudio && App.fpsAudio.playWeapon && App.fpsAudio.playWeapon(wIdx, vol, pan)) return;
       const g = 0.068 * vol;
       if (wIdx === 0) { noiseBurst(0.05, 1900, g * 0.55, pan); tone(620, 260, 0.06, 'triangle', g * 0.55); return; }
       const cutoff = wIdx === 7 ? 1100 : (wIdx === 4 ? 1400 : (wIdx >= 5 ? 2100 : 2600));

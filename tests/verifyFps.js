@@ -258,6 +258,9 @@ function runFpsTests() {
   const ctxStub = new Proxy({}, { get: (_t, k) => (k === 'createLinearGradient' ? () => ({ addColorStop: noop }) : noop) });
   const win = { PencilApp: { $: () => null, ctx: ctxStub, state: { modeState: {}, myId: 'p1', gameMode: 'fps', roomStatus: 'PLAYING' }, remoteInterp: new Map(), particles: [], keys: new Set(), mouse: {}, touchState: { aimVec: {}, moveVec: {} }, SoundFX: {}, Shared, escapeHtml: s => s, renderVerdictShell: () => '', buildStandingsTable: () => '', send: noop, registerMode: (id, drv) => { win.PencilApp._drv = win.PencilApp._drv || {}; win.PencilApp._drv[id] = drv; }, getModeDriver: id => win.PencilApp._drv && win.PencilApp._drv[id] }, performance: { now: () => 100 }, document: { pointerLockElement: null, createElement: () => ({ width: 64, height: 64, style: {}, getContext: () => ctxStub, appendChild: noop }) } };
   win.window = win;
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../public/js/fpsAudio.js'), 'utf8'), win, { filename: 'fpsAudio.js' });
+  win.PencilApp.fpsAudio.registerFiles(['headshot1.mp3', 'pervaya_krov.wav', 'bombpl.ogg', 'ak47.wav']);
+  assert.strictEqual(win.PencilApp.fpsAudio.getBankSize(), 4, 'fpsAudio must map Russian CS 1.6 aliases');
   for (const rel of ['fpsNetcode.js', 'fpsTextures.js', 'fpsSoldiers.js', 'fpsFx.js', 'fpsSprites.js', 'fpsRaycast.js', 'fpsViewmodels.js', 'fpsHud.js', 'fpsBuyMenu.js', 'fpsLobby.js', 'fpsUi.js']) {
     vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../public/js', rel), 'utf8'), win, { filename: rel });
   }

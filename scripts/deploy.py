@@ -91,6 +91,12 @@ def deploy_front():
         except Exception:
             pass
 
+    cs_audio_dir = os.path.join(ROOT, 'public', 'audio', 'cs')
+    if os.path.isdir(cs_audio_dir):
+        audio_files = sorted(fn for fn in os.listdir(cs_audio_dir) if fn.lower().endswith(('.mp3', '.wav', '.ogg')))
+        with open(os.path.join(cs_audio_dir, 'manifest.json'), 'w', encoding='utf-8') as mf:
+            json.dump({'files': audio_files}, mf, indent=2)
+
     c1 = upload_tree(os.path.join(ROOT, 'public'), '', skip_dirs=('signal_data',), skip_same=('three.min.js',))
     c2 = upload_tree(os.path.join(ROOT, 'shared'), 'shared')
     ftp.quit()

@@ -1,6 +1,7 @@
 'use strict';
 
 const http = require('http');
+const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const express = require('express');
@@ -43,6 +44,13 @@ function configureHttpApp(targetApp, opts = {}) {
       res.status(404).json({ ok: false, error: 'backend_only_ws_server', syncTag: Shared.APP_SYNC_TAG });
     });
   } else {
+    targetApp.get('/audio/cs/manifest.json', (_req, res) => {
+      try {
+        const dir = path.join(__dirname, 'public', 'audio', 'cs');
+        const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => /\.(mp3|wav|ogg)$/i.test(f)).sort() : [];
+        res.json({ files });
+      } catch { res.json({ files: [] }); }
+    });
     targetApp.use(express.static(path.join(__dirname, 'public')));
     targetApp.use('/shared', express.static(path.join(__dirname, 'shared')));
   }
