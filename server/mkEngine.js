@@ -49,15 +49,16 @@ class MkEngine {
   setInput(id, inp) {
     const f = this.fighters.find(x => x.id === id);
     if (!f || !inp) return;
+    const prev = f.input || {};
     f.input = {
       mx: clamp(Number(inp.mx) || 0, -1, 1),
-      jump: Boolean(inp.jump),
+      jump: Boolean(prev.jump || inp.jump),
       crouch: Boolean(inp.crouch),
       block: Boolean(inp.block),
-      light: Boolean(inp.light),
-      heavy: Boolean(inp.heavy),
-      sp1: Boolean(inp.sp1),
-      sp2: Boolean(inp.sp2)
+      light: Boolean(prev.light || inp.light),
+      heavy: Boolean(prev.heavy || inp.heavy),
+      sp1: Boolean(prev.sp1 || inp.sp1),
+      sp2: Boolean(prev.sp2 || inp.sp2)
     };
   }
 
@@ -97,11 +98,12 @@ class MkEngine {
     if (sp.kind === 'pull' || sp.kind === 'freeze' || sp.kind === 'fan' || sp.kind === 'lifesteal') {
       this.projectiles.push({ ownerId: f.id, kind: sp.kind, col: f.spec.color, x0: f.x + f.dir * 20, x: f.x + f.dir * 38, y: MK_CONST.FLOOR_Y - 68, vx: f.dir * 660, ttl: 1.5 });
     } else if (sp.kind === 'sky_bolt') {
-      this.fx.push({ kind: 'bolt', x: fo.x, y: MK_CONST.FLOOR_Y, col: '#fde047', ttl: 0.48 });
-      if (Math.abs(fo.x - f.x) >= 0) this._dealDamage(f, fo, 14, f.dir * 160, -290, 0.35, 0, 'МОЛНИЯ!');
+      const targetX = clamp(f.x + f.dir * Math.min(240, Math.abs(fo.x - f.x)), MK_CONST.LEFT_X, MK_CONST.RIGHT_X);
+      this.fx.push({ kind: 'bolt', x: targetX, y: MK_CONST.FLOOR_Y, col: '#fde047', ttl: 0.48 });
+      if (Math.abs(fo.x - targetX) <= 85) this._dealDamage(f, fo, 14, f.dir * 170, -280, 0.35, 0, 'МОЛНИЯ!');
     } else if (sp.kind === 'quake') {
-      this.fx.push({ kind: 'wave', x: f.x, y: MK_CONST.FLOOR_Y - 12, r: 440, col: '#dc2626', ttl: 0.45 });
-      if (fo.y >= MK_CONST.FLOOR_Y - 18) this._dealDamage(f, fo, 16, Math.sign(fo.x - f.x || f.dir) * 320, -340, 0.42, 0, 'СОТРЯС!');
+      this.fx.push({ kind: 'wave', x: f.x, y: MK_CONST.FLOOR_Y - 12, r: 320, col: '#dc2626', ttl: 0.45 });
+      if (fo.y >= MK_CONST.FLOOR_Y - 22 && Math.abs(fo.x - f.x) <= 320) this._dealDamage(f, fo, 16, Math.sign(fo.x - f.x || f.dir) * 300, -320, 0.42, 0, 'СОТРЯС!');
     } else if (sp.kind === 'teleport') {
       this.fx.push({ kind: 'wave', x: f.x, y: f.y - 50, r: 75, col: f.spec.color, ttl: 0.28 });
       f.x = clamp(fo.x + fo.dir * 64, MK_CONST.LEFT_X, MK_CONST.RIGHT_X);
@@ -113,7 +115,7 @@ class MkEngine {
       this.fx.push({ kind: 'slash', x: f.x + f.dir * 26, y: f.y - 50, dir: f.dir, col: f.spec.color, ttl: 0.28 });
     } else if (sp.kind === 'flame' || sp.kind === 'burst') {
       this.fx.push({ kind: 'flame', x: f.x + f.dir * 65, y: f.y - 62, dir: f.dir, col: sp.kind === 'burst' ? f.spec.color : '#f97316', ttl: 0.38 });
-      if (Math.abs(fo.x - f.x) < 145) this._dealDamage(f, fo, 16, f.dir * 340, -240, 0.38, 0, sp.kind === 'burst' ? 'ВЗРЫВ!' : 'ОГОНЬ!');
+      if ((fo.x - f.x) * f.dir >= -24 && Math.abs(fo.x - f.x) < 155) this._dealDamage(f, fo, 16, f.dir * 340, -240, 0.38, 0, sp.kind === 'burst' ? 'ВЗРЫВ!' : 'ОГОНЬ!');
     }
   }
 
@@ -140,7 +142,10 @@ class MkEngine {
 
     this.phaseTimer -= dt;
     if (this.phase === 'ROUND_INTRO') {
-      if (this.phaseTimer <= 0) { this.phase = 'FIGHT'; this.phaseTimer = MK_CONST.ROUND_SEC; }
+      if (this.phaseTimer <= 0) {
+        this.phase = 'FIGHT'; this.phaseTimer = MK_CONST.ROUND_SEC;
+        this.fighters.forEach(f => { f.input.light = false; f.input.heavy = false; f.input.sp1 = false; f.input.sp2 = false; f.input.jump = false; });
+      }
       return;
     }
     if (this.phase === 'ROUND_END') {
@@ -178,12 +183,13 @@ class MkEngine {
       } else {
         f.vx *= Math.pow(0.08, dt);
       }
-      if (f.atkT > 0 && !f.hitDone && f.atkT < 0.22 && ['light', 'heavy', 'slide', 'rush', 'air_kick', 'teleport'].includes(f.atkKind)) {
-        const reach = f.atkKind === 'heavy' ? 115 : 96;
-        if (Math.abs(fo.x - f.x) <= reach && Math.abs(fo.y - f.y) <= 82) {
+      if (f.atkT > 0 && !f.hitDone && f.atkT <= 0.26 && ['light', 'heavy', 'slide', 'rush', 'air_kick', 'teleport'].includes(f.atkKind)) {
+        const reach = f.atkKind === 'heavy' ? 124 : 106;
+        const inFront = (fo.x - f.x) * f.dir >= -28;
+        if (inFront && Math.abs(fo.x - f.x) <= reach && Math.abs(fo.y - f.y) <= 88) {
           f.hitDone = true;
           const isH = f.atkKind !== 'light';
-          this._dealDamage(f, fo, isH ? 15 : 8, f.dir * (isH ? 340 : 170), isH ? -280 : -80, isH ? 0.34 : 0.2);
+          this._dealDamage(f, fo, isH ? 15 : 9, f.dir * (isH ? 340 : 175), isH ? -280 : -85, isH ? 0.34 : 0.2);
         }
       }
       f.vy += MK_CONST.GRAVITY * dt;

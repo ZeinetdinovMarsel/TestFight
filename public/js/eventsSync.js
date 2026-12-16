@@ -61,42 +61,53 @@
     goal: { sound: 'goal', shake: 4.5, p: ['#facc15', 22, 190] }
   };
 
+  const lastEvSnd = new Map();
+  function canSound(key, cd = 85) {
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    const prev = lastEvSnd.get(key) || 0;
+    if (now - prev < cd) return false;
+    lastEvSnd.set(key, now);
+    return true;
+  }
+
   function handleServerEvent(ev) {
     const myId = state.myId;
     const key = ev.kind || ev.type;
     if (key === 'shoot') {
-      if (ev.playerId === myId || Math.random() < 0.45) SoundFX.shoot(ev.weaponId);
+      if ((ev.playerId === myId || Math.random() < 0.35) && canSound('shoot', 70)) SoundFX.shoot(ev.weaponId);
       emitParticles(ev.x, ev.y, '#64748b', 3, 70);
       return;
     }
     if (key === 'hit') {
-      if (ev.targetId === myId || ev.attackerId === myId) { SoundFX.hit(); state.shakeAmt = Math.max(state.shakeAmt, 2.0); }
+      if ((ev.targetId === myId || ev.attackerId === myId) && canSound('hit', 110)) { SoundFX.hit(); state.shakeAmt = Math.max(state.shakeAmt, 2.0); }
       emitParticles(ev.x, ev.y, '#ef4444', 5, 110);
       return;
     }
     if (key === 'reflect') {
-      if (ev.playerId === myId || ev.count > 0) SoundFX.reflect();
+      if ((ev.playerId === myId || ev.count > 0) && canSound('reflect', 120)) SoundFX.reflect();
       if (ev.count > 0) state.shakeAmt = Math.max(state.shakeAmt, 2.5);
       return;
     }
     if (key === 'spring') {
-      if (state.gameMode === 'race' && SoundFX.bumper) SoundFX.bumper();
-      else SoundFX.spring();
+      if (canSound('spring', 120)) {
+        if (state.gameMode === 'race' && SoundFX.bumper) SoundFX.bumper();
+        else SoundFX.spring();
+      }
       emitParticles(ev.x, ev.y, '#38bdf8', 9, 130);
       return;
     }
     if (key === 'shove') {
-      if ((ev.playerId === myId || ev.targetId === myId) && SoundFX.shove) SoundFX.shove();
+      if ((ev.playerId === myId || ev.targetId === myId) && SoundFX.shove && canSound('shove', 130)) SoundFX.shove();
       emitParticles(ev.x, ev.y, '#f59e0b', 8, 120);
       return;
     }
-    if (key === 'pickup' && state.gameMode === 'race' && ev.playerId === myId && SoundFX.coin) {
+    if (key === 'pickup' && state.gameMode === 'race' && ev.playerId === myId && SoundFX.coin && canSound('coin', 110)) {
       SoundFX.coin();
       return;
     }
     const spec = FX_MAP[key];
     if (!spec) return;
-    if (spec.sound && SoundFX[spec.sound]) {
+    if (spec.sound && SoundFX[spec.sound] && canSound(spec.sound, 90)) {
       const pid = ev.playerId || ev.id;
       const ok = spec.self ? pid === myId : (spec.selfOrGlobal ? (!pid || pid === myId) : true);
       if (ok) SoundFX[spec.sound](ev);

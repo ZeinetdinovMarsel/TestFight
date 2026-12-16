@@ -5,6 +5,7 @@
   const { $, keys, state, escapeHtml, registerMode, renderVerdictShell, buildStandingsTable } = App;
 
   let mLight = false, mHeavy = false, mSp1 = false, mSp2 = false, mJump = false;
+  let lastMkSentAt = 0, lastMkSig = '';
 
   function sendMkInput() {
     if (state.gameMode !== 'mk_fight' || state.roomStatus !== 'PLAYING' || state.isSpectator) return;
@@ -12,12 +13,21 @@
     const jump = keys.has('KeyW') || keys.has('ArrowUp') || mJump;
     const crouch = keys.has('KeyS') || keys.has('ArrowDown');
     const block = keys.has('Space') || keys.has('ShiftLeft');
+    const hasEdge = mLight || mHeavy || mSp1 || mSp2 || mJump;
+    const sig = `${mx}:${jump ? 1 : 0}:${crouch ? 1 : 0}:${block ? 1 : 0}`;
+    const now = performance.now();
+    if (!hasEdge && sig === lastMkSig && now - lastMkSentAt < 65) return;
+    lastMkSentAt = now; lastMkSig = sig;
     App.send({ type: 'input', mx, jump, crouch, block, light: mLight, heavy: mHeavy, sp1: mSp1, sp2: mSp2 });
     mLight = false; mHeavy = false; mSp1 = false; mSp2 = false; mJump = false;
   }
 
   function mountMkHud(bar) {
     if (!bar) return;
+    if (state.isSpectator) {
+      bar.innerHTML = `<div class="hud-pill">Зритель · Выберите арену ниже</div>`;
+      return;
+    }
     bar.innerHTML = `
       <div class="hud-pill"><b>A/D/W/S</b> Движ · <b>Пробел</b> Блок</div>
       <button type="button" id="mkBtnL" class="button secondary" style="padding:7px 11px;font-size:12px;">[J/ЛКМ] Удар</button>
@@ -25,10 +35,10 @@
       <button type="button" id="mkBtn1" class="button" style="background:#0284c7;color:#fff;padding:7px 11px;font-size:12px;">[E] Спец 1</button>
       <button type="button" id="mkBtn2" class="button" style="background:#ea580c;color:#fff;padding:7px 11px;font-size:12px;">[Q] Спец 2</button>
     `;
-    $('mkBtnL').onclick = () => { mLight = true; };
-    $('mkBtnH').onclick = () => { mHeavy = true; };
-    $('mkBtn1').onclick = () => { mSp1 = true; };
-    $('mkBtn2').onclick = () => { mSp2 = true; };
+    $('mkBtnL').onclick = e => { mLight = true; e.currentTarget.blur(); };
+    $('mkBtnH').onclick = e => { mHeavy = true; e.currentTarget.blur(); };
+    $('mkBtn1').onclick = e => { mSp1 = true; e.currentTarget.blur(); };
+    $('mkBtn2').onclick = e => { mSp2 = true; e.currentTarget.blur(); };
   }
 
   function updateMkHud(snap) {
@@ -62,7 +72,7 @@
         wrap.dataset.sig = sig;
         wrap.innerHTML = snap.arenas.map(a => `<button type="button" class="button ${a.idx === snap.arenaIdx ? '' : 'secondary'}" data-arena="${a.idx}" style="padding:5px 8px;font-size:11px;">#${a.idx + 1} ${escapeHtml(a.aName.slice(0, 5))}v${escapeHtml(a.bName.slice(0, 5))}</button>`).join('');
         wrap.querySelectorAll('button[data-arena]').forEach(btn => {
-          btn.onclick = () => App.send({ type: 'mode_action', action: 'watch_arena', idx: Number(btn.dataset.arena) || 0 });
+          btn.onclick = () => { App.send({ type: 'mode_action', action: 'watch_arena', idx: Number(btn.dataset.arena) || 0 }); btn.blur(); };
         });
       }
     }
@@ -104,7 +114,7 @@
   }
 
   registerMode('mk_fight', {
-    onReset() { mLight = mHeavy = mSp1 = mSp2 = mJump = false; },
+    onReset() { mLight = mHeavy = mSp1 = mSp2 = mJump = false; lastMkSentAt = 0; lastMkSig = ''; },
     onMessage(msg) {
       if (msg.type === 'match_countdown' && msg.spectatorIds) state.isSpectator = msg.spectatorIds.includes(state.myId);
     },

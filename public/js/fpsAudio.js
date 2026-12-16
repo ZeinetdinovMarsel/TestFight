@@ -54,7 +54,7 @@
   const REV = new Map();
   Object.entries(ALIASES).forEach(([slot, list]) => list.forEach(a => REV.set(a, slot)));
 
-  const bank = new Map(), decoded = new Map(), inflight = new Set();
+  const bank = new Map(), decoded = new Map(), inflight = new Set(), lastSlotAt = new Map();
   let manifestLoaded = false, loadingManifest = false;
   let lastVoiceAt = 0, lastC4KeyAt = 0, roundKills = 0, myStreak = 0, wasMeAlive = false;
   let lastKillerIdx = -1, lastManDone = false;
@@ -128,31 +128,30 @@
       .catch(() => {}).finally(() => inflight.delete(url));
   }
 
-  function playSlot(slot, vol = 0.75, pan = 0, isVoice = false) {
+  function playSlot(slot, vol = 0.65, pan = 0, isVoice = false) {
     init();
     if (SoundFX && SoundFX.isMuted && SoundFX.isMuted()) return false;
     const urls = bank.get(slot);
     if (!urls || !urls.length) return false;
     const now = performance.now();
-    if (isVoice && now - lastVoiceAt < 850) return true;
+    if (isVoice && now - lastVoiceAt < 1100) return true;
+    const minCd = isVoice ? 250 : 48;
+    if (now - (lastSlotAt.get(slot) || 0) < minCd) return true;
+    lastSlotAt.set(slot, now);
     if (isVoice) lastVoiceAt = now;
     const url = urls[Math.floor(Math.random() * urls.length)];
-    const ctx = SoundFX && SoundFX.getCtx && SoundFX.getCtx();
     const buf = decoded.get(url);
-    if (ctx && buf) {
-      const src = ctx.createBufferSource(), g = ctx.createGain();
-      src.buffer = buf;
-      g.gain.setValueAtTime(Math.max(0.05, Math.min(1, vol)), ctx.currentTime);
-      if (ctx.createStereoPanner && Math.abs(pan) > 0.03) {
-        const p = ctx.createStereoPanner(); p.pan.setValueAtTime(Math.max(-1, Math.min(1, pan)), ctx.currentTime);
-        src.connect(g); g.connect(p); p.connect(ctx.destination);
-      } else { src.connect(g); g.connect(ctx.destination); }
-      src.start(0);
-      return true;
-    }
+    const scaled = Math.max(0.04, Math.min(0.45, (Number(vol) || 0.65) * 0.44));
+    if (buf && SoundFX && SoundFX.playBuffer && SoundFX.playBuffer(buf, scaled, pan, isVoice ? 2.6 : 0)) return true;
     loadBuffer(url);
-    if (typeof Audio !== 'undefined') {
-      try { const el = new Audio(url); el.volume = Math.max(0.05, Math.min(1, vol)); const pr = el.play(); if (pr && pr.catch) pr.catch(() => {}); return true; } catch {}
+    if (typeof Audio !== 'undefined' && SoundFX && SoundFX.getVolume) {
+      try {
+        const el = new Audio(url);
+        el.volume = Math.max(0.03, Math.min(0.32, scaled * SoundFX.getVolume()));
+        const pr = el.play();
+        if (pr && pr.catch) pr.catch(() => {});
+        return true;
+      } catch {}
     }
     return false;
   }

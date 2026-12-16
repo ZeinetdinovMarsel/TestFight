@@ -44,7 +44,7 @@ class FallGuysEngine {
         id: p.id, name: p.name, color: p.color, weaponId: p.weaponId || 'rifle', isBot: Boolean(p.isBot),
         x: sx, y: sy, z: 0, vz: 0, groundZ: 0, slopeFactor: 1, vx: 0, vy: 0, kbVx: 0, kbVy: 0,
         aimAngle: 0, checkpointX: 110,
-        jumpTimer: 0, diveTimer: 0, jumpCd: 0, shoveCd: 0, boostTimer: 0, hoopCd: 0, stunTimer: 0, airRespawn: 0,
+        jumpTimer: 0, diveTimer: 0, jumpCd: 0, landRecoverT: 0, shoveCd: 0, boostTimer: 0, hoopCd: 0, stunTimer: 0, airRespawn: 0,
         flashTimer: 0, finished: false, finishOrder: 0, finishTime: 0, progress: sx,
         aiSeed: Math.random() * 10
       };
@@ -97,6 +97,7 @@ class FallGuysEngine {
     for (const r of this.runners) {
       if (r.finished) continue;
       r.jumpCd = Math.max(0, r.jumpCd - dt);
+      r.landRecoverT = Math.max(0, (r.landRecoverT || 0) - dt);
       r.shoveCd = Math.max(0, r.shoveCd - dt);
       r.boostTimer = Math.max(0, r.boostTimer - dt);
       r.hoopCd = Math.max(0, r.hoopCd - dt);
@@ -123,29 +124,25 @@ class FallGuysEngine {
       if (ml > 0.08) r.aimAngle = Math.atan2(my, mx);
 
       const inLowGrav = this.course.lowGravZones.some(gz => inRect(r.x, r.y, gz));
-      if (!r.isBot && inp) {
-        if (inp.jump && r.jumpCd <= 0 && r.z <= r.groundZ + 6 && r.stunTimer <= 0) {
-          r.jumpTimer = inLowGrav ? 1.05 : 0.58; r.vz = inLowGrav ? 405 : 325; r.diveTimer = 0.45; r.jumpCd = 0.82;
-          const b = inLowGrav ? 175 : 115;
-          r.kbVx += Math.cos(r.aimAngle) * b; r.kbVy += Math.sin(r.aimAngle) * b;
-          this.events.push({ kind: 'dash', playerId: r.id, x: r.x, y: r.y });
+      if (inp) {
+        if (inp.jump && r.jumpCd <= 0 && r.z <= r.groundZ + 2 && r.vz <= 25 && r.stunTimer <= 0) {
+          r.jumpTimer = inLowGrav ? 0.92 : 0.44; r.vz = inLowGrav ? 390 : 288; r.diveTimer = 0.36; r.jumpCd = inLowGrav ? 1.45 : 1.18;
+          if (!r.isBot) this.events.push({ kind: 'dash', playerId: r.id, x: r.x, y: r.y });
         }
         if (inp.shove) this.triggerShove(r);
-        inp.jump = false; inp.shove = false;
-      } else if (inp) {
-        if (inp.jump && r.jumpCd <= 0 && r.z <= r.groundZ + 6 && r.stunTimer <= 0) {
-          r.jumpTimer = inLowGrav ? 1.05 : 0.58; r.vz = inLowGrav ? 405 : 325; r.diveTimer = 0.45; r.jumpCd = 0.9;
-        }
-        if (inp.shove) this.triggerShove(r);
+        if (!r.isBot) { inp.jump = false; inp.shove = false; }
       }
 
-      const grav = inLowGrav ? 410 : 880;
+      const grav = inLowGrav ? 420 : 950;
+      const prevVz = r.vz;
       r.vz -= grav * dt;
       r.z += r.vz * dt;
       const onIce = this.course.iceZones.some(iz => inRect(r.x, r.y, iz));
-      const onSticky = r.jumpTimer <= 0.08 && this.course.stickyZones.some(sz => inRect(r.x, r.y, sz));
-      const baseSpd = (r.jumpTimer > 0 ? (inLowGrav ? 295 : 275) : (onSticky ? 132 : 235)) * (r.boostTimer > 0 ? 1.38 : 1) * (r.slopeFactor || 1);
-      const lerp = onIce ? 3.5 : 14;
+      const onSticky = r.z <= r.groundZ + 5 && this.course.stickyZones.some(sz => inRect(r.x, r.y, sz));
+      const inAir = r.z > r.groundZ + 4;
+      const landK = (r.landRecoverT || 0) > 0 ? 0.80 : 1;
+      const baseSpd = (inAir ? (inLowGrav ? 245 : 212) : (onSticky ? 132 : 238)) * (r.boostTimer > 0 ? 1.38 : 1) * (r.slopeFactor || 1) * landK;
+      const lerp = inAir ? 4.5 : (onIce ? 3.5 : 14);
       r.vx += (mx * baseSpd - r.vx) * Math.min(1, dt * lerp);
       r.vy += (my * baseSpd - r.vy) * Math.min(1, dt * lerp);
       r.x += (r.vx + r.kbVx) * dt;
@@ -154,7 +151,10 @@ class FallGuysEngine {
       r.kbVy *= Math.exp(-7 * dt);
 
       stepRunnerHazards(this, r, dt);
-      if (r.z <= r.groundZ) { r.z = r.groundZ; if (r.vz < 0) r.vz = 0; }
+      if (r.z <= r.groundZ) {
+        if (prevVz < -110) r.landRecoverT = 0.18;
+        r.z = r.groundZ; if (r.vz < 0) r.vz = 0;
+      }
       r.x = clamp(r.x, 42, this.course.w - 38);
       r.y = clamp(r.y, 48, this.course.h - 48);
 
@@ -242,6 +242,7 @@ class FallGuysEngine {
       geysers: this.course.geysers.map(gs => ({ id: gs.id, x: gs.x, y: gs.y, r: gs.r, warn: gs.warn, active: gs.active })),
       rollBoulders: this.course.rollBoulders.map(rb => ({ id: rb.id, x: Math.round(rb.x), y: Math.round(rb.y), r: rb.r, kind: rb.kind, angle: Number(rb.angle.toFixed(2)) })),
       shockwaves: this.course.shockwaves.map(sw => ({ id: sw.id, x: sw.x, y: sw.y, maxR: sw.maxR, ringR: Math.round(sw.ringR), active: sw.active })),
+      popSpikes: (this.course.popSpikes || []).map(pk => ({ id: pk.id, x: pk.x, y: pk.y, w: pk.w, h: pk.h, warn: pk.warn, active: pk.active })),
       trampolines: (this.course.trampolines || []).map(tr => ({ id: tr.id, x: tr.x, y: tr.y, r: tr.r, bounceT: tr.bounceT })),
       thiccBonkus: (this.course.thiccBonkus || []).map(tb => ({ id: tb.id, x: tb.x, y: tb.y, arm: tb.arm, r: tb.r || 22, angle: Number(tb.angle.toFixed(3)) })),
       rhinos: (this.course.rhinos || []).map(rh => ({ id: rh.id, x: Math.round(rh.x), y: Math.round(rh.y), r: rh.r, state: rh.state, aimAngle: Number(rh.aimAngle.toFixed(2)) })),

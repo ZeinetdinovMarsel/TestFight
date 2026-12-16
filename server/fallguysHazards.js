@@ -232,7 +232,7 @@ function stepRunnerHazards(eng, r, dt) {
     }
   }
   onSupport = stepExtraRunnerTraps(eng, r, dt, rad, onSupport);
-  if (r.z <= 5 && r.groundZ <= 4 && r.jumpTimer <= 0.05 && !onSupport && c.pits.some(p => inRect(r.x, r.y, p, -8))) {
+  if (r.z <= 8 && r.groundZ <= 4 && !onSupport && c.pits.some(p => inRect(r.x, r.y, p, -8))) {
     r.airRespawn = 0.65; r.stunTimer = 0.65;
     eng.effects.push({ id: eng.nextId++, kind: 'text', x: r.x, y: r.y - 20, color: '#ef4444', text: ' ОЙ!', t: 0.7, maxT: 0.7 });
     eng.events.push({ kind: 'ko', targetId: r.id, x: r.x, y: r.y });

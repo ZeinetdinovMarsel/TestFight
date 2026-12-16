@@ -4,8 +4,12 @@
   const App = window.PencilApp;
   const { $ } = App;
 
-  let ctx = null, masterOut = null, noiseBuf = null;
+  let ctx = null, masterOut = null, noiseBuf = null, activeVoices = 0;
   let muted = localStorage.getItem('pencil_muted') === '1';
+  let masterVol = (() => {
+    const v = Number(localStorage.getItem('pencil_vol'));
+    return Number.isFinite(v) && v >= 0.05 && v <= 1 ? v : 0.48;
+  })();
 
   function ensureCtx() {
     if (muted) return null;
@@ -14,11 +18,11 @@
       if (AudioCtx) {
         ctx = new AudioCtx();
         const gain = ctx.createGain();
-        gain.gain.value = 0.88;
+        gain.gain.value = masterVol;
         if (ctx.createDynamicsCompressor) {
           const comp = ctx.createDynamicsCompressor();
-          comp.threshold.value = -14; comp.knee.value = 18; comp.ratio.value = 4;
-          comp.attack.value = 0.004; comp.release.value = 0.18;
+          comp.threshold.value = -20; comp.knee.value = 18; comp.ratio.value = 8;
+          comp.attack.value = 0.002; comp.release.value = 0.14;
           gain.connect(comp); comp.connect(ctx.destination);
         } else {
           gain.connect(ctx.destination);
@@ -31,6 +35,35 @@
   }
 
   function outNode(c) { return masterOut || c.destination; }
+
+  function playBuffer(buf, vol = 0.3, pan = 0, maxDur = 0) {
+    const c = ensureCtx();
+    if (!c || !buf || activeVoices >= 8) return false;
+    const now = c.currentTime;
+    const src = c.createBufferSource(), g = c.createGain();
+    src.buffer = buf;
+    const dur = maxDur > 0 ? Math.min(buf.duration || maxDur, maxDur) : (buf.duration || 0.6);
+    const v = Math.max(0.01, Math.min(0.85, Number(vol) || 0.25));
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(v, now + 0.008);
+    if (dur > 0.06) {
+      const fadeAt = Math.max(now + 0.02, now + dur - 0.045);
+      g.gain.setValueAtTime(v, fadeAt);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    }
+    if (c.createStereoPanner && Math.abs(pan) > 0.03) {
+      const p = c.createStereoPanner();
+      p.pan.setValueAtTime(Math.max(-1, Math.min(1, pan)), now);
+      src.connect(g); g.connect(p); p.connect(outNode(c));
+    } else {
+      src.connect(g); g.connect(outNode(c));
+    }
+    activeVoices++;
+    src.onended = () => { activeVoices = Math.max(0, activeVoices - 1); };
+    src.start(now);
+    if (maxDur > 0 && (buf.duration || 0) > maxDur + 0.02) src.stop(now + maxDur);
+    return true;
+  }
 
   function tone(freq, freqEnd, dur, type = 'sine', vol = 0.08) {
     const c = ensureCtx();
@@ -111,10 +144,20 @@
   function updateSoundButton() {
     const btn = $('btnSound');
     if (btn) btn.textContent = muted ? 'Звук: ВЫКЛ' : 'Звук: ВКЛ';
+    const sl = $('soundVolSlider');
+    if (sl) sl.value = String(Math.round(masterVol * 100));
   }
 
   App.SoundFX = {
-    isMuted: () => muted, getCtx: ensureCtx,
+    isMuted: () => muted, getCtx: ensureCtx, getOutNode: outNode, playBuffer,
+    getVolume: () => masterVol,
+    setVolume(v) {
+      masterVol = Math.max(0.05, Math.min(1, Number(v) || 0.48));
+      localStorage.setItem('pencil_vol', String(masterVol));
+      if (masterOut && ctx) masterOut.gain.setTargetAtTime(masterVol, ctx.currentTime, 0.02);
+      updateSoundButton();
+      return masterVol;
+    },
     tone, noiseBurst, noiseSweep, subThump, chord,
     toggleMute() {
       muted = !muted;

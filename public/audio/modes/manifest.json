@@ -19,7 +19,6 @@
     "buckshot/shot_blank2.ogg",
     "buckshot/shot_live1.ogg",
     "buckshot/shot_live2.ogg",
-    "derby/banana_slip1.ogg",
     "derby/bet_lock1.ogg",
     "derby/derby_whistle1.ogg",
     "derby/finish1.ogg",
@@ -28,7 +27,6 @@
     "dice_drop/dice_roll2.ogg",
     "dice_drop/dice_slam1.ogg",
     "dice_drop/dice_slam2.ogg",
-    "dice_drop/thunder1.ogg",
     "fallguys/door_break1.ogg",
     "fallguys/door_break2.ogg",
     "fallguys/door_break3.ogg",
@@ -64,8 +62,6 @@
     "race/bumper2.ogg",
     "race/finish1.ogg",
     "race/gust1.ogg",
-    "race/nitro1.ogg",
-    "race/nitro2.ogg",
     "race/pickup1.ogg",
     "race/pickup2.ogg",
     "race/spark_tier1.ogg",
@@ -74,7 +70,6 @@
     "race/ufo1.ogg",
     "roulette/bet_lock1.ogg",
     "roulette/chest_open1.ogg",
-    "roulette/thunder1.ogg",
     "roulette/wheel_tick1.ogg"
   ]
 }

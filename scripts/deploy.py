@@ -85,7 +85,11 @@ def deploy_front():
                 cnt += 1
         return cnt
 
-    for obsolete in ('/shared/slotsConfig.js', '/js/drawSlots.js', '/js/slotsUi.js'):
+    for obsolete in (
+        '/shared/slotsConfig.js', '/js/drawSlots.js', '/js/slotsUi.js',
+        '/audio/modes/race/nitro1.ogg', '/audio/modes/race/nitro2.ogg',
+        '/audio/modes/derby/banana_slip1.ogg', '/audio/modes/roulette/thunder1.ogg', '/audio/modes/dice_drop/thunder1.ogg'
+    ):
         try:
             ftp.delete(obsolete)
         except Exception:

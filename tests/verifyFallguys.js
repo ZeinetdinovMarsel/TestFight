@@ -185,11 +185,28 @@ function runFallGuysTests() {
   const { BIOMES, ARCHETYPES } = require('../shared/fallguysGenerator');
   const CHUNKS = require('../shared/fallguysGenChunks');
   assert(BIOMES.length >= 5 && ARCHETYPES.length >= 6, 'Generator must expose 5 biomes and 6 archetypes');
-  const testOut = { pits: [], walls: [], bumpers: [], spinners: [], tiles: [], lasers: [], punchers: [], sawblades: [], trampolines: [], sweeperBars: [], elevations: [], ramps: [], conveyors: [], fans: [], flippers: [] };
+  const testOut = { pits: [], walls: [], bumpers: [], spinners: [], tiles: [], lasers: [], punchers: [], sawblades: [], trampolines: [], sweeperBars: [], elevations: [], ramps: [], conveyors: [], fans: [], flippers: [], rollBoulders: [], cannons: [], popSpikes: [], lilies: [], platforms: [] };
   CHUNKS.addChunk('hex_bridge', testOut, 500, 500, () => 0.4, a => a[0]);
   CHUNKS.addChunk('laser_piston', testOut, 1100, 500, () => 0.4, a => a[0]);
   CHUNKS.addChunk('wind_zigzag', testOut, 1700, 500, () => 0.4, a => a[0]);
-  assert(testOut.tiles.length >= 1 && testOut.sweeperBars.length >= 1 && testOut.lasers.length >= 2 && testOut.punchers.length >= 2 && testOut.fans.length >= 2, 'New procedural chunks hex_bridge, laser_piston, wind_zigzag must populate course obstacles');
+  CHUNKS.addChunk('hex_island_hops', testOut, 2300, 500, () => 0.4, a => a[0]);
+  CHUNKS.addChunk('slime_ramp_gauntlet', testOut, 2900, 500, () => 0.4, a => a[0]);
+  CHUNKS.addChunk('fan_bridge_sweepers', testOut, 3500, 500, () => 0.4, a => a[0]);
+  assert(testOut.tiles.length >= 2 && testOut.sweeperBars.length >= 2 && testOut.lasers.length >= 2 && testOut.punchers.length >= 3 && testOut.popSpikes.length >= 1, 'Procedural chunks must populate valid obstacles');
+  assert(testOut.punchers.every(pn => Number.isFinite(pn.reach) && Number.isFinite(pn.dirX) && Number.isFinite(pn.dirY)), 'All punchers must define valid dirX/dirY/reach');
+  assert(testOut.flippers.every(fl => Number.isFinite(fl.fx) && Number.isFinite(fl.fy)), 'All flippers must define valid fx/fy impulses');
+
+  // Test jump spam prevention (cooldown > 1s, cannot double-jump mid-air)
+  const jEng = new FallGuysEngine({ courseId: 'door_hoops', qualifyLimit: 1, duration: 60 });
+  jEng.initRound([{ id: 'j1', name: 'J1', color: '#2563eb', isBot: false }, { id: 'j2', name: 'J2', color: '#ef4444', isBot: false }]);
+  jEng.setInput('j1', { moveX: 1, jump: true });
+  jEng.step(0.033);
+  const cdAfterJump = jEng.runners[0].jumpCd;
+  assert(cdAfterJump >= 1.0, 'Jump cooldown must prevent instant bunny-hop spam');
+  const vzMidAir = jEng.runners[0].vz;
+  jEng.setInput('j1', { moveX: 1, jump: true });
+  jEng.step(0.033);
+  assert(jEng.runners[0].vz < vzMidAir, 'Second mid-air jump input must be ignored cleanly');
   const seenNames = new Set(), seenPalettes = new Set();
   for (let sd = 1; sd <= 12; sd++) {
     const gc = Shared.buildFallCourse('procedural_1', sd * 4999);

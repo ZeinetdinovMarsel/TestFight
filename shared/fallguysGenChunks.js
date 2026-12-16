@@ -88,6 +88,7 @@
       out.crushers.push({ x: x0 + len - 85, gapY: 190, minGap: 18, period: 2.2, phase: 0, w: 46 });
       out.crushers.push({ x: x0 + len - 85, gapY: 470, minGap: 18, period: 2.2, phase: 1.1, w: 46 });
       out.geysers.push({ x: midX + 55, y: 330, r: 42, period: 2.3, phase: rnd(), fx: 350, fy: 0 });
+      out.popSpikes.push({ x: x0 + 125, y: 120, w: 96, h: 145, period: 2.4, phase: 0.2 }, { x: x0 + 125, y: 395, w: 96, h: 145, period: 2.4, phase: 1.4 });
       return;
     }
 
@@ -150,8 +151,8 @@
       out.walls.push({ x: x0 + 18, y: flip ? 32 : 255, w: 34, h: 370 });
       out.lasers.push({ x: x0 + 135, y1: 45, y2: 615, period: 2.0, phase: 0 });
       out.lasers.push({ x: midX + 35, y1: 45, y2: 615, period: 2.0, phase: 1.0 });
-      out.punchers.push({ x: midX - 55, y: 40, range: 175, speed: 3.1, phase: 0, r: 22 });
-      out.punchers.push({ x: x0 + len - 75, y: 620, range: -175, speed: 3.1, phase: 1.4, r: 22 });
+      out.punchers.push({ x: midX - 55, y: 40, dirX: 0, dirY: 1, reach: 175, period: 1.9, phase: 0 });
+      out.punchers.push({ x: x0 + len - 75, y: 620, dirX: 0, dirY: -1, reach: 175, period: 1.9, phase: 0.9 });
       out.sawblades.push({ x1: midX + 55, y1: 110, x2: midX + 55, y2: 550, r: 28, speed: 2.7 });
       out.trampolines.push({ x: x0 + 80, y: flip ? 500 : 160, r: 28, launchZ: 360, boostVx: 245 });
       return;
@@ -163,7 +164,43 @@
       out.fans.push({ x: midX - 70, y: 205, w: 140, h: 34, vx: 0, vy: 285 });
       out.fans.push({ x: midX - 70, y: 420, w: 140, h: 34, vx: 0, vy: -285 });
       out.spinners.push({ x: midX, y: 330, arm: 108, speed: flip ? 2.4 : -2.4 });
-      out.flippers.push({ x: x0 + 100, y: 330, r: 30, period: 2.1, phase: rnd() });
+      out.flippers.push({ x: x0 + 100, y: 330, r: 30, fx: 390, fy: 0 });
+      return;
+    }
+
+    if (type === 'hex_island_hops') {
+      const pitW = len - 110, px = x0 + 55;
+      out.pits.push({ x: px, y: 32, w: pitW, h: 596 });
+      out.tiles.push({ x: px + 6, cols: 4, rows: 2, tileW: Math.floor((pitW - 12) / 4), tileH: 104, startY: 50, tiptoe: false });
+      out.tiles.push({ x: px + 6, cols: 4, rows: 2, tileW: Math.floor((pitW - 12) / 4), tileH: 104, startY: 400, tiptoe: false });
+      out.lilies.push({ x: px + pitW * 0.25, y: 330, r: 38 }, { x: px + pitW * 0.75, y: 330, r: 38 });
+      out.trampolines.push({ x: midX, y: 330, r: 30, launchZ: 385, boostVx: 270 });
+      out.sawblades.push({ x1: midX, y1: 75, x2: midX, y2: 585, r: 26, speed: 2.3 });
+      return;
+    }
+
+    if (type === 'slime_ramp_gauntlet') {
+      const rw = 105, deckW = Math.max(180, len - rw * 2 - 40);
+      out.ramps.push({ x: x0 + 20, y: 205, w: rw, h: 250, z0: 0, z1: 46, axis: 'x' });
+      out.elevations.push({ x: x0 + 20 + rw, y: 200, w: deckW, h: 260, z: 46, underpass: true });
+      out.ramps.push({ x: x0 + 20 + rw + deckW, y: 205, w: rw, h: 250, z0: 46, z1: 0, axis: 'x' });
+      out.rollBoulders.push({ minX: x0 + 18, maxX: x0 + len - 24, x: x0 + len - 45, y: flip ? 255 : 405, vx: -270, vy: flip ? 120 : -120, r: 28, kind: pick(['melon', 'log']) });
+      out.popSpikes.push({ x: midX - 55, y: 235, w: 110, h: 190, period: 2.3, phase: rnd() });
+      out.pits.push({ x: x0 + 125, y: flip ? 32 : 468, w: Math.max(150, len - 250), h: 160 });
+      out.punchers.push({ x: midX, y: flip ? 615 : 45, dirX: 0, dirY: flip ? -1 : 1, reach: 145, period: 1.9, phase: rnd() });
+      out.cannons.push({ x: x0 + len - 28, y: flip ? 545 : 115, vx: -315, vy: 0, cd: 2.1, r: 23 });
+      return;
+    }
+
+    if (type === 'fan_bridge_sweepers') {
+      const pitW = len - 130, px = x0 + 65;
+      out.pits.push({ x: px, y: 32, w: pitW, h: 596 });
+      out.platforms.push({ x: px + 14, baseY: 165, w: 125, h: 105, dx: Math.max(80, pitW - 155), dy: 0, speed: 1.85, phase: 0 });
+      out.platforms.push({ x: px + 14, baseY: 495, w: 125, h: 105, dx: Math.max(80, pitW - 155), dy: 0, speed: 1.85, phase: 3.14 });
+      out.elevations.push({ x: midX - 65, y: 250, w: 130, h: 160, z: 24, underpass: false });
+      out.sweeperBars.push({ x: midX, y: 330, arm: 76, lowSpeed: 2.5, highSpeed: -2.2, zBase: 24 });
+      out.fans.push({ x: px + 25, y: 40, w: Math.max(120, pitW - 50), h: 42, vx: 0, vy: 195 });
+      out.fans.push({ x: px + 25, y: 578, w: Math.max(120, pitW - 50), h: 42, vx: 0, vy: -195 });
       return;
     }
 

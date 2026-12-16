@@ -6,8 +6,8 @@
   if (!SFX) return;
 
   const { tone, noiseBurst, noiseSweep, subThump, chord } = SFX;
-  const playCs = (slot, vol = 0.65) => Boolean(App.fpsAudio && App.fpsAudio.playSlot && App.fpsAudio.playSlot(slot, vol, 0, false));
-  const playMode = (key, vol = 0.72) => Boolean(App.modeAudio && App.modeAudio.play && App.modeAudio.play(null, key, vol));
+  const playCs = (slot, vol = 0.42) => Boolean(App.fpsAudio && App.fpsAudio.playSlot && App.fpsAudio.playSlot(slot, vol, 0, false));
+  const playMode = (key, vol = 0.5) => Boolean(App.modeAudio && App.modeAudio.play && App.modeAudio.play(null, key, vol));
 
   Object.assign(SFX, {
     hit() {
@@ -71,21 +71,21 @@
       noiseBurst(0.045, 520, 0.095);
     },
     whiff() { if (!playMode('whiff', 0.72)) noiseSweep(0.11, 950, 3600, 0.085, 1.3); },
-    wheelTick() { if (!playMode('wheel_tick', 0.6)) { noiseBurst(0.018, 2300, 0.065); tone(880, 520, 0.03, 'triangle', 0.05); } },
+    wheelTick() { if (!playMode('wheel_tick', 0.42)) { noiseBurst(0.016, 1750, 0.04); tone(760, 480, 0.028, 'triangle', 0.032); } },
     diceRoll() {
-      if (playMode('dice_roll', 0.72)) return;
-      chord([480, 620, 410], 0.055, 'square', 0.05, 65);
-      noiseBurst(0.04, 1800, 0.055);
+      if (playMode('dice_roll', 0.52)) return;
+      chord([440, 560, 390], 0.05, 'triangle', 0.04, 65);
+      noiseBurst(0.035, 1400, 0.038);
     },
     diceSlam() {
-      if (playMode('dice_slam', 0.78)) return;
-      subThump(92, 26, 0.25, 0.17);
-      noiseBurst(0.11, 680, 0.12);
+      if (playMode('dice_slam', 0.58)) return;
+      subThump(92, 26, 0.22, 0.11);
+      noiseBurst(0.09, 540, 0.075);
     },
     diceCrush() {
-      if (playMode('dice_crush', 0.78)) return;
-      subThump(125, 32, 0.22, 0.16);
-      tone(320, 75, 0.20, 'sawtooth', 0.10);
+      if (playMode('dice_crush', 0.58)) return;
+      subThump(120, 32, 0.18, 0.10);
+      tone(240, 75, 0.16, 'triangle', 0.07);
     },
     chamberClick() {
       if (playMode('shot_blank', 0.72) || playCs('inspect_2', 0.62)) return;
@@ -101,16 +101,16 @@
     slotSpin() { if (!playMode('wheel_tick', 0.6)) { noiseBurst(0.025, 1900, 0.045); tone(460, 640, 0.05, 'square', 0.04); } },
     slotJackpot() { if (!playMode('chest_open', 0.75)) chord([523, 659, 784, 1046, 1318], 0.16, 'triangle', 0.085, 70); },
     goal() {
-      if (playMode('goal', 0.8)) return;
-      chord([2450, 2760], 0.11, 'sine', 0.065, 0);
-      setTimeout(() => chord([2450, 2760], 0.18, 'sine', 0.07, 0), 150);
+      if (playMode('goal', 0.6)) return;
+      chord([988, 1318], 0.11, 'triangle', 0.055, 0);
+      setTimeout(() => chord([1318, 1568], 0.16, 'triangle', 0.06, 0), 140);
     },
-    betLock() { if (!playMode('bet_lock', 0.68)) { subThump(165, 60, 0.08, 0.11); tone(620, 880, 0.07, 'sine', 0.06); } },
+    betLock() { if (!playMode('bet_lock', 0.48)) { subThump(165, 60, 0.08, 0.08); tone(540, 760, 0.06, 'sine', 0.045); } },
     derbyWhistle() {
-      if (playMode('derby_whistle', 0.74)) return;
-      chord([2350, 2680], 0.13, 'sine', 0.065, 0);
+      if (playMode('derby_whistle', 0.52)) return;
+      chord([1046, 1318], 0.12, 'triangle', 0.05, 0);
     },
-    bananaSlip() { if (!playMode('banana_slip', 0.72)) tone(980, 190, 0.20, 'triangle', 0.09); },
+    bananaSlip() { if (!playMode('banana_slip', 0.48)) tone(620, 190, 0.16, 'triangle', 0.055); },
     doorBreak() { if (!playMode('door_break', 0.78)) { noiseBurst(0.12, 1750, 0.13); subThump(180, 62, 0.10, 0.12); } },
     mine() { subThump(260, 90, 0.10, 0.11); tone(480, 680, 0.08, 'square', 0.05); },
     pickup() {

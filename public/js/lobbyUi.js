@@ -202,7 +202,7 @@
     $('hudBottom').classList.toggle('hidden', state.isSpectator || hudCfg.bottomBar !== 'hudBottom');
     if ($('raceHudBar')) $('raceHudBar').classList.toggle('hidden', state.isSpectator || hudCfg.bottomBar !== 'raceHudBar');
     if ($('modeHudBar')) {
-      const useDyn = !state.isSpectator && hudCfg.bottomBar === 'modeHudBar';
+      const useDyn = hudCfg.bottomBar === 'modeHudBar' && (!state.isSpectator || state.gameMode === 'mk_fight');
       $('modeHudBar').classList.toggle('hidden', !useDyn);
       if (useDyn && driver && driver.mountHud) driver.mountHud($('modeHudBar'));
       else $('modeHudBar').replaceChildren();

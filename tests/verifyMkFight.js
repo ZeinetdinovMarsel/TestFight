@@ -92,6 +92,15 @@ function runMkFightTests() {
   for (let s = 0; s < 6; s++) eng.step(0.03);
   assert(eng.fighters[0].hitstunT > 0, 'Timed block parry must stun attacker');
 
+  // Ensure rapid empty packet before tick does not erase latched edge attacks
+  eng.fighters[0].x = 500; eng.fighters[0].y = Shared.MK_CONST.FLOOR_Y; eng.fighters[0].hitstunT = 0; eng.fighters[0].atkT = 0;
+  eng.fighters[1].x = 570; eng.fighters[1].y = Shared.MK_CONST.FLOOR_Y; eng.fighters[1].input.block = false;
+  const hpBeforeEdge = eng.fighters[1].hp;
+  eng.setInput('a1', { mx: 0, light: true });
+  eng.setInput('a1', { mx: 0, light: false });
+  eng.step(0.033); eng.step(0.033);
+  assert(eng.fighters[1].hp < hpBeforeEdge, 'Edge-latched attack must survive follow-up idle input packet');
+
   // Complete full Best-of-3 match cleanly
   const botMatch = new MkEngine({
     pA: { id: 'm1', name: 'M1', color: '#111', mkFighterId: 'raiden', seed: 1, isBot: true },

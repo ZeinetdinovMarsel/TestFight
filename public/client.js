@@ -6,6 +6,7 @@
   const { GAME_MODES_BY_ID } = Shared;
 
   let lastFrame = performance.now();
+  let was3dView = true;
 
   function frameLoop(now) {
     if (document.hidden) {
@@ -32,7 +33,9 @@
 
     const snap = state.latestSnap;
     const is3d = Boolean(state.gameMode && (state.gameMode.startsWith('fps') || state.gameMode === 'koth'));
-    if (App.threeFps && (!is3d || state.roomStatus === 'LOBBY')) App.threeFps.hide();
+    const show3d = is3d && state.roomStatus !== 'LOBBY';
+    if (!show3d && was3dView && App.threeFps) App.threeFps.hide();
+    was3dView = show3d;
     ctx.clearRect(0, 0, mapW, mapH);
     ctx.save();
     if (state.shakeAmt > 0.2) {

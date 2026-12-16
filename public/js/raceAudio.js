@@ -45,6 +45,7 @@
     const c = sfx.getCtx();
     if (!c || typeof c.createOscillator !== 'function' || typeof c.createBiquadFilter !== 'function') return null;
 
+    const out = sfx.getOutNode ? sfx.getOutNode(c) : c.destination;
     const engOsc = c.createOscillator();
     const harmOsc = c.createOscillator();
     const engFilter = c.createBiquadFilter();
@@ -55,7 +56,7 @@
     engOsc.connect(engFilter);
     harmOsc.connect(engFilter);
     engFilter.connect(engGain);
-    engGain.connect(c.destination);
+    engGain.connect(out);
     engOsc.start();
     harmOsc.start();
 
@@ -71,7 +72,7 @@
     tireGain.gain.value = 0;
     noiseSrc.connect(tireBp);
     tireBp.connect(tireGain);
-    tireGain.connect(c.destination);
+    tireGain.connect(out);
 
     const windLp = c.createBiquadFilter();
     windLp.type = 'bandpass';
@@ -81,7 +82,7 @@
     windGain.gain.value = 0;
     noiseSrc.connect(windLp);
     windLp.connect(windGain);
-    windGain.connect(c.destination);
+    windGain.connect(out);
 
     noiseSrc.start();
     graph = { c, engOsc, harmOsc, engFilter, engGain, noiseSrc, tireBp, tireGain, windLp, windGain };
@@ -111,15 +112,15 @@
     g.engOsc.frequency.setTargetAtTime(rpmFreq, t, 0.06);
     g.harmOsc.frequency.setTargetAtTime(rpmFreq * prof.ratio, t, 0.06);
     g.engFilter.frequency.setTargetAtTime(prof.lp + spd * 1.4 + (boostOn ? 500 : 0), t, 0.08);
-    g.engGain.gain.setTargetAtTime(0.018 + Math.min(0.036, spd / 11000), t, 0.08);
+    g.engGain.gain.setTargetAtTime(0.012 + Math.min(0.024, spd / 15000), t, 0.08);
 
-    const screech = drifting ? Math.min(0.052, 0.02 + spd * 0.00009) : (braking && spd > 140 ? 0.018 : 0);
+    const screech = drifting ? Math.min(0.032, 0.012 + spd * 0.00006) : (braking && spd > 140 ? 0.012 : 0);
     g.tireBp.frequency.setTargetAtTime(1150 + spd * 1.1 + (me.driftLevel || 0) * 160, t, 0.07);
     g.tireGain.gain.setTargetAtTime(screech, t, 0.05);
 
-    const windVol = boostOn ? 0.042 : (spd > 240 ? (spd - 240) * 0.00012 : 0);
+    const windVol = boostOn ? 0.026 : (spd > 240 ? (spd - 240) * 0.00008 : 0);
     g.windLp.frequency.setTargetAtTime(boostOn ? 780 : 420 + spd * 0.8, t, 0.08);
-    g.windGain.gain.setTargetAtTime(Math.min(0.048, windVol), t, 0.06);
+    g.windGain.gain.setTargetAtTime(Math.min(0.030, windVol), t, 0.06);
 
     const dl = me.driftLevel || 0;
     if (dl > lastDriftLevel && sfx.sparkTier) sfx.sparkTier(dl);

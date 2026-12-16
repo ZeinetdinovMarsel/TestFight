@@ -28,12 +28,13 @@
   ];
 
   const ARCHETYPES = [
-    { name: 'Небесный Серпантин', desc: 'Узкие S-повороты над бездной, трубы и прыжки через пропасти!', chunks: ['serpentine_narrows', 'sky_balcony', 'wind_zigzag', 'tubes_zerog', 'rhino_storm'] },
-    { name: 'Расколотые Острова', desc: 'Острова, хрупкие мосты, боковые рампы и карусели над пропастью!', chunks: ['split_islands', 'hex_bridge', 'abyss_playground', 'tiptoe_temple', 'door_turnstile'] },
-    { name: 'Пресс-Комбинат', desc: 'Бешеные конвейеры, сжимающие прессы, лазеры, катки и выстрелы ядер!', chunks: ['conveyor_factory', 'laser_piston', 'door_turnstile', 'yeetus_cannons', 'sky_balcony'] },
-    { name: 'Шторм Носорогов', desc: 'Разъярённые носороги, пилы, валуны, ветер и небесные мостики!', chunks: ['rhino_storm', 'yeetus_cannons', 'wind_zigzag', 'split_islands', 'tubes_zerog'] },
-    { name: 'Храм Хрупких Троп', desc: 'Тайные тропы Tip-Toe, хрупкие мостики, фальшивые двери и лазеры!', chunks: ['tiptoe_temple', 'hex_bridge', 'laser_piston', 'door_turnstile', 'abyss_playground'] },
-    { name: 'Мега-Марафон', desc: 'Длинный микс из 8 секций со всеми новыми ловушками и ветрами!', chunks: ['serpentine_narrows', 'split_islands', 'hex_bridge', 'laser_piston', 'wind_zigzag', 'conveyor_factory', 'rhino_storm', 'tiptoe_temple', 'yeetus_cannons', 'door_turnstile', 'sky_balcony', 'abyss_playground', 'tubes_zerog'] }
+    { name: 'Небесный Серпантин', desc: 'Узкие S-повороты над бездной, мосты с балками, трубы и прыжки через пропасти!', chunks: ['serpentine_narrows', 'sky_balcony', 'fan_bridge_sweepers', 'wind_zigzag', 'tubes_zerog', 'rhino_storm'] },
+    { name: 'Расколотые Острова', desc: 'Острова Гекс-А-Гон, хрупкие мосты, боковые рампы и карусели над пропастью!', chunks: ['split_islands', 'hex_island_hops', 'hex_bridge', 'abyss_playground', 'tiptoe_temple', 'door_turnstile'] },
+    { name: 'Пресс-Комбинат', desc: 'Бешеные конвейеры, сжимающие прессы, подъёмы с ядрами, лазеры и катки!', chunks: ['conveyor_factory', 'slime_ramp_gauntlet', 'laser_piston', 'door_turnstile', 'yeetus_cannons', 'sky_balcony'] },
+    { name: 'Шторм Носорогов', desc: 'Разъярённые носороги, пилы, валуны с горы, ветер и небесные мостики!', chunks: ['rhino_storm', 'slime_ramp_gauntlet', 'yeetus_cannons', 'fan_bridge_sweepers', 'wind_zigzag', 'tubes_zerog'] },
+    { name: 'Храм Хрупких Троп', desc: 'Тайные тропы Tip-Toe, островки плиток, фальшивые двери и лазеры!', chunks: ['tiptoe_temple', 'hex_island_hops', 'hex_bridge', 'laser_piston', 'door_turnstile', 'abyss_playground'] },
+    { name: 'Слизневый Подъём PRO', desc: 'Вертикальные рампы, вертушки на мостах, боксёрские груши и катки!', chunks: ['slime_ramp_gauntlet', 'fan_bridge_sweepers', 'serpentine_narrows', 'yeetus_cannons', 'rhino_storm', 'hex_island_hops'] },
+    { name: 'Мега-Марафон', desc: 'Длинный микс из всех 16 секций со всеми новыми ловушками и ветрами!', chunks: ['serpentine_narrows', 'split_islands', 'hex_island_hops', 'slime_ramp_gauntlet', 'fan_bridge_sweepers', 'hex_bridge', 'laser_piston', 'wind_zigzag', 'conveyor_factory', 'rhino_storm', 'tiptoe_temple', 'yeetus_cannons', 'door_turnstile', 'sky_balcony', 'abyss_playground', 'tubes_zerog'] }
   ];
 
   function generateProceduralCourse(seed = Date.now()) {
@@ -57,7 +58,7 @@
       flippers: [], tiles: [], yeetuses: [], turnstiles: [], crushers: [], turntables: [],
       geysers: [], rollBoulders: [], shockwaves: [], tubes: [],
       elevations: [], ramps: [], trampolines: [], thiccBonkus: [], rhinos: [], sawblades: [],
-      sweeperBars: [], slidingBlocks: []
+      sweeperBars: [], slidingBlocks: [], popSpikes: []
     };
 
     // Staggered opener prevents straight-line top/bottom cheese from frame 0
@@ -66,21 +67,23 @@
 
     const count = arch.chunks.length >= 10 ? 7 : 6;
     let curX = 390;
-    let prevType = '';
+    const recent = [];
 
     for (let idx = 0; idx < count; idx++) {
-      let type = pick(arch.chunks);
-      if (type === prevType) {
-        const alts = arch.chunks.filter(t => t !== prevType);
-        if (alts.length) type = pick(alts);
-      }
-      prevType = type;
+      const pool = arch.chunks.filter(t => !recent.includes(t));
+      const type = pick(pool.length ? pool : arch.chunks);
+      recent.push(type);
+      if (recent.length > 3) recent.shift();
 
-      const segLen = 465 + Math.floor(rnd() * 115); // 465..579 varied cadence!
+      const segLen = 455 + Math.floor(rnd() * 125); // 455..579 varied cadence!
       if (idx > 0 && idx % 2 === 1) out.checkpoints.push(curX - 18);
 
       CHUNKS.addChunk(type, out, curX, segLen, rnd, pick);
-      curX += segLen + 30 + Math.floor(rnd() * 35);
+      if (idx < count - 1 && rnd() > 0.35) {
+        const topGate = rnd() > 0.5;
+        out.walls.push({ x: curX + segLen + 8, y: topGate ? 32 : 350, w: 30, h: 278 });
+      }
+      curX += segLen + 42 + Math.floor(rnd() * 35);
     }
 
     // Climactic twin-gate + spiky Thicc Bonkus / Final Dash Sprint!

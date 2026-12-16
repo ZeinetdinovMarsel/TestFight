@@ -57,6 +57,9 @@
     if ($('btnRandomWeapon')) $('btnRandomWeapon').onclick = () => App.selectRandomWeapon();
     if ($('btnRandomTrack')) $('btnRandomTrack').onclick = () => App.selectRandomRaceTrack && App.selectRandomRaceTrack();
     $('btnSound').onclick = () => SoundFX.toggleMute();
+    if ($('soundVolSlider') && SoundFX.setVolume) {
+      $('soundVolSlider').oninput = e => SoundFX.setVolume(Number(e.target.value) / 100);
+    }
     App.updateSoundButton();
 
     if (App.renderModeCards) App.renderModeCards();
@@ -117,7 +120,7 @@
     window.addEventListener('keydown', e => {
       SoundFX.unlock();
       if (document.activeElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
-      if (e.code === 'Space' && String(state.gameMode).startsWith('fps') && state.roomStatus === 'PLAYING') e.preventDefault();
+      if (e.code === 'Space' && (String(state.gameMode).startsWith('fps') || state.gameMode === 'mk_fight' || state.gameMode === 'fallguys') && state.roomStatus === 'PLAYING') e.preventDefault();
       keys.add(e.code);
       if (state.roomStatus === 'PLAYING') {
         const driver = App.getModeDriver && App.getModeDriver(state.gameMode);

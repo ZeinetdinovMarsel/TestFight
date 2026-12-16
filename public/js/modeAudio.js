@@ -22,8 +22,10 @@
     boom: 'boom', dash: 'dash', dodge: 'dash', eraser_pop: 'eraser_pop', levelup: 'levelup'
   };
 
-  const bank = new Map(), decoded = new Map(), inflight = new Set();
-  let loaded = false, loading = false, lastModeWarm = '';
+  const bank = new Map(), decoded = new Map(), inflight = new Set(), lastPlayedAt = new Map();
+  let loaded = false, loading = false, lastModeWarm = '', lastAnyAt = 0;
+
+  const SLOW_KEYS = new Set(['hit', 'shove', 'bumper', 'pickup', 'wheel_tick', 'hit_block', 'koth_hit', 'whiff']);
 
   const normKey = fn => String(fn || '').replace(/\.(mp3|wav|ogg)$/i, '').toLowerCase().replace(/[_-]?\d+$/, '');
 
@@ -71,27 +73,34 @@
       .finally(() => { loading = false; });
   }
 
-  function play(modeId, rawKey, vol = 0.72) {
+  function play(modeId, rawKey, vol = 0.55) {
     init();
     if (SoundFX && SoundFX.isMuted && SoundFX.isMuted()) return false;
     const m = String(modeId || (state && state.gameMode) || '').toLowerCase();
     const mapped = ALIAS_KEYS[rawKey] || normKey(rawKey);
     const urls = bank.get(`${m}/${mapped}`) || bank.get(`common/${mapped}`) || (mapped === 'bumper' ? bank.get(`${m}/shove`) : null);
     if (!urls || !urls.length) return false;
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    const cd = SLOW_KEYS.has(mapped) ? 185 : 110;
+    const prevT = lastPlayedAt.get(mapped) || 0;
+    if (now - prevT < cd) return true;
+    if (now - lastAnyAt < 42) return true;
+    lastPlayedAt.set(mapped, now);
+    lastAnyAt = now;
+
     const url = urls[Math.floor(Math.random() * urls.length)];
-    const ctx = SoundFX && SoundFX.getCtx && SoundFX.getCtx();
     const buf = decoded.get(url);
-    if (ctx && buf) {
-      const src = ctx.createBufferSource(), g = ctx.createGain();
-      src.buffer = buf;
-      g.gain.setValueAtTime(Math.max(0.05, Math.min(1, vol)), ctx.currentTime);
-      src.connect(g); g.connect(ctx.destination);
-      src.start(0);
-      return true;
-    }
+    const scaled = Math.max(0.04, Math.min(0.32, (Number(vol) || 0.55) * 0.36));
+    if (buf && SoundFX && SoundFX.playBuffer && SoundFX.playBuffer(buf, scaled, 0, 0.52)) return true;
     loadBuffer(url);
-    if (typeof Audio !== 'undefined') {
-      try { const el = new Audio(url); el.volume = Math.max(0.05, Math.min(1, vol)); const pr = el.play(); if (pr && pr.catch) pr.catch(() => {}); return true; } catch {}
+    if (typeof Audio !== 'undefined' && SoundFX && SoundFX.getVolume) {
+      try {
+        const el = new Audio(url);
+        el.volume = Math.max(0.02, Math.min(0.24, scaled * SoundFX.getVolume()));
+        const pr = el.play();
+        if (pr && pr.catch) pr.catch(() => {});
+        return true;
+      } catch {}
     }
     return false;
   }

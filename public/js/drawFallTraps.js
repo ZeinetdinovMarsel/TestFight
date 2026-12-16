@@ -209,5 +209,18 @@
         drawCircleSprite(sx, sy, b.r, '#334155', 88 + (b.id % 10));
       });
     });
+
+    (snap.popSpikes || []).forEach(pk => {
+      if (!visX(pk.x, pk.w)) return;
+      add(pk.active ? 2 : 1, pk.y + pk.h, () => {
+        if (pk.active) {
+          box(pk.x - camX, pk.y, pk.w, pk.h, 0, 30, '#ef4444', '#991b1b', '#0f172a');
+        } else {
+          const p0 = proj(pk.x, pk.y, 1, camX), p1 = proj(pk.x + pk.w, pk.y, 1, camX);
+          const p2 = proj(pk.x + pk.w, pk.y + pk.h, 1, camX), p3 = proj(pk.x, pk.y + pk.h, 1, camX);
+          App.fallGeoPoly([p0, p1, p2, p3], pk.warn ? 'rgba(249,115,22,0.48)' : 'rgba(100,116,139,0.22)', pk.warn ? '#ea580c' : '#475569', pk.warn ? 2.4 : 1.4, 0.55);
+        }
+      });
+    });
   };
 })();

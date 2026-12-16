@@ -175,6 +175,7 @@
       geysers: (def.geysers || []).map((gs, i) => ({ id: i + 1, ...gs, warn: false, active: false })),
       rollBoulders: (def.rollBoulders || []).map((rb, i) => ({ id: i + 1, ...rb, spawnX: rb.x, spawnY: rb.y, angle: 0 })),
       shockwaves: (def.shockwaves || []).map((sw, i) => ({ id: i + 1, ...sw, ringR: 0, active: false })),
+      popSpikes: (def.popSpikes || []).map((pk, i) => ({ id: i + 1, ...pk, warn: false, active: false })),
       tubes: (def.tubes || []).map((tb, i) => ({ id: i + 1, ...tb })),
       cannons: (def.cannons || []).map((cn, i) => ({ id: i + 1, ...cn, timer: 0.7 + i * 0.45 })),
       doors, tiles

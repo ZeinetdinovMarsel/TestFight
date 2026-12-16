@@ -42,6 +42,12 @@ function stepMoreCourseTraps(eng, dt) {
     sw.highA += sw.highSpeed * dt;
   }
 
+  for (const pk of c.popSpikes || []) {
+    const ph = ((eng.elapsed + (pk.phase || 0)) % (pk.period || 2.4)) / (pk.period || 2.4);
+    pk.warn = ph >= 0.44 && ph < 0.68;
+    pk.active = ph >= 0.68 && ph < 0.90;
+  }
+
   for (const rh of c.rhinos || []) {
     rh.timer -= dt;
     if (rh.state === 'patrol') {
@@ -172,6 +178,15 @@ function stepMoreRunnerTraps(eng, r, dt, rad) {
       r.vz = Math.max(r.vz, 230); r.stunTimer = Math.max(r.stunTimer, 0.32); r.flashTimer = 0.2;
       eng.effects.push({ id: eng.nextId++, kind: 'text', x: r.x, y: r.y - 26, color: '#991b1b', text: ' ТАРАН!', t: 0.65, maxT: 0.65 });
       eng.events.push({ kind: 'boom', x: rh.x, y: rh.y });
+    }
+  }
+
+  for (const pk of c.popSpikes || []) {
+    if (pk.active && r.z < 20 && inBox(r.x, r.y, pk, 6)) {
+      r.kbVx = -310; r.kbVy = (r.y - (pk.y + pk.h * 0.5)) * 1.4;
+      r.vz = Math.max(r.vz, 170); r.stunTimer = Math.max(r.stunTimer, 0.26); r.flashTimer = 0.18;
+      eng.effects.push({ id: eng.nextId++, kind: 'text', x: r.x, y: r.y - 24, color: '#dc2626', text: ' ШИПЫ!', t: 0.55, maxT: 0.55 });
+      eng.events.push({ kind: 'shove', targetId: r.id, x: r.x, y: r.y });
     }
   }
 }
