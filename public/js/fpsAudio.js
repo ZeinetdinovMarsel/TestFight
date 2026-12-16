@@ -56,7 +56,7 @@
 
   const bank = new Map(), decoded = new Map(), inflight = new Set();
   let manifestLoaded = false, loadingManifest = false;
-  let lastVoiceAt = 0, roundKills = 0, myStreak = 0, wasMeAlive = false;
+  let lastVoiceAt = 0, lastC4KeyAt = 0, roundKills = 0, myStreak = 0, wasMeAlive = false;
   let lastKillerIdx = -1, lastManDone = false;
 
   const normBase = s => String(s || '').replace(/\.(mp3|wav|ogg)$/i, '').toLowerCase().replace(/[_-]?\d+$/, '');
@@ -74,17 +74,28 @@
     }
     const dir = parts[0].toLowerCase(), fn = parts[parts.length - 1].toLowerCase();
     if (dir === 'cs2_c4' && fn === 'c4_initiate.wav') return 'bomb_planted';
-    if (dir === 'cs2_hegren' && fn === 'grenade_throw.wav') return 'nade_throw';
-    if (dir === 'cs2_flashbang' && fn === 'throw.wav') return 'nade_throw';
+    if (dir === 'cs2_c4' && fn.startsWith('key_press')) return 'c4_key';
+    if (dir === 'cs2_c4' && fn === 'c4_draw.wav') return 'c4_draw';
+    if ((dir === 'cs2_hegren' && fn === 'grenade_throw.wav') || (dir === 'cs2_flashbang' && fn === 'throw.wav')) return 'nade_throw';
     if (dir === 'cs2_flashbang' && fn === 'exp_ring.wav') return 'nade_flash_exp';
+    if (fn === 'he_bounce-1.wav') return 'nade_bounce';
     const wIdx = DIR_WIDX[dir];
     if (wIdx === undefined) return null;
-    if (fn === 'draw.wav' || fn === 'he_draw.wav') return `draw_${wIdx}`;
-    if (fn === 'zoom_in.wav') return `zoom_in_${wIdx}`;
+    if (/^(draw|he_draw|s_draw)\.wav$/.test(fn)) return `draw_${wIdx}`;
+    if (fn === 'pinpull.wav') return `pin_${wIdx}`;
+    if (fn === 'zoom_in.wav' || fn === 'zoom.wav') return `zoom_in_${wIdx}`;
     if (fn === 'zoom_out.wav') return `zoom_out_${wIdx}`;
-    if (/^(clipout|boxout|slideback)\.wav$/.test(fn)) return `rel1_${wIdx}`;
-    if (/^(clipin|cliphit|boltpull|boltforward|sliderelease|boxin)\.wav$/.test(fn)) return `rel2_${wIdx}`;
+    if (/^(lookat_f\d+|taunt_tap|hammer|prepare)\.wav$/.test(fn)) return `inspect_${wIdx}`;
+    if (/^(clipout|boxout|slideback|cliprelease|reloadstart|sil_boltback)\.wav$/.test(fn)) return `rel1_${wIdx}`;
+    if (/^(clipin|cliphit|cliptouch|boltpull|boltforward|sliderelease|boxin|leftclipin|rightclipin|sil_boltforward|pump|insertshell_\d+)\.wav$/.test(fn)) return `rel2_${wIdx}`;
     return null;
+  }
+
+  function warmUpCore() {
+    ['w_1', 'w_2', 'w_3', 'w_4', 'w_5', 'w_6', 'w_7', 'nade_he_exp', 'nade_flash_exp', 'nade_smoke_exp', 'headshot', 'firstblood'].forEach(s => {
+      const urls = bank.get(s);
+      if (urls && urls[0]) loadBuffer(urls[0]);
+    });
   }
 
   function registerFiles(files) {
@@ -94,6 +105,7 @@
       if (!/\.(mp3|wav|ogg)$/i.test(clean)) continue;
       addSlot(resolveSlot(clean), clean);
     }
+    warmUpCore();
   }
 
   function init() {
@@ -148,12 +160,14 @@
   function onTick(net, snap, prevPhase) {
     init();
     const me = net.lastAuthByIdx && net.lastAuthByIdx.get(net.myIdx), myMeta = net.rosterByIdx && net.rosterByIdx.get(net.myIdx);
+    const nowP = typeof performance !== 'undefined' ? performance.now() : 0;
     if (prevPhase !== 'PREP' && net.roundInfo.phase === 'PREP') { roundKills = 0; lastManDone = false; playSlot('prepare', 0.72, 0, true); }
     if (prevPhase === 'PREP' && net.roundInfo.phase === 'LIVE') { roundKills = 0; lastManDone = false; playSlot('round_start', 0.75, 0, true); }
     if (prevPhase === 'LIVE' && net.roundInfo.phase === 'ROUND_END' && net.roundInfo.winner) {
       const myWon = myMeta && myMeta.team === net.roundInfo.winner, winKey = net.roundInfo.winner === 'CT' ? 'ct_win' : 't_win';
       if (!playSlot(winKey, 0.75, 0, true)) playSlot(myWon ? 'flawless' : 'round_lose', 0.75, 0, true);
     }
+    if (me && me.isPlanting && nowP - lastC4KeyAt > 280) { lastC4KeyAt = nowP; playSlot('c4_key', 0.48, 0, false); }
     if (me && wasMeAlive && !me.alive) myStreak = 0;
     if (me) wasMeAlive = me.alive;
 
@@ -195,6 +209,7 @@
     playWeapon: (wIdx, vol = 0.8, pan = 0) => playSlot(`w_${wIdx}`, vol * 0.72, pan, false),
     playReload: (phase, wIdx) => playSlot(`rel${phase}_${wIdx}`, 0.52, 0, false),
     playDraw: wIdx => playSlot(`draw_${wIdx}`, 0.48, 0, false),
+    playInspect: wIdx => playSlot(`inspect_${wIdx}`, 0.5, 0, false) || playSlot('inspect_2', 0.42, 0, false),
     playZoom: (on, wIdx) => playSlot(`${on ? 'zoom_in' : 'zoom_out'}_${wIdx}`, 0.55, 0, false),
     onTick, resetState, getBankSize: () => bank.size
   };

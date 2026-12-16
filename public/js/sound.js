@@ -102,13 +102,21 @@
       if (muted && App.stopRaceAudio) App.stopRaceAudio();
       if (!muted) tone(520, 740, 0.08, 'triangle', 0.06);
     },
-    unlock: () => ensureCtx(),
+    unlock: () => { if (App.fpsAudio && App.fpsAudio.init) App.fpsAudio.init(); return ensureCtx(); },
     shoot(weaponId) {
+      if (App.fpsAudio && App.fpsAudio.playWeapon) {
+        const map = { rifle: 5, mirror: 6, clone: 6, shotgun: 4, boulder: 4, sniper: 7, brawler: 1, builder: 1 };
+        const wIdx = weaponId ? map[weaponId] : 2;
+        if (wIdx !== undefined && App.fpsAudio.playWeapon(wIdx, 0.58, 0)) return;
+      }
       const args = SHOOT_TONES[weaponId];
       if (args) tone(...args);
     },
     hit() { tone(280, 120, 0.07, 'square', 0.04); },
-    boom() { tone(130, 38, 0.24, 'sawtooth', 0.10); },
+    boom() {
+      if (App.fpsAudio && App.fpsAudio.playSlot && App.fpsAudio.playSlot('nade_he_exp', 0.48, 0, false)) return;
+      tone(130, 38, 0.24, 'sawtooth', 0.10);
+    },
     dash() { tone(360, 680, 0.09, 'sine', 0.045); },
     dodge() { tone(620, 960, 0.10, 'triangle', 0.055); },
     special() { tone(420, 840, 0.14, 'triangle', 0.06); },

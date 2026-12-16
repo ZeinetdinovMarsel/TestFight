@@ -57,7 +57,7 @@
 
   const WEAPONS = [...weaponsCore, ...weaponsExpanded, ...(weaponsMore || [])];
 
-  const APP_SYNC_TAG = 'r29';
+  const APP_SYNC_TAG = 'r30';
 
   function fnv32Hex(str) {
     let h = 2166136261;
