@@ -44,9 +44,9 @@ function configureHttpApp(targetApp, opts = {}) {
       res.status(404).json({ ok: false, error: 'backend_only_ws_server', syncTag: Shared.APP_SYNC_TAG });
     });
   } else {
-    targetApp.get('/audio/cs/manifest.json', (_req, res) => {
+    const serveAudioManifest = (sub, res) => {
       try {
-        const root = path.join(__dirname, 'public', 'audio', 'cs'), files = [];
+        const root = path.join(__dirname, 'public', 'audio', sub), files = [];
         const walk = (d, pre) => fs.readdirSync(d, { withFileTypes: true }).forEach(e => {
           const p = path.join(d, e.name), r = pre ? `${pre}/${e.name}` : e.name;
           if (e.isDirectory()) walk(p, r); else if (/\.(mp3|wav|ogg)$/i.test(e.name)) files.push(r);
@@ -54,7 +54,9 @@ function configureHttpApp(targetApp, opts = {}) {
         if (fs.existsSync(root)) walk(root, '');
         res.json({ files: files.sort() });
       } catch { res.json({ files: [] }); }
-    });
+    };
+    targetApp.get('/audio/cs/manifest.json', (_req, res) => serveAudioManifest('cs', res));
+    targetApp.get('/audio/modes/manifest.json', (_req, res) => serveAudioManifest('modes', res));
     targetApp.use(express.static(path.join(__dirname, 'public')));
     targetApp.use('/shared', express.static(path.join(__dirname, 'shared')));
   }

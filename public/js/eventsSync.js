@@ -108,6 +108,7 @@
   function processServerEvents(snap) {
     if (!snap) return;
     const modeId = snap.mode || state.gameMode;
+    if (App.modeAudio && App.modeAudio.warmMode) App.modeAudio.warmMode(modeId);
     const driver = App.getModeDriver && App.getModeDriver(modeId);
     if (modeId !== 'arena' && !modeId.startsWith('fps')) state.localPred = null;
     if (Array.isArray(snap.events)) snap.events.forEach(handleServerEvent);

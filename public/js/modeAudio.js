@@ -1,0 +1,100 @@
+(() => {
+  'use strict';
+
+  const App = window.PencilApp;
+  const { SoundFX, state } = App;
+
+  const ALIAS_KEYS = {
+    nitro: 'nitro', speed: 'nitro',
+    spring: 'spring', bumper: 'bumper', bounce: 'bumper',
+    pickup: 'pickup', coin: 'pickup',
+    spark: 'spark_tier', drift: 'spark_tier',
+    door_break: 'door_break', shove: 'shove', ko: 'ko', finish: 'finish',
+    shot_live: 'shot_live', shot_blank: 'shot_blank', item_use: 'item_use',
+    hit: 'hit', hit_block: 'hit_block', reflect: 'reflect', special: 'special',
+    goal: 'goal', whiff: 'whiff', shoot: 'shoot',
+    dice_roll: 'dice_roll', dice_slam: 'dice_slam', dice_crush: 'dice_crush',
+    thunder: 'thunder', lightning: 'thunder', gust: 'gust', ufo: 'ufo',
+    koth_dash: 'koth_dash', koth_wave: 'koth_wave', koth_hit: 'koth_hit', koth_fire: 'koth_fire',
+    wheel_tick: 'wheel_tick', chest_open: 'chest_open', slot_spin: 'wheel_tick', slot_jackpot: 'chest_open',
+    ladder: 'ladder', snake: 'snake',
+    bet_lock: 'bet_lock', derby_whistle: 'derby_whistle', banana_slip: 'banana_slip',
+    boom: 'boom', dash: 'dash', dodge: 'dash', eraser_pop: 'eraser_pop', levelup: 'levelup'
+  };
+
+  const bank = new Map(), decoded = new Map(), inflight = new Set();
+  let loaded = false, loading = false, lastModeWarm = '';
+
+  const normKey = fn => String(fn || '').replace(/\.(mp3|wav|ogg)$/i, '').toLowerCase().replace(/[_-]?\d+$/, '');
+
+  function registerFiles(files) {
+    bank.clear(); decoded.clear();
+    for (const raw of (files || [])) {
+      const clean = String(raw || '').trim().replace(/\\/g, '/');
+      if (!/\.(mp3|wav|ogg)$/i.test(clean)) continue;
+      const parts = clean.split('/');
+      if (parts.length < 2) continue;
+      const modeDir = parts[0].toLowerCase();
+      const base = normKey(parts[parts.length - 1]);
+      const fullKey = `${modeDir}/${base}`;
+      if (!bank.has(fullKey)) bank.set(fullKey, []);
+      bank.get(fullKey).push('/audio/modes/' + clean.split('/').map(encodeURIComponent).join('/'));
+    }
+  }
+
+  function loadBuffer(url) {
+    const ctx = SoundFX && SoundFX.getCtx && SoundFX.getCtx();
+    if (!ctx || decoded.has(url) || inflight.has(url) || typeof fetch !== 'function') return;
+    inflight.add(url);
+    fetch(url).then(r => (r && r.ok ? r.arrayBuffer() : null))
+      .then(ab => (ab ? ctx.decodeAudioData(ab) : null))
+      .then(buf => { if (buf) decoded.set(url, buf); })
+      .catch(() => {}).finally(() => inflight.delete(url));
+  }
+
+  function warmMode(modeId) {
+    if (!modeId || modeId === lastModeWarm) return;
+    lastModeWarm = modeId;
+    const prefix = `${String(modeId).toLowerCase()}/`;
+    bank.forEach((urls, key) => {
+      if (key.startsWith(prefix) && urls[0]) loadBuffer(urls[0]);
+    });
+  }
+
+  function init() {
+    if (loaded || loading || typeof fetch !== 'function') return;
+    loading = true;
+    fetch('/audio/modes/manifest.json')
+      .then(r => (r && r.ok ? r.json() : null))
+      .then(data => { if (data && Array.isArray(data.files)) registerFiles(data.files); loaded = true; warmMode(state && state.gameMode); })
+      .catch(() => { loaded = true; })
+      .finally(() => { loading = false; });
+  }
+
+  function play(modeId, rawKey, vol = 0.72) {
+    init();
+    if (SoundFX && SoundFX.isMuted && SoundFX.isMuted()) return false;
+    const m = String(modeId || (state && state.gameMode) || '').toLowerCase();
+    const mapped = ALIAS_KEYS[rawKey] || normKey(rawKey);
+    const urls = bank.get(`${m}/${mapped}`) || bank.get(`common/${mapped}`) || (mapped === 'bumper' ? bank.get(`${m}/shove`) : null);
+    if (!urls || !urls.length) return false;
+    const url = urls[Math.floor(Math.random() * urls.length)];
+    const ctx = SoundFX && SoundFX.getCtx && SoundFX.getCtx();
+    const buf = decoded.get(url);
+    if (ctx && buf) {
+      const src = ctx.createBufferSource(), g = ctx.createGain();
+      src.buffer = buf;
+      g.gain.setValueAtTime(Math.max(0.05, Math.min(1, vol)), ctx.currentTime);
+      src.connect(g); g.connect(ctx.destination);
+      src.start(0);
+      return true;
+    }
+    loadBuffer(url);
+    if (typeof Audio !== 'undefined') {
+      try { const el = new Audio(url); el.volume = Math.max(0.05, Math.min(1, vol)); const pr = el.play(); if (pr && pr.catch) pr.catch(() => {}); return true; } catch {}
+    }
+    return false;
+  }
+
+  App.modeAudio = { init, warmMode, registerFiles, play, getBankSize: () => bank.size };
+})();

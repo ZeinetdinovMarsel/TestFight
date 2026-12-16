@@ -86,13 +86,16 @@ function runBuckshotTests() {
 
   // SoundFX + PartyAudio VM smoke check across modes (Buckshot, Football, MK, KOTH, Dice)
   const sndSbx = {
-    window: { PencilApp: { $: () => null }, AudioContext: null },
+    window: { PencilApp: { $: () => null, state: { gameMode: 'buckshot' } }, AudioContext: null },
     localStorage: { getItem: () => '0', setItem: noop }, setTimeout: noop
   };
   sndSbx.window.window = sndSbx.window;
   vm.createContext(sndSbx);
   vm.runInContext(fs.readFileSync(path.join(root, 'public/js/sound.js'), 'utf8'), sndSbx);
+  vm.runInContext(fs.readFileSync(path.join(root, 'public/js/modeAudio.js'), 'utf8'), sndSbx);
   vm.runInContext(fs.readFileSync(path.join(root, 'public/js/partyAudio.js'), 'utf8'), sndSbx);
+  sndSbx.window.PencilApp.modeAudio.registerFiles(['race/nitro1.ogg', 'fallguys/door_break1.ogg', 'buckshot/shot_live1.ogg']);
+  assert.strictEqual(sndSbx.window.PencilApp.modeAudio.getBankSize(), 3);
   ['hit', 'boom', 'ko', 'goal', 'shotLive', 'diceSlam', 'diceCrush', 'kothWave', 'kothDash', 'kothHit', 'kothFire', 'spring', 'doorBreak', 'derbyWhistle'].forEach(fn => {
     assert.strictEqual(typeof sndSbx.window.PencilApp.SoundFX[fn], 'function', `SoundFX.${fn} missing`);
     sndSbx.window.PencilApp.SoundFX[fn]({ weaponId: 'bomb_gl' });

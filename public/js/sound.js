@@ -121,9 +121,9 @@
       localStorage.setItem('pencil_muted', muted ? '1' : '0');
       updateSoundButton();
       if (muted && App.stopRaceAudio) App.stopRaceAudio();
-      if (!muted) { if (App.fpsAudio && App.fpsAudio.init) App.fpsAudio.init(); chord([523, 659, 784], 0.09, 'triangle', 0.065, 45); }
+      if (!muted) { App.fpsAudio && App.fpsAudio.init && App.fpsAudio.init(); App.modeAudio && App.modeAudio.init && App.modeAudio.init(); chord([523, 659, 784], 0.09, 'triangle', 0.065, 45); }
     },
-    unlock: () => { if (App.fpsAudio && App.fpsAudio.init) App.fpsAudio.init(); return ensureCtx(); },
+    unlock: () => { App.fpsAudio && App.fpsAudio.init && App.fpsAudio.init(); App.modeAudio && App.modeAudio.init && App.modeAudio.init(); return ensureCtx(); },
     shoot(weaponId) {
       if (App.fpsAudio && App.fpsAudio.playWeapon) {
         const map = { rifle: 5, mirror: 6, clone: 6, shotgun: 4, boulder: 4, sniper: 7, brawler: 1, builder: 1 };

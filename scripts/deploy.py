@@ -91,16 +91,17 @@ def deploy_front():
         except Exception:
             pass
 
-    cs_audio_dir = os.path.join(ROOT, 'public', 'audio', 'cs')
-    if os.path.isdir(cs_audio_dir):
-        audio_files = []
-        for r, _ds, fs in os.walk(cs_audio_dir):
-            for fn in fs:
-                if fn.lower().endswith(('.mp3', '.wav', '.ogg')):
-                    audio_files.append(os.path.relpath(os.path.join(r, fn), cs_audio_dir).replace('\\', '/'))
-        audio_files.sort()
-        with open(os.path.join(cs_audio_dir, 'manifest.json'), 'w', encoding='utf-8') as mf:
-            json.dump({'files': audio_files}, mf, indent=2)
+    for sub in ('cs', 'modes'):
+        adir = os.path.join(ROOT, 'public', 'audio', sub)
+        if os.path.isdir(adir):
+            audio_files = []
+            for r, _ds, fs in os.walk(adir):
+                for fn in fs:
+                    if fn.lower().endswith(('.mp3', '.wav', '.ogg')):
+                        audio_files.append(os.path.relpath(os.path.join(r, fn), adir).replace('\\', '/'))
+            audio_files.sort()
+            with open(os.path.join(adir, 'manifest.json'), 'w', encoding='utf-8') as mf:
+                json.dump({'files': audio_files}, mf, indent=2)
 
     c1 = upload_tree(os.path.join(ROOT, 'public'), '', skip_dirs=('signal_data',), skip_same=('three.min.js',))
     c2 = upload_tree(os.path.join(ROOT, 'shared'), 'shared')
