@@ -5,15 +5,20 @@
   const { SoundFX } = App;
 
   const ALIASES = {
-    firstblood: ['firstblood', 'first_blood', 'pervaya_krov', 'pervayakrov'],
-    headshot: ['headshot', 'hs', 'v_golovu', 'golova'],
-    doublekill: ['doublekill', 'double_kill', 'multikill', 'multi_kill', 'dvoynoe'],
-    triplekill: ['triplekill', 'triple_kill', 'troynoye'],
-    ultrakill: ['ultrakill', 'ultra_kill', 'megakill', 'killing_spree', 'killingspree'],
-    monsterkill: ['monsterkill', 'monster_kill', 'rampage', 'unstoppable'],
-    godlike: ['godlike', 'holyshit', 'dominating', 'wickedsick'],
-    knife: ['knife', 'humiliation', 'knifekill', 'na_nozh', 'reznya'],
-    round_start: ['round_start', 'roundstart', 'prepare', 'play', 'letsgo', 'go', 'com_go', 'pognali'],
+    firstblood: ['firstblood', 'pervaya_krov', 'pervayakrov', 'kabanchik', 'kaban'],
+    headshot: ['headshot', 'hs', 'v_golovu', 'golova', 'bullseye', 'eagleeye', 'headhunter', 'impressive', 'excellent'],
+    doublekill: ['doublekill', 'double_kill', 'multikill', 'multi_kill', 'dvoynoe', 'hattrick', 'assassin'],
+    triplekill: ['triplekill', 'triple_kill', 'troynoye', 'comboking', 'dominating'],
+    ultrakill: ['ultrakill', 'ultra_kill', 'quadrakill', 'megakill', 'killingspree', 'maniac'],
+    monsterkill: ['monsterkill', 'monster_kill', 'pentakill', 'rampage', 'unstoppable', 'massacre', 'killingmachine'],
+    godlike: ['godlike', 'hexakill', 'holyshit', 'ludicrouskill', 'unreal', 'whickedsick', 'wickedsick', 'ownage', 'iamtheoneandonly'],
+    knife: ['knife', 'humiliation', 'humiliating', 'knifekill', 'na_nozh', 'reznya', 'pancake', 'laughs', 'yourefunny'],
+    prepare: ['prepare', 'preparetofight', 'prepareforbattle', 'pickupyourweaponsandfight', 'roundstart'],
+    round_start: ['round_start', 'play', 'letsgo', 'go', 'com_go', 'pognali'],
+    last_man: ['last_man', 'youarethelastmanstanding', 'lastmanstanding'],
+    payback: ['payback', 'retribution', 'vengeance', 'shutdown'],
+    flawless: ['flawlessvictory', 'outstanding'],
+    round_lose: ['humiliatingdefeat', 'misha', 'po_novoy', 'davai_po_novoy'],
     bomb_planted: ['bomb_planted', 'bombpl', 'c4_planted', 'bomba_ustanovlena'],
     bomb_defused: ['bomb_defused', 'bombdef', 'c4_defused', 'bomba_razminirovana'],
     bomb_explode: ['bomb_explode', 'bombexp', 'c4_explode'],
@@ -35,19 +40,17 @@
   const REV = new Map();
   Object.entries(ALIASES).forEach(([slot, list]) => list.forEach(a => REV.set(a, slot)));
 
-  const bank = new Map();
-  const decoded = new Map();
-  const inflight = new Set();
+  const bank = new Map(), decoded = new Map(), inflight = new Set();
   let manifestLoaded = false, loadingManifest = false;
   let lastVoiceAt = 0, roundKills = 0, myStreak = 0, wasMeAlive = false;
+  let lastKillerIdx = -1, lastManDone = false;
 
   function normBase(fileName) {
     return String(fileName || '').split('/').pop().replace(/\.(mp3|wav|ogg)$/i, '').toLowerCase().replace(/[_-]?\d+$/, '');
   }
 
   function registerFiles(files) {
-    bank.clear();
-    decoded.clear();
+    bank.clear(); decoded.clear();
     for (const fn of (files || [])) {
       const clean = String(fn || '').trim();
       if (!/\.(mp3|wav|ogg)$/i.test(clean)) continue;
@@ -74,12 +77,10 @@
     const ctx = SoundFX && SoundFX.getCtx && SoundFX.getCtx();
     if (!ctx || decoded.has(url) || inflight.has(url) || typeof fetch !== 'function') return;
     inflight.add(url);
-    fetch(url)
-      .then(r => (r && r.ok ? r.arrayBuffer() : null))
+    fetch(url).then(r => (r && r.ok ? r.arrayBuffer() : null))
       .then(ab => (ab ? ctx.decodeAudioData(ab) : null))
       .then(buf => { if (buf) decoded.set(url, buf); })
-      .catch(() => {})
-      .finally(() => inflight.delete(url));
+      .catch(() => {}).finally(() => inflight.delete(url));
   }
 
   function playSlot(slot, vol = 0.75, pan = 0, isVoice = false) {
@@ -106,13 +107,7 @@
     }
     loadBuffer(url);
     if (typeof Audio !== 'undefined') {
-      try {
-        const el = new Audio(url);
-        el.volume = Math.max(0.05, Math.min(1, vol));
-        const pr = el.play();
-        if (pr && pr.catch) pr.catch(() => {});
-        return true;
-      } catch {}
+      try { const el = new Audio(url); el.volume = Math.max(0.05, Math.min(1, vol)); const pr = el.play(); if (pr && pr.catch) pr.catch(() => {}); return true; } catch {}
     }
     return false;
   }
@@ -120,24 +115,42 @@
   function onTick(net, snap, prevPhase) {
     init();
     const me = net.lastAuthByIdx && net.lastAuthByIdx.get(net.myIdx);
-    if (prevPhase === 'PREP' && net.roundInfo.phase === 'LIVE') {
-      roundKills = 0; myStreak = 0;
-      playSlot('round_start', 0.72, 0, true);
+    const myMeta = net.rosterByIdx && net.rosterByIdx.get(net.myIdx);
+    if (prevPhase !== 'PREP' && net.roundInfo.phase === 'PREP') {
+      roundKills = 0; lastManDone = false;
+      playSlot('prepare', 0.72, 0, true);
     }
-    if (prevPhase === 'LIVE' && net.roundInfo.phase === 'ROUND_END') {
-      if (net.roundInfo.winner === 'CT') playSlot('ct_win', 0.72, 0, true);
-      else if (net.roundInfo.winner === 'T') playSlot('t_win', 0.72, 0, true);
+    if (prevPhase === 'PREP' && net.roundInfo.phase === 'LIVE') {
+      roundKills = 0; lastManDone = false;
+      playSlot('round_start', 0.75, 0, true);
+    }
+    if (prevPhase === 'LIVE' && net.roundInfo.phase === 'ROUND_END' && net.roundInfo.winner) {
+      const myWon = myMeta && myMeta.team === net.roundInfo.winner;
+      const winKey = net.roundInfo.winner === 'CT' ? 'ct_win' : 't_win';
+      if (!playSlot(winKey, 0.75, 0, true)) playSlot(myWon ? 'flawless' : 'round_lose', 0.75, 0, true);
     }
     if (me && wasMeAlive && !me.alive) myStreak = 0;
     if (me) wasMeAlive = me.alive;
 
+    if (!lastManDone && net.modeId === 'fps' && me && me.alive && myMeta && net.lastAuthByIdx) {
+      let allyAlive = 0, enemyAlive = 0;
+      net.lastAuthByIdx.forEach((p, idx) => {
+        if (!p.alive) return;
+        const m = net.rosterByIdx.get(idx);
+        if (m && m.team === myMeta.team) allyAlive++; else enemyAlive++;
+      });
+      if (allyAlive === 1 && enemyAlive >= 1 && (snap.kfEv || []).length) { lastManDone = true; playSlot('last_man', 0.8, 0, true); }
+    }
+
     for (const k of (snap.kfEv || [])) {
       roundKills++;
       const isKnife = k[2] === 0, isHs = Boolean(k[3]), isMyKill = k[0] === net.myIdx && k[1] !== net.myIdx;
+      if (k[1] === net.myIdx && k[0] !== net.myIdx) lastKillerIdx = k[0];
       if (isMyKill) myStreak++;
       if (roundKills === 1 && playSlot('firstblood', 0.8, 0, true)) continue;
       if (isKnife && (isMyKill || k[1] === net.myIdx) && playSlot('knife', 0.82, 0, true)) continue;
       if (isMyKill) {
+        if (k[1] === lastKillerIdx) { lastKillerIdx = -1; if (playSlot('payback', 0.82, 0, true)) continue; }
         const stSlot = myStreak === 2 ? 'doublekill' : myStreak === 3 ? 'triplekill' : myStreak === 4 ? 'ultrakill' : myStreak === 5 ? 'monsterkill' : myStreak >= 6 ? 'godlike' : null;
         if (stSlot && playSlot(stSlot, 0.84, 0, true)) continue;
         if (isHs) playSlot('headshot', 0.84, 0, true);
@@ -154,7 +167,7 @@
     }
   }
 
-  function resetState() { roundKills = 0; myStreak = 0; wasMeAlive = false; }
+  function resetState() { roundKills = 0; myStreak = 0; wasMeAlive = false; lastKillerIdx = -1; lastManDone = false; }
 
   App.fpsAudio = {
     init, registerFiles, playSlot,

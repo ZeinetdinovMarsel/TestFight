@@ -3,3 +3,6 @@ node_modules/
 .system_generated/
 test_*.js
 logs/
+public/audio/cs/*.wav
+public/audio/cs/*.mp3
+public/audio/cs/*.ogg
