@@ -29,6 +29,7 @@ function runMindLuckTests() {
   assert.strictEqual(snapOther.secretTarget, null, 'secretTarget must remain null during PICK');
 
   // Duplicate beauty numbers burn, unique closest to 0.8x wins
+  eng.secretLucky = 90;
   eng.setInput('p2', { val: 24, lock: true });
   eng._pickBotChoices = () => { eng.players[2].choice = { val: 20, lock: true }; eng.players[2].locked = true; };
   eng._resolveRound();

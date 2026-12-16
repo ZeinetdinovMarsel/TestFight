@@ -39,10 +39,10 @@
     wheel_tick: { sound: 'wheelTick' },
     dice_roll: { sound: 'diceRoll' },
     shot_blank: { sound: 'chamberClick' },
-    shot_live: { sound: 'boom', shake: 5.5, p: ['#ef4444', 18, 180] },
+    shot_live: { sound: 'shotLive', shake: 5.5, p: ['#ef4444', 18, 180] },
     item_use: { sound: 'pickup', p: ['#38bdf8', 10, 110] },
-    dice_slam: { sound: 'boom', shake: 4.5, p: ['#f59e0b', 16, 170] },
-    dice_crush: { sound: 'ko', shake: 5.0, p: ['#ef4444', 18, 160] },
+    dice_slam: { sound: 'diceSlam', shake: 4.5, p: ['#f59e0b', 16, 170] },
+    dice_crush: { sound: 'diceCrush', shake: 5.0, p: ['#ef4444', 18, 160] },
     dice_monster: { sound: 'mine', p: ['#7c3aed', 12, 130] },
     chest_open: { sound: 'chestOpen', p: ['#fde047', 12, 140] },
     explosion_wave: { sound: 'boom', shake: 4.8 },
@@ -54,11 +54,11 @@
     bet_lock: { sound: 'betLock' },
     derby_whistle: { sound: 'derbyWhistle' },
     banana_slip: { sound: 'bananaSlip', p: ['#facc15', 10, 120] },
-    koth_dash: { sound: 'shove', self: true },
-    koth_wave: { sound: 'boom', shake: 3.2 },
-    koth_fire: { sound: 'whiff', self: true },
-    koth_hit: { sound: 'hit', shake: 2.6 },
-    goal: { sound: 'slotJackpot', shake: 4.5, p: ['#facc15', 20, 180] }
+    koth_dash: { sound: 'kothDash', self: true },
+    koth_wave: { sound: 'kothWave', shake: 3.2 },
+    koth_fire: { sound: 'kothFire', self: true },
+    koth_hit: { sound: 'kothHit', shake: 2.6 },
+    goal: { sound: 'goal', shake: 4.5, p: ['#facc15', 22, 190] }
   };
 
   function handleServerEvent(ev) {
@@ -97,8 +97,9 @@
     const spec = FX_MAP[key];
     if (!spec) return;
     if (spec.sound && SoundFX[spec.sound]) {
-      const ok = spec.self ? ev.playerId === myId : (spec.selfOrGlobal ? (!ev.playerId || ev.playerId === myId) : true);
-      if (ok) SoundFX[spec.sound]();
+      const pid = ev.playerId || ev.id;
+      const ok = spec.self ? pid === myId : (spec.selfOrGlobal ? (!pid || pid === myId) : true);
+      if (ok) SoundFX[spec.sound](ev);
     }
     if (spec.shake) state.shakeAmt = Math.max(state.shakeAmt, spec.shake);
     if (spec.p && ev.x !== undefined) emitParticles(ev.x, ev.y, spec.p[0], spec.p[1], spec.p[2]);
