@@ -221,7 +221,8 @@
       else if (wIdx === 7) { tone(185, 46, 0.22, 'sawtooth', g * 1.25); setTimeout(() => tone(740, 520, 0.055, 'square', g * 0.35), 240); }
       else tone(340, 105, 0.09, 'sawtooth', g * 0.92);
     },
-    fpsReload(phase) {
+    fpsReload(phase, wIdx) {
+      if (App.fpsAudio && App.fpsAudio.playReload && App.fpsAudio.playReload(phase, wIdx)) return;
       if (phase === 1) { tone(520, 320, 0.05, 'square', 0.04); noiseBurst(0.04, 2400, 0.035); }
       else { tone(420, 760, 0.06, 'square', 0.045); noiseBurst(0.045, 3100, 0.04); }
     },
@@ -231,6 +232,7 @@
       tone(hs ? 1180 : 720, hs ? 1560 : 880, 0.06, 'triangle', hs ? 0.09 : 0.06);
     },
     fpsPlant() {
+      if (App.fpsAudio && App.fpsAudio.playSlot && App.fpsAudio.playSlot('bomb_planted', 0.65, 0, true)) return;
       tone(780, 980, 0.07, 'square', 0.065);
       setTimeout(() => tone(980, 1180, 0.11, 'sine', 0.07), 85);
     },
@@ -238,13 +240,23 @@
       tone(523, 784, 0.1, 'triangle', 0.07);
       setTimeout(() => tone(784, 1046, 0.16, 'sine', 0.075), 90);
     },
-    fpsNadeThrow() { tone(320, 620, 0.08, 'sine', 0.05); },
+    fpsNadeThrow() {
+      if (App.fpsAudio && App.fpsAudio.playSlot && App.fpsAudio.playSlot('nade_throw', 0.58, 0, false)) return;
+      tone(320, 620, 0.08, 'sine', 0.05);
+    },
     fpsExplosion() {
+      if (App.fpsAudio && App.fpsAudio.playSlot && App.fpsAudio.playSlot('nade_he_exp', 0.78, 0, false)) return;
       tone(140, 38, 0.36, 'sawtooth', 0.12);
       setTimeout(() => tone(95, 32, 0.28, 'triangle', 0.09), 40);
     },
-    fpsSmoke() { tone(620, 220, 0.25, 'sine', 0.04); },
-    fpsFlash() { tone(2400, 1800, 0.32, 'sine', 0.07); },
+    fpsSmoke() {
+      if (App.fpsAudio && App.fpsAudio.playSlot && App.fpsAudio.playSlot('nade_smoke_exp', 0.62, 0, false)) return;
+      tone(620, 220, 0.25, 'sine', 0.04);
+    },
+    fpsFlash() {
+      if (App.fpsAudio && App.fpsAudio.playSlot && App.fpsAudio.playSlot('nade_flash_exp', 0.68, 0, false)) return;
+      tone(2400, 1800, 0.32, 'sine', 0.07);
+    },
     fpsKill(hs) {
       tone(hs ? 880 : 620, hs ? 1320 : 880, 0.09, 'triangle', 0.08);
       if (hs) setTimeout(() => tone(1320, 1760, 0.11, 'sine', 0.08), 55);

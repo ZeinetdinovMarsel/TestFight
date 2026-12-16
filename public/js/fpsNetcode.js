@@ -67,6 +67,7 @@
     net.wIdx = nxt; net.scoped = false; net.inspectT = 0; net.weaponSwitchSeq = net.localSeq + 1;
     net.sprayStep = 0; net.sprayVisPitch = 0; net.sprayVisYaw = 0; net.camKickPitch = 0; net.camKickYaw = 0;
     net.meHud.drawCd = FPS_CONST.DRAW_COOLDOWN_SEC; net.meHud.reloadLeft = 0;
+    App.fpsAudio && App.fpsAudio.playDraw && App.fpsAudio.playDraw(nxt);
   }
 
   function selectSlot(slot) {
@@ -125,8 +126,8 @@
       net.meHud.fireCd = net.localFireCd;
       net.meHud.drawCd = m[5] / 100; net.meHud.interactProg = m[6] / 100;
       if (net.meHud.reloadLeft > 0) {
-        if (net.reloadSnd === 0 && SoundFX.fpsReload) { SoundFX.fpsReload(1); net.reloadSnd = 1; }
-        else if (net.reloadSnd === 1 && net.meHud.reloadLeft < 0.35 && SoundFX.fpsReload) { SoundFX.fpsReload(2); net.reloadSnd = 2; }
+        if (net.reloadSnd === 0 && SoundFX.fpsReload) { SoundFX.fpsReload(1, net.wIdx); net.reloadSnd = 1; }
+        else if (net.reloadSnd === 1 && net.meHud.reloadLeft < 0.35 && SoundFX.fpsReload) { SoundFX.fpsReload(2, net.wIdx); net.reloadSnd = 2; }
       } else net.reloadSnd = 0;
       if (net.meHud.reloadLeft > 0 || net.meHud.drawCd > 0) net.scoped = false;
       if ((m[7] || 0) > net.meHud.dealtSeq) {

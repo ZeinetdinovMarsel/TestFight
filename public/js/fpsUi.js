@@ -150,8 +150,9 @@
       onMouseBtn(btn, isDown) {
         const net = App.fpsNet;
         if (btn === 2 && net) {
-          const w = FPS_WEAPONS[net.wIdx];
+          const w = FPS_WEAPONS[net.wIdx], wasSc = net.scoped;
           net.scoped = Boolean(isDown && !net.buyOpen && w && (w.zoom || 1) > 1 && net.meHud.reloadLeft <= 0 && net.meHud.drawCd <= 0);
+          if (net.scoped !== wasSc && App.fpsAudio && App.fpsAudio.playZoom) App.fpsAudio.playZoom(net.scoped, net.wIdx);
         }
         if (btn === 0 && isDown && net && !net.buyOpen && state.roomStatus === 'PLAYING' && !state.isSpectator) {
           hadLockOnDown = document.pointerLockElement === $('canvas');

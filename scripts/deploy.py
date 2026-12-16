@@ -65,7 +65,7 @@ def deploy_front():
                     continue
                 lp = os.path.join(r, fn)
                 rp = ('/' + f'{rdir}/{fn}'.strip('/')).replace('//', '/')
-                if fn in skip_same:
+                if fn in skip_same or fn.lower().endswith(('.wav', '.mp3', '.ogg')):
                     try:
                         if ftp.size(rp) == os.path.getsize(lp):
                             continue
@@ -93,7 +93,12 @@ def deploy_front():
 
     cs_audio_dir = os.path.join(ROOT, 'public', 'audio', 'cs')
     if os.path.isdir(cs_audio_dir):
-        audio_files = sorted(fn for fn in os.listdir(cs_audio_dir) if fn.lower().endswith(('.mp3', '.wav', '.ogg')))
+        audio_files = []
+        for r, _ds, fs in os.walk(cs_audio_dir):
+            for fn in fs:
+                if fn.lower().endswith(('.mp3', '.wav', '.ogg')):
+                    audio_files.append(os.path.relpath(os.path.join(r, fn), cs_audio_dir).replace('\\', '/'))
+        audio_files.sort()
         with open(os.path.join(cs_audio_dir, 'manifest.json'), 'w', encoding='utf-8') as mf:
             json.dump({'files': audio_files}, mf, indent=2)
 

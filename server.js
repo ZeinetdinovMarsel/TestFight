@@ -46,9 +46,13 @@ function configureHttpApp(targetApp, opts = {}) {
   } else {
     targetApp.get('/audio/cs/manifest.json', (_req, res) => {
       try {
-        const dir = path.join(__dirname, 'public', 'audio', 'cs');
-        const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => /\.(mp3|wav|ogg)$/i.test(f)).sort() : [];
-        res.json({ files });
+        const root = path.join(__dirname, 'public', 'audio', 'cs'), files = [];
+        const walk = (d, pre) => fs.readdirSync(d, { withFileTypes: true }).forEach(e => {
+          const p = path.join(d, e.name), r = pre ? `${pre}/${e.name}` : e.name;
+          if (e.isDirectory()) walk(p, r); else if (/\.(mp3|wav|ogg)$/i.test(e.name)) files.push(r);
+        });
+        if (fs.existsSync(root)) walk(root, '');
+        res.json({ files: files.sort() });
       } catch { res.json({ files: [] }); }
     });
     targetApp.use(express.static(path.join(__dirname, 'public')));

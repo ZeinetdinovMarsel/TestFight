@@ -25,16 +25,30 @@
     ct_win: ['ct_win', 'ctwin'],
     t_win: ['t_win', 'terwin', 'twin'],
     nade_throw: ['nade_throw', 'fireinhole', 'ct_fireinhole', 'grenade', 'granata'],
+    nade_he_exp: ['hegrenade'],
+    nade_flash_exp: ['flashbang'],
+    nade_smoke_exp: ['sg_explode'],
     infect: ['infect', 'zombie_start', 'virus'],
     gun_levelup: ['gun_levelup', 'levelup', 'gg_up'],
     w_0: ['knife_slash', 'knife_hit', 'knifehit'],
-    w_1: ['usp', 'glock', 'glock18', 'pistol'],
-    w_2: ['shotgun', 'm3', 'nova', 'xm1014'],
-    w_3: ['mp5', 'mp5navy', 'p90', 'smg'],
-    w_4: ['scout', 'galil', 'famas'],
-    w_5: ['ak47', 'ak', 'm4a1', 'rifle'],
-    w_6: ['deagle', 'desert_eagle'],
-    w_7: ['awp', 'magnum', 'sniper']
+    w_1: ['usp', 'usp_unsil', 'glock', 'glock18', 'pistol', 'p228', 'fiveseven', 'elite_fire'],
+    w_2: ['deagle', 'desert_eagle'],
+    w_3: ['mp5', 'mp5navy', 'p90', 'ump45', 'mac10', 'tmp', 'smg'],
+    w_4: ['shotgun', 'm3', 'xm1014', 'nova'],
+    w_5: ['ak47', 'ak'],
+    w_6: ['m4a1', 'm4a1_unsil', 'aug', 'famas', 'galil', 'sg552'],
+    w_7: ['awp', 'scout_fire', 'g3sg1', 'sg550', 'magnum', 'sniper']
+  };
+
+  const DIR_WIDX = {
+    cs2_glock18: 1, cs2_usps: 1, cs2_p2000: 1, cs2_p250: 1, cs2_fiveseven: 1, cs2_elites: 1,
+    cs2_deagle: 2, cs2_revolver: 2,
+    cs2_mp5sd: 3, cs2_mp7: 3, cs2_mp9: 3, cs2_p90: 3, cs2_ump45: 3, cs2_mac10: 3,
+    cs2_nova: 4, cs2_xm1014: 4, cs2_sawedoff: 4,
+    cs2_ak47: 5,
+    cs2_m4a1s: 6, cs2_aug: 6, cs2_famas: 6, cs2_galilar: 6, cs2_sg553: 6,
+    cs2_awp: 7, cs2_ssg08: 7, cs2_g3sg1: 7, cs2_scar20: 7,
+    cs2_hegren: 8, cs2_smokegren: 9, cs2_flashbang: 10
   };
 
   const REV = new Map();
@@ -45,21 +59,40 @@
   let lastVoiceAt = 0, roundKills = 0, myStreak = 0, wasMeAlive = false;
   let lastKillerIdx = -1, lastManDone = false;
 
-  function normBase(fileName) {
-    return String(fileName || '').split('/').pop().replace(/\.(mp3|wav|ogg)$/i, '').toLowerCase().replace(/[_-]?\d+$/, '');
+  const normBase = s => String(s || '').replace(/\.(mp3|wav|ogg)$/i, '').toLowerCase().replace(/[_-]?\d+$/, '');
+  const addSlot = (slot, rel) => {
+    if (!slot) return;
+    if (!bank.has(slot)) bank.set(slot, []);
+    bank.get(slot).push('/audio/cs/' + rel.split('/').map(encodeURIComponent).join('/'));
+  };
+
+  function resolveSlot(rel) {
+    const clean = rel.replace(/\\/g, '/'), parts = clean.split('/');
+    if (parts.length === 1) {
+      const exact = clean.replace(/\.(mp3|wav|ogg)$/i, '').toLowerCase();
+      return REV.get(exact) || REV.get(normBase(clean)) || null;
+    }
+    const dir = parts[0].toLowerCase(), fn = parts[parts.length - 1].toLowerCase();
+    if (dir === 'cs2_c4' && fn === 'c4_initiate.wav') return 'bomb_planted';
+    if (dir === 'cs2_hegren' && fn === 'grenade_throw.wav') return 'nade_throw';
+    if (dir === 'cs2_flashbang' && fn === 'throw.wav') return 'nade_throw';
+    if (dir === 'cs2_flashbang' && fn === 'exp_ring.wav') return 'nade_flash_exp';
+    const wIdx = DIR_WIDX[dir];
+    if (wIdx === undefined) return null;
+    if (fn === 'draw.wav' || fn === 'he_draw.wav') return `draw_${wIdx}`;
+    if (fn === 'zoom_in.wav') return `zoom_in_${wIdx}`;
+    if (fn === 'zoom_out.wav') return `zoom_out_${wIdx}`;
+    if (/^(clipout|boxout|slideback)\.wav$/.test(fn)) return `rel1_${wIdx}`;
+    if (/^(clipin|cliphit|boltpull|boltforward|sliderelease|boxin)\.wav$/.test(fn)) return `rel2_${wIdx}`;
+    return null;
   }
 
   function registerFiles(files) {
     bank.clear(); decoded.clear();
     for (const fn of (files || [])) {
-      const clean = String(fn || '').trim();
+      const clean = String(fn || '').trim().replace(/\\/g, '/');
       if (!/\.(mp3|wav|ogg)$/i.test(clean)) continue;
-      const base = normBase(clean);
-      const exactNoExt = clean.replace(/\.(mp3|wav|ogg)$/i, '').toLowerCase();
-      const slot = REV.get(exactNoExt) || REV.get(base);
-      if (!slot) continue;
-      if (!bank.has(slot)) bank.set(slot, []);
-      bank.get(slot).push(`/audio/cs/${encodeURIComponent(clean)}`);
+      addSlot(resolveSlot(clean), clean);
     }
   }
 
@@ -114,19 +147,11 @@
 
   function onTick(net, snap, prevPhase) {
     init();
-    const me = net.lastAuthByIdx && net.lastAuthByIdx.get(net.myIdx);
-    const myMeta = net.rosterByIdx && net.rosterByIdx.get(net.myIdx);
-    if (prevPhase !== 'PREP' && net.roundInfo.phase === 'PREP') {
-      roundKills = 0; lastManDone = false;
-      playSlot('prepare', 0.72, 0, true);
-    }
-    if (prevPhase === 'PREP' && net.roundInfo.phase === 'LIVE') {
-      roundKills = 0; lastManDone = false;
-      playSlot('round_start', 0.75, 0, true);
-    }
+    const me = net.lastAuthByIdx && net.lastAuthByIdx.get(net.myIdx), myMeta = net.rosterByIdx && net.rosterByIdx.get(net.myIdx);
+    if (prevPhase !== 'PREP' && net.roundInfo.phase === 'PREP') { roundKills = 0; lastManDone = false; playSlot('prepare', 0.72, 0, true); }
+    if (prevPhase === 'PREP' && net.roundInfo.phase === 'LIVE') { roundKills = 0; lastManDone = false; playSlot('round_start', 0.75, 0, true); }
     if (prevPhase === 'LIVE' && net.roundInfo.phase === 'ROUND_END' && net.roundInfo.winner) {
-      const myWon = myMeta && myMeta.team === net.roundInfo.winner;
-      const winKey = net.roundInfo.winner === 'CT' ? 'ct_win' : 't_win';
+      const myWon = myMeta && myMeta.team === net.roundInfo.winner, winKey = net.roundInfo.winner === 'CT' ? 'ct_win' : 't_win';
       if (!playSlot(winKey, 0.75, 0, true)) playSlot(myWon ? 'flawless' : 'round_lose', 0.75, 0, true);
     }
     if (me && wasMeAlive && !me.alive) myStreak = 0;
@@ -134,11 +159,7 @@
 
     if (!lastManDone && net.modeId === 'fps' && me && me.alive && myMeta && net.lastAuthByIdx) {
       let allyAlive = 0, enemyAlive = 0;
-      net.lastAuthByIdx.forEach((p, idx) => {
-        if (!p.alive) return;
-        const m = net.rosterByIdx.get(idx);
-        if (m && m.team === myMeta.team) allyAlive++; else enemyAlive++;
-      });
+      net.lastAuthByIdx.forEach((p, idx) => { if (!p.alive) return; const m = net.rosterByIdx.get(idx); if (m && m.team === myMeta.team) allyAlive++; else enemyAlive++; });
       if (allyAlive === 1 && enemyAlive >= 1 && (snap.kfEv || []).length) { lastManDone = true; playSlot('last_man', 0.8, 0, true); }
     }
 
@@ -171,7 +192,10 @@
 
   App.fpsAudio = {
     init, registerFiles, playSlot,
-    playWeapon: (wIdx, vol = 0.8, pan = 0) => playSlot(`w_${wIdx}`, vol * 0.78, pan, false),
+    playWeapon: (wIdx, vol = 0.8, pan = 0) => playSlot(`w_${wIdx}`, vol * 0.72, pan, false),
+    playReload: (phase, wIdx) => playSlot(`rel${phase}_${wIdx}`, 0.52, 0, false),
+    playDraw: wIdx => playSlot(`draw_${wIdx}`, 0.48, 0, false),
+    playZoom: (on, wIdx) => playSlot(`${on ? 'zoom_in' : 'zoom_out'}_${wIdx}`, 0.55, 0, false),
     onTick, resetState, getBankSize: () => bank.size
   };
 })();
