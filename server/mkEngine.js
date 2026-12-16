@@ -85,32 +85,35 @@ class MkEngine {
     }
     this.hitstopT = blocking ? 0.03 : 0.055;
     this.events.push({ type: blocking ? 'hit_block' : 'hit', targetId: def.id, attackerId: atk.id, x: def.x, y: def.y - 60 });
+    this.fx.push({ kind: blocking ? 'shield' : 'spark', x: def.x, y: def.y - 62, col: blocking ? '#38bdf8' : '#f97316', dir: atk.dir, ttl: 0.28 });
     this.fx.push({ kind: 'text', x: def.x, y: def.y - 115, text: blocking ? `БЛОК -${deal}` : (label || `-${deal}!`), col: blocking ? '#38bdf8' : '#ef4444', ttl: 0.75 });
   }
 
   _triggerSkill(f, fo, slot) {
     const sp = slot === 1 ? f.spec.sp1 : f.spec.sp2;
     if (slot === 1) f.sp1Cd = sp.cd; else f.sp2Cd = sp.cd;
-    f.atkKind = sp.kind; f.atkT = 0.34; f.hitDone = false;
+    f.atkKind = sp.kind; f.atkT = 0.36; f.hitDone = false;
     this.events.push({ type: 'special', playerId: f.id });
     if (sp.kind === 'pull' || sp.kind === 'freeze' || sp.kind === 'fan' || sp.kind === 'lifesteal') {
-      this.projectiles.push({ ownerId: f.id, kind: sp.kind, col: f.spec.color, x: f.x + f.dir * 38, y: MK_CONST.FLOOR_Y - 68, vx: f.dir * 660, ttl: 1.5 });
+      this.projectiles.push({ ownerId: f.id, kind: sp.kind, col: f.spec.color, x0: f.x + f.dir * 20, x: f.x + f.dir * 38, y: MK_CONST.FLOOR_Y - 68, vx: f.dir * 660, ttl: 1.5 });
     } else if (sp.kind === 'sky_bolt') {
-      this.fx.push({ kind: 'bolt', x: fo.x, y: MK_CONST.FLOOR_Y, col: '#fde047', ttl: 0.45 });
+      this.fx.push({ kind: 'bolt', x: fo.x, y: MK_CONST.FLOOR_Y, col: '#fde047', ttl: 0.48 });
       if (Math.abs(fo.x - f.x) >= 0) this._dealDamage(f, fo, 14, f.dir * 160, -290, 0.35, 0, 'МОЛНИЯ!');
     } else if (sp.kind === 'quake') {
       this.fx.push({ kind: 'wave', x: f.x, y: MK_CONST.FLOOR_Y - 12, r: 440, col: '#dc2626', ttl: 0.45 });
       if (fo.y >= MK_CONST.FLOOR_Y - 18) this._dealDamage(f, fo, 16, Math.sign(fo.x - f.x || f.dir) * 320, -340, 0.42, 0, 'СОТРЯС!');
     } else if (sp.kind === 'teleport') {
+      this.fx.push({ kind: 'wave', x: f.x, y: f.y - 50, r: 75, col: f.spec.color, ttl: 0.28 });
       f.x = clamp(fo.x + fo.dir * 64, MK_CONST.LEFT_X, MK_CONST.RIGHT_X);
       f.dir = fo.x > f.x ? 1 : -1;
-      this.fx.push({ kind: 'wave', x: f.x, y: f.y - 50, r: 80, col: f.spec.color, ttl: 0.3 });
+      this.fx.push({ kind: 'spark', x: f.x, y: f.y - 52, col: '#fde047', dir: f.dir, ttl: 0.32 });
     } else if (sp.kind === 'slide' || sp.kind === 'rush' || sp.kind === 'air_kick') {
       f.vx = f.dir * 690;
       if (sp.kind === 'air_kick') f.vy = -260;
+      this.fx.push({ kind: 'slash', x: f.x + f.dir * 26, y: f.y - 50, dir: f.dir, col: f.spec.color, ttl: 0.28 });
     } else if (sp.kind === 'flame' || sp.kind === 'burst') {
-      this.fx.push({ kind: 'wave', x: f.x + f.dir * 75, y: f.y - 60, r: 125, col: '#f97316', ttl: 0.35 });
-      if (Math.abs(fo.x - f.x) < 145) this._dealDamage(f, fo, 16, f.dir * 340, -240, 0.38, 0, 'ОГОНЬ!');
+      this.fx.push({ kind: 'flame', x: f.x + f.dir * 65, y: f.y - 62, dir: f.dir, col: sp.kind === 'burst' ? f.spec.color : '#f97316', ttl: 0.38 });
+      if (Math.abs(fo.x - f.x) < 145) this._dealDamage(f, fo, 16, f.dir * 340, -240, 0.38, 0, sp.kind === 'burst' ? 'ВЗРЫВ!' : 'ОГОНЬ!');
     }
   }
 
@@ -169,8 +172,8 @@ class MkEngine {
           if (f.input.jump && f.y >= MK_CONST.FLOOR_Y - 1) f.vy = MK_CONST.JUMP_VEL;
           if (f.input.sp1 && f.sp1Cd <= 0) this._triggerSkill(f, fo, 1);
           else if (f.input.sp2 && f.sp2Cd <= 0) this._triggerSkill(f, fo, 2);
-          else if (f.input.heavy) { f.atkKind = 'heavy'; f.atkT = 0.34; f.hitDone = false; }
-          else if (f.input.light) { f.comboStep = (f.comboStep + 1) % 3; f.atkKind = 'light'; f.atkT = 0.21; f.hitDone = false; }
+          else if (f.input.heavy) { f.atkKind = 'heavy'; f.atkT = 0.36; f.hitDone = false; this.fx.push({ kind: 'slash', x: f.x + f.dir * 36, y: f.y - 65, dir: f.dir, col: '#f97316', heavy: true, ttl: 0.24 }); }
+          else if (f.input.light) { f.comboStep = (f.comboStep + 1) % 3; f.atkKind = 'light'; f.atkT = 0.22; f.hitDone = false; this.fx.push({ kind: 'slash', x: f.x + f.dir * 32, y: f.y - 62, dir: f.dir, col: '#fde047', ttl: 0.16 }); }
         }
       } else {
         f.vx *= Math.pow(0.08, dt);
@@ -230,9 +233,10 @@ class MkEngine {
       projectiles: this.projectiles, fx: this.fx,
       fighters: this.fighters.map(f => ({
         id: f.id, name: f.name, color: f.color, specId: f.specId, hat: f.hat,
-        x: Math.round(f.x), y: Math.round(f.y), dir: f.dir, hp: f.hp, maxHp: f.maxHp,
+        x: Math.round(f.x), y: Math.round(f.y), vx: Math.round(f.vx), vy: Math.round(f.vy), dir: f.dir, hp: f.hp, maxHp: f.maxHp,
         roundWins: f.roundWins, sp1Cd: Number(f.sp1Cd.toFixed(1)), sp2Cd: Number(f.sp2Cd.toFixed(1)),
-        atkKind: f.atkT > 0 ? f.atkKind : null, blocking: Boolean(f.input.block && f.hitstunT <= 0 && f.frozenT <= 0),
+        atkKind: f.atkT > 0 ? f.atkKind : null, atkT: Number(f.atkT.toFixed(2)), comboStep: f.comboStep,
+        hitstunOn: f.hitstunT > 0, parryOn: f.parryT > 0, blocking: Boolean(f.input.block && f.hitstunT <= 0 && f.frozenT <= 0),
         frozen: f.frozenT > 0, stunned: f.hitstunT > 0, crouch: Boolean(f.input.crouch && f.y >= MK_CONST.FLOOR_Y - 1),
         sp1Name: f.spec.sp1.name, sp2Name: f.spec.sp2.name
       })),

@@ -48,20 +48,40 @@
       $('mkBtn2').textContent = me.sp2Cd > 0 ? `[Q] (${me.sp2Cd.toFixed(1)}с)` : me.sp2Name;
       $('mkBtn2').disabled = me.sp2Cd > 0;
     }
+    const bar = $('modeHudBar');
+    if (bar && typeof document !== 'undefined' && snap.arenas && snap.arenas.length > 1) {
+      let wrap = $('mkArenaTabs');
+      if (!wrap) {
+        wrap = document.createElement('div');
+        wrap.id = 'mkArenaTabs';
+        wrap.style.cssText = 'display:flex;gap:4px;align-items:center;';
+        bar.appendChild(wrap);
+      }
+      const sig = snap.arenas.map(a => `${a.idx}:${a.phase}:${a.idx === snap.arenaIdx}`).join('|');
+      if (wrap.dataset.sig !== sig) {
+        wrap.dataset.sig = sig;
+        wrap.innerHTML = snap.arenas.map(a => `<button type="button" class="button ${a.idx === snap.arenaIdx ? '' : 'secondary'}" data-arena="${a.idx}" style="padding:5px 8px;font-size:11px;">#${a.idx + 1} ${escapeHtml(a.aName.slice(0, 5))}v${escapeHtml(a.bName.slice(0, 5))}</button>`).join('');
+        wrap.querySelectorAll('button[data-arena]').forEach(btn => {
+          btn.onclick = () => App.send({ type: 'mode_action', action: 'watch_arena', idx: Number(btn.dataset.arena) || 0 });
+        });
+      }
+    }
   }
 
   function renderMkIntermissionHtml(d) {
     const b = d.mkBracket || {};
     const nxt = d.nextMatch || b.currentTag || '';
-    const hist = (b.history || []).map(h => `<div>[${h.tag}] <b>${escapeHtml(h.winnerName)}</b> победил ${escapeHtml(h.loserName)}</div>`).join('');
+    const wList = (d.waveResults && d.waveResults.length)
+      ? d.waveResults.map(r => `<div>[${escapeHtml(r.tag)}] <b>${escapeHtml(r.winnerName)}</b> победил ${escapeHtml(r.loserName)}</div>`).join('')
+      : (b.history || []).map(h => `<div>[${h.tag}] <b>${escapeHtml(h.winnerName)}</b> победил ${escapeHtml(h.loserName)}</div>`).join('');
     return `
       <div style="text-align:center;">
         <div class="winner-stamp" style="background:#f59e0b;color:#fff;padding:8px 18px;border-radius:8px;display:inline-block;margin-bottom:10px;">
-          ПОБЕДИТЕЛЬ БОЯ: ${escapeHtml((d.mkWinner && d.mkWinner.name) || '—')}
+          ПОБЕДИТЕЛИ ВОЛНЫ: ${escapeHtml((d.mkWinner && d.mkWinner.name) || '—')}
         </div>
         <p style="font-weight:bold;color:#1e293b;">Верхняя сетка: ${(b.upper || []).map(x => escapeHtml(x.name)).join(', ') || '—'}<br>Нижняя сетка (последний шанс): ${(b.lower || []).map(x => escapeHtml(x.name)).join(', ') || '—'}</p>
-        <div style="font-size:13px;color:#475569;margin-top:8px;">${hist}</div>
-        <p style="margin-top:10px;font-weight:bold;color:#dc2626;">Следующий бой: ${escapeHtml(nxt)} (${d.left}с)</p>
+        <div style="font-size:13px;color:#475569;margin-top:8px;">${wList}</div>
+        <p style="margin-top:10px;font-weight:bold;color:#dc2626;">Следующие бои: ${escapeHtml(nxt)} (${d.left}с)</p>
       </div>`;
   }
 

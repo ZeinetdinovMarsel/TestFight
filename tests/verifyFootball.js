@@ -85,6 +85,7 @@ function runFootballTests() {
   sbx.window.window = sbx.window; sbx.self = sbx.window;
   vm.createContext(sbx);
   const root = path.resolve(__dirname, '..');
+  vm.runInContext(fs.readFileSync(path.join(root, 'public/js/drawFootballFx.js'), 'utf8'), sbx);
   vm.runInContext(fs.readFileSync(path.join(root, 'public/js/drawFootball.js'), 'utf8'), sbx);
   vm.runInContext(fs.readFileSync(path.join(root, 'public/js/footballUi.js'), 'utf8'), sbx);
   const snap = botEng.getSnapshot();

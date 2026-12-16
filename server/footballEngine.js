@@ -8,6 +8,7 @@ class FootballEngine {
     this.timeLeft = clamp(Number(opts.duration) || FB_CONST.DURATION_SEC, 30, 120);
     this.phase = 'LIVE';
     this.goalPauseT = 0;
+    this.lastGoal = null;
     this.scoreBlue = 0;
     this.scoreRed = 0;
     this.players = [];
@@ -16,8 +17,8 @@ class FootballEngine {
     this.slashes = [];
     this.popups = [];
     this.events = [];
-    this.banner = 'Аниме-Футбол: забей гол или выбей мяч ножом/пистолетом!';
-    this.ball = { x: 560, y: 345, vx: 0, vy: 0, ownerId: null, pickupLockT: 0, fireT: 0, lastTouchTeam: null };
+    this.banner = 'Аниме-Футбол: атакуй вражеские ворота, отбирай ножом [E] и стань [Q]!';
+    this.ball = { x: 560, y: 345, vx: 0, vy: 0, spin: 0, ownerId: null, pickupLockT: 0, fireT: 0, lastTouchTeam: null };
   }
 
   initMatch(participants) {
@@ -32,21 +33,22 @@ class FootballEngine {
         origColor: p.color, weaponId: p.weaponId, isBot: Boolean(p.isBot), disconnected: Boolean(p.disconnected),
         team, egoId: FB_EGO_IDS[i % FB_EGO_IDS.length],
         x, y, vx: 0, vy: 0, aimAngle: team === 'BLUE' ? 0 : Math.PI,
-        score: 0, goals: 0, steals: 0, stunT: 0, knifeCd: 0, gunCd: 0, egoCd: 0,
+        score: 0, goals: 0, steals: 0, stunT: 0, knifeCd: 0, gunCd: 0, egoCd: 0, swingT: 0, shootT: 0,
         ghostT: 0, meteorArmed: false,
         input: { mx: 0, my: 0, aimAngle: 0, kick: false, power: 1, knife: false, gun: false, ego: false },
         botT: 0
       };
     });
     this.keepers = [
-      { id: 'gk_blue', team: 'BLUE', x: FB_CONST.X0 + 24, y: 345, color: '#1e40af' },
-      { id: 'gk_red',  team: 'RED',  x: FB_CONST.X1 - 24, y: 345, color: '#991b1b' }
+      { id: 'gk_blue', team: 'BLUE', x: FB_CONST.X0 + 24, y: 345, color: '#1e40af', saveT: 0 },
+      { id: 'gk_red',  team: 'RED',  x: FB_CONST.X1 - 24, y: 345, color: '#991b1b', saveT: 0 }
     ];
     this.resetKickoff();
   }
 
   resetKickoff() {
-    this.ball = { x: 560, y: 345, vx: 0, vy: 0, ownerId: null, pickupLockT: 0.25, fireT: 0, lastTouchTeam: null };
+    this.ball = { x: 560, y: 345, vx: 0, vy: 0, spin: 0, ownerId: null, pickupLockT: 0.25, fireT: 0, lastTouchTeam: null };
+    this.lastGoal = null;
     this.bullets = [];
     let bIdx = 0, rIdx = 0;
     this.players.forEach(p => {
@@ -106,7 +108,7 @@ class FootballEngine {
   }
 
   _useKnife(p) {
-    p.knifeCd = FB_CONST.KNIFE_CD;
+    p.knifeCd = FB_CONST.KNIFE_CD; p.swingT = 0.28;
     const ang = p.aimAngle;
     p.vx += Math.cos(ang) * 320; p.vy += Math.sin(ang) * 320;
     this.slashes.push({ x: p.x + Math.cos(ang) * 28, y: p.y + Math.sin(ang) * 28, a: ang, col: p.color, ttl: 0.25 });
@@ -123,7 +125,7 @@ class FootballEngine {
   }
 
   _useGun(p) {
-    p.gunCd = FB_CONST.GUN_CD;
+    p.gunCd = FB_CONST.GUN_CD; p.shootT = 0.26;
     const ang = p.aimAngle;
     this.bullets.push({ ownerId: p.id, team: p.team, x: p.x + Math.cos(ang) * 22, y: p.y + Math.sin(ang) * 22, vx: Math.cos(ang) * 690, vy: Math.sin(ang) * 690, ttl: 0.85, col: p.color });
     this.events.push({ type: 'shoot', playerId: p.id, x: p.x, y: p.y });
@@ -168,6 +170,7 @@ class FootballEngine {
       if (p.isBot || p.disconnected) this._stepBot(p, dt);
       p.stunT = Math.max(0, p.stunT - dt); p.knifeCd = Math.max(0, p.knifeCd - dt);
       p.gunCd = Math.max(0, p.gunCd - dt); p.egoCd = Math.max(0, p.egoCd - dt);
+      p.swingT = Math.max(0, p.swingT - dt); p.shootT = Math.max(0, p.shootT - dt);
       p.ghostT = Math.max(0, p.ghostT - dt);
       p.aimAngle = p.input.aimAngle;
 
@@ -216,17 +219,19 @@ class FootballEngine {
       else { this.ball.x = own.x + Math.cos(own.aimAngle) * 24; this.ball.y = own.y + Math.sin(own.aimAngle) * 24; this.ball.vx = 0; this.ball.vy = 0; }
     } else {
       this.ball.x += this.ball.vx * dt; this.ball.y += this.ball.vy * dt;
+      this.ball.spin = ((this.ball.spin || 0) + Math.hypot(this.ball.vx, this.ball.vy) * dt * 0.045) % 6.283;
       this.ball.vx *= Math.pow(0.32, dt); this.ball.vy *= Math.pow(0.32, dt);
       if (this.ball.y < FB_CONST.Y0 + FB_CONST.BALL_R || this.ball.y > FB_CONST.Y1 - FB_CONST.BALL_R) {
         this.ball.vy *= -0.82;
         this.ball.y = clamp(this.ball.y, FB_CONST.Y0 + FB_CONST.BALL_R, FB_CONST.Y1 - FB_CONST.BALL_R);
       }
       for (const gk of this.keepers) {
+        gk.saveT = Math.max(0, (gk.saveT || 0) - dt);
         const ty = clamp(this.ball.y, FB_CONST.GY0 + 18, FB_CONST.GY1 - 18);
         gk.y += (ty - gk.y) * Math.min(1, 3.6 * dt);
         if (Math.hypot(this.ball.x - gk.x, this.ball.y - gk.y) < 25 && this.ball.fireT <= 0) {
           this.ball.vx = gk.team === 'BLUE' ? 380 : -380;
-          this.ball.vy = (Math.random() - 0.5) * 240;
+          this.ball.vy = (Math.random() - 0.5) * 240; gk.saveT = 0.45;
           this.popups.push({ x: gk.x, y: gk.y - 26, text: 'СЕЙВ!', col: gk.color, ttl: 0.8 });
         }
       }
@@ -236,9 +241,10 @@ class FootballEngine {
         if (redScored) this.scoreRed++; else this.scoreBlue++;
         const scP = this.players.find(u => u.id === this.ball.lastShooterId && ((redScored && u.team === 'RED') || (!redScored && u.team === 'BLUE')));
         if (scP) { scP.goals++; scP.score += 50; }
+        this.lastGoal = { team: redScored ? 'RED' : 'BLUE', scorerName: scP ? scP.name : 'Автогол' };
         this.banner = `ГОООЛ! ${redScored ? 'КРАСНЫЕ' : 'СИНИЕ'} ЗАБИЛИ! (${this.scoreBlue} : ${this.scoreRed})`;
-        this.events.push({ type: 'goal' });
-        this.goalPauseT = 1.4;
+        this.events.push({ type: 'goal', x: this.ball.x, y: this.ball.y });
+        this.goalPauseT = 1.6;
         return;
       }
       if (!inGoalBand && (this.ball.x < FB_CONST.X0 + FB_CONST.BALL_R || this.ball.x > FB_CONST.X1 - FB_CONST.BALL_R)) {
@@ -264,13 +270,16 @@ class FootballEngine {
   getSnapshot() {
     return {
       mode: 'football', phase: this.phase, timeLeft: Math.max(0, Number(this.timeLeft.toFixed(1))),
+      goalPauseT: Number(Math.max(0, this.goalPauseT).toFixed(2)), lastGoal: this.lastGoal,
       scoreBlue: this.scoreBlue, scoreRed: this.scoreRed, banner: this.banner,
       ball: this.ball, keepers: this.keepers, bullets: this.bullets, slashes: this.slashes, popups: this.popups,
       players: this.players.map(p => ({
         id: p.id, name: p.name, color: p.color, team: p.team, egoId: p.egoId,
-        x: Math.round(p.x), y: Math.round(p.y), aimAngle: Number(p.aimAngle.toFixed(2)),
+        x: Math.round(p.x), y: Math.round(p.y), vx: Math.round(p.vx), vy: Math.round(p.vy),
+        aimAngle: Number(p.aimAngle.toFixed(2)),
         score: p.score, goals: p.goals, steals: p.steals,
         stunOn: p.stunT > 0, ghostOn: p.ghostT > 0, meteorArmed: p.meteorArmed,
+        swingOn: p.swingT > 0, shootOn: p.shootT > 0,
         knifeCd: Number(p.knifeCd.toFixed(1)), gunCd: Number(p.gunCd.toFixed(1)), egoCd: Number(p.egoCd.toFixed(1))
       })),
       events: this.events

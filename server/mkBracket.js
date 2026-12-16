@@ -56,12 +56,43 @@ class MkBracket {
     return { seq, pA, pB, tier, tag };
   }
 
-  recordResult(winnerId, loserId, tier, tag) {
+  nextWave(commit = true) {
+    if (this.championId) return [];
+    const active = this.getActive();
+    if (active.length <= 1) {
+      this.championId = active[0] ? active[0].id : null;
+      return [];
+    }
+    const ub = this.getUpper().sort((a, b) => a.matches - b.matches || a.seed - b.seed);
+    const lb = this.getLower().sort((a, b) => a.matches - b.matches || a.seed - b.seed);
+    let seq = this.matchSeq;
+    const out = [];
+    const mkSeq = () => (++seq);
+
+    if (this.bracketResetPending && lb.length === 2 && ub.length === 0) {
+      out.push({ seq: mkSeq(), arenaIdx: 0, pA: lb[0], pB: lb[1], tier: 'GF', tag: 'Гранд-Финал (Сброс сетки!)' });
+    } else if (ub.length === 1 && lb.length === 1) {
+      out.push({ seq: mkSeq(), arenaIdx: 0, pA: ub[0], pB: lb[0], tier: 'GF', tag: 'Гранд-Финал (UB vs LB)' });
+    } else {
+      for (let i = 0; i + 1 < ub.length; i += 2) {
+        const tag = ub.length === 2 && active.length > 2 ? 'Финал Верхней Сетки' : 'Верхняя Сетка (Без поражений)';
+        out.push({ seq: mkSeq(), arenaIdx: out.length, pA: ub[i], pB: ub[i + 1], tier: 'UB', tag });
+      }
+      for (let i = 0; i + 1 < lb.length; i += 2) {
+        const tag = ub.length <= 1 && lb.length === 2 ? 'Финал Нижней Сетки (На вылет!)' : 'Нижняя Сетка (Последний шанс!)';
+        out.push({ seq: mkSeq(), arenaIdx: out.length, pA: lb[i], pB: lb[i + 1], tier: 'LB', tag });
+      }
+    }
+    if (commit) this.matchSeq = seq;
+    return out;
+  }
+
+  recordResult(winnerId, loserId, tier, tag, seq = null) {
     const w = this.byId.get(winnerId), l = this.byId.get(loserId);
     if (!w || !l) return;
     w.wins++; w.matches++;
     l.losses++; l.matches++;
-    this.history.push({ seq: this.matchSeq, tier, tag, winnerName: w.name, loserName: l.name });
+    this.history.push({ seq: seq || this.matchSeq, tier, tag, winnerName: w.name, loserName: l.name });
 
     if (tier === 'UB') {
       l.status = 'LB';

@@ -54,6 +54,29 @@ function runMkFightTests() {
     assert(br.championId, `Double-elimination bracket for N=${n} must finish cleanly`);
   }
 
+  // Parallel tournament waves (N=4 runs 2 UB matches on wave 1, then UB+LB simultaneously on wave 2!)
+  const br4 = new MkBracket([
+    { id: 'w1', name: 'W1', color: '#111' }, { id: 'w2', name: 'W2', color: '#222' },
+    { id: 'w3', name: 'W3', color: '#333' }, { id: 'w4', name: 'W4', color: '#444' }
+  ]);
+  const wave1 = br4.nextWave();
+  assert.strictEqual(wave1.length, 2, 'N=4 Wave 1 must launch 2 UB matches in parallel');
+  wave1.forEach(m => br4.recordResult(m.pA.id, m.pB.id, m.tier, m.tag, m.seq));
+  const wave2 = br4.nextWave();
+  assert.strictEqual(wave2.length, 2, 'N=4 Wave 2 must launch UB Final + LB R1 simultaneously');
+  assert.deepStrictEqual(wave2.map(w => w.tier), ['UB', 'LB']);
+  let safeW = 0;
+  wave2.forEach(m => br4.recordResult(m.pA.id, m.pB.id, m.tier, m.tag, m.seq));
+  while (!br4.championId && safeW++ < 10) {
+    const w = br4.nextWave();
+    if (!w.length) break;
+    w.forEach(m => br4.recordResult(m.pA.id, m.pB.id, m.tier, m.tag, m.seq));
+  }
+  assert(br4.championId, 'Parallel N=4 tournament must crown champion cleanly');
+
+  const br6 = new MkBracket([1, 2, 3, 4, 5, 6].map(i => ({ id: `s${i}`, name: `S${i}`, color: '#111' })));
+  assert.strictEqual(br6.nextWave(false).length, 3, 'N=6 Wave 1 must launch 3 matches in parallel');
+
   // Parry stun + full 2D bot match completion
   const eng = new MkEngine({
     pA: { id: 'a1', name: 'Scorp', color: '#f59e0b', mkFighterId: 'scorpion', seed: 1 },
@@ -83,11 +106,12 @@ function runMkFightTests() {
   const noop = () => {};
   const ctxStub = new Proxy({}, { get: (_t, k) => (k === 'createLinearGradient' ? () => ({ addColorStop: noop }) : noop) });
   const els = {
-    modeHudBar: { innerHTML: '', classList: { toggle: noop } },
+    modeHudBar: { innerHTML: '', classList: { toggle: noop }, appendChild: noop },
     hudMyStats: { textContent: '' }, hudPhaseBadge: { textContent: '', classList: { remove: noop } },
     mkBtnL: {}, mkBtnH: {}, mkBtn1: { disabled: false, textContent: '' }, mkBtn2: { disabled: false, textContent: '' }
   };
   const sbx = {
+    document: { createElement: () => ({ id: '', style: {}, dataset: {}, innerHTML: '', querySelectorAll: () => [] }) },
     window: {
       PencilApp: {
         $: id => els[id] || null, escapeHtml: s => String(s || ''), send: noop, ctx: ctxStub,
@@ -101,9 +125,10 @@ function runMkFightTests() {
   sbx.window.window = sbx.window; sbx.self = sbx.window;
   vm.createContext(sbx);
   const root = path.resolve(__dirname, '..');
+  vm.runInContext(fs.readFileSync(path.join(root, 'public/js/drawMkFx.js'), 'utf8'), sbx);
   vm.runInContext(fs.readFileSync(path.join(root, 'public/js/drawMkFight.js'), 'utf8'), sbx);
   vm.runInContext(fs.readFileSync(path.join(root, 'public/js/mkUi.js'), 'utf8'), sbx);
-  const snap = { ...botMatch.getSnapshot(), bracket: br3.getSummary() };
+  const snap = { ...botMatch.getSnapshot(), arenaIdx: 0, totalArenas: 2, arenas: [{ idx: 0, phase: 'FIGHT', aName: 'M1', bName: 'M2', aHp: 80, bHp: 60 }, { idx: 1, phase: 'FINISHED', aName: 'X', bName: 'Y', winnerName: 'X' }], bracket: br3.getSummary() };
   sbx.window.PencilApp._drv.mountHud(els.modeHudBar);
   sbx.window.PencilApp._drv.updateHud(snap);
   sbx.window.PencilApp.drawMkFightScene(snap, 1.0, 0.03);

@@ -34,7 +34,6 @@
     const pw = X1 - X0, ph = Y1 - Y0;
     pencilBox(560, (Y0 + Y1) * 0.5 + 10, pw, ph, '#166534', 650, INK, 2.4);
     pencilBox(560, (Y0 + Y1) * 0.5, pw, ph, '#86efac', 651, INK, 2.6);
-    // Chalk mowed strips + midline + center circle + penalty areas
     ctx.save();
     ctx.strokeStyle = 'rgba(255,253,244,0.85)'; ctx.lineWidth = 3;
     ctx.beginPath();
@@ -45,85 +44,111 @@
     ctx.beginPath(); ctx.arc(560, (Y0 + Y1) * 0.5, 62, 0, Math.PI * 2); ctx.stroke();
     ctx.restore();
 
-    // 2.5D Goals (left BLUE, right RED)
+    // 2.5D Goals with net hatching
     pencilBox(X0 - 18, (GY0 + GY1) * 0.5, 36, GY1 - GY0, 'rgba(37,99,235,0.28)', 652, '#2563eb', 3);
     pencilBox(X1 + 18, (GY0 + GY1) * 0.5, 36, GY1 - GY0, 'rgba(220,38,38,0.28)', 653, '#dc2626', 3);
 
-    // Scoreboard banner
-    pencilBox(560, 44, 520, 52, '#fffdf4', 654, INK, 2.4);
+    // Top Scoreboard
+    pencilBox(560, 44, 540, 52, '#fffdf4', 654, INK, 2.4);
     ctx.font = 'bold 20px "Comic Sans MS", cursive'; ctx.textAlign = 'center';
-    ctx.fillStyle = '#2563eb'; ctx.fillText(`СИНИЕ ${snap.scoreBlue}`, 390, 50);
+    ctx.fillStyle = '#2563eb'; ctx.fillText(`СИНИЕ ${snap.scoreBlue}`, 382, 50);
     ctx.fillStyle = INK; ctx.fillText(`${Math.ceil(snap.timeLeft || 0)}с`, 560, 50);
-    ctx.fillStyle = '#dc2626'; ctx.fillText(`${snap.scoreRed} КРАСНЫЕ`, 730, 50);
+    ctx.fillStyle = '#dc2626'; ctx.fillText(`${snap.scoreRed} КРАСНЫЕ`, 738, 50);
   }
 
-  function drawPlayersAndBall(snap, nowSec) {
-    (snap.keepers || []).forEach(gk => {
-      pencilBox(gk.x, gk.y, 26, 38, gk.color, 655, INK, 2.2);
-      pencilBox(gk.x, gk.y - 20, 18, 16, '#fffdf4', 656, INK, 1.8);
-    });
-
-    [...(snap.players || [])].sort((a, b) => a.y - b.y).forEach((p, i) => {
-      ctx.save(); ctx.translate(p.x, p.y);
-      if (p.ghostOn) ctx.globalAlpha = 0.55;
-      if (p.meteorArmed) {
-        ctx.strokeStyle = '#f97316'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(0, 0, 26 + Math.sin(nowSec * 14) * 3, 0, Math.PI * 2); ctx.stroke();
-      }
-      ctx.fillStyle = 'rgba(38,30,48,0.22)';
-      ctx.beginPath(); ctx.ellipse(0, 14, 16, 6, 0, 0, Math.PI * 2); ctx.fill();
-      inkHatch([[-12, -14], [12, -14], [15, 10], [-15, 10]], p.color, 660 + (i % 8), p.id === state.myId ? '#facc15' : INK, p.id === state.myId ? 3 : 2.2);
-      inkHatch([[-10, -28], [10, -28], [10, -10], [-10, -10]], '#fffdf4', 669, INK, 2);
-      // Aim needle
-      ctx.strokeStyle = p.id === state.myId ? '#facc15' : INK; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(p.aimAngle) * 26, Math.sin(p.aimAngle) * 26); ctx.stroke();
-      if (p.stunOn) {
-        ctx.font = 'bold 12px "Comic Sans MS", cursive'; ctx.textAlign = 'center'; ctx.fillStyle = '#dc2626';
-        ctx.fillText('СТАН!', 0, -34);
-      }
-      ctx.font = 'bold 11px "Comic Sans MS", cursive'; ctx.textAlign = 'center'; ctx.fillStyle = INK;
-      ctx.fillText(p.name.slice(0, 8), 0, 27);
+  function drawKeepers(keepers) {
+    (keepers || []).forEach(gk => {
+      const dive = gk.saveT > 0 ? Math.sin(gk.saveT * 18) * 6 : 0;
+      ctx.save(); ctx.translate(gk.x + (gk.team === 'BLUE' ? 5 : -5) * (gk.saveT > 0 ? 1 : 0), gk.y + dive);
+      pencilBox(0, 0, 26, 38, gk.color, 655, INK, 2.2);
+      pencilBox(0, -21, 18, 16, '#fffdf4', 656, INK, 1.8);
+      // Keeper gloves reaching out
+      const gx = gk.team === 'BLUE' ? 14 : -14;
+      const spread = gk.saveT > 0 ? 22 : 13;
+      ctx.fillStyle = '#facc15'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(gx, -spread, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(gx, spread, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.restore();
     });
+  }
 
-    const b = snap.ball;
-    if (b) {
-      ctx.save(); ctx.translate(b.x, b.y);
-      if (b.fireT > 0) {
-        ctx.strokeStyle = '#f97316'; ctx.lineWidth = 5;
-        ctx.beginPath(); ctx.arc(0, 0, 20 + Math.sin(nowSec * 22) * 3, 0, Math.PI * 2); ctx.stroke();
-      }
-      ctx.fillStyle = '#fffdf4'; ctx.strokeStyle = INK; ctx.lineWidth = 2.4;
-      ctx.beginPath(); ctx.arc(0, 0, FB_CONST.BALL_R, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = INK;
-      ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
+  function drawSoccerPlayer(p, i, snap, nowSec) {
+    const isMe = p.id === state.myId;
+    const hasBall = snap.ball && snap.ball.ownerId === p.id;
+    const spd = Math.hypot(p.vx || 0, p.vy || 0);
+    const phase = App.footballFx ? App.footballFx.getWalkPhase(p.id) : 0;
+    const stride = spd > 18 ? Math.sin(phase) * 7.5 : 0;
+
+    ctx.save(); ctx.translate(p.x, p.y);
+    if (p.ghostOn) ctx.globalAlpha = 0.55;
+    if (isMe) {
+      ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(0, 14, 22, 9, 0, 0, Math.PI * 2); ctx.stroke();
     }
+    if (p.meteorArmed) {
+      ctx.strokeStyle = '#f97316'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(0, 0, 27 + Math.sin(nowSec * 14) * 3, 0, Math.PI * 2); ctx.stroke();
+    }
+    // Shadow + animated running feet
+    ctx.fillStyle = 'rgba(38,30,48,0.22)';
+    ctx.beginPath(); ctx.ellipse(0, 15, 16, 6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#1e293b'; ctx.strokeStyle = INK; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(-6, 12 + stride, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(6, 12 - stride, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
-    (snap.slashes || []).forEach(sl => {
-      ctx.save(); ctx.translate(sl.x, sl.y); ctx.rotate(sl.a); ctx.globalAlpha = clamp(sl.ttl * 4, 0, 1);
-      ctx.strokeStyle = sl.col || '#f97316'; ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.arc(0, 0, 28, -0.9, 0.9); ctx.stroke();
+    // Jersey & head with subtle run bounce
+    const bob = spd > 20 ? -Math.abs(Math.cos(phase)) * 2.5 : 0;
+    ctx.translate(0, bob);
+    inkHatch([[-12, -14], [12, -14], [15, 10], [-15, 10]], p.color, 660 + (i % 8), isMe ? '#facc15' : INK, isMe ? 3 : 2.2);
+    inkHatch([[-10, -28], [10, -28], [10, -10], [-10, -10]], '#fffdf4', 669, INK, 2);
+
+    // Held Revolver or Knife along aim angle
+    const cosA = Math.cos(p.aimAngle), sinA = Math.sin(p.aimAngle);
+    if (isMe && hasBall) {
+      const charge = App.footballChargeFrac || 0;
+      const rayLen = 85 + charge * 130;
+      ctx.save(); ctx.setLineDash([7, 6]);
+      ctx.strokeStyle = charge > 0.05 ? '#f97316' : 'rgba(250,204,21,0.9)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(cosA * 22, sinA * 22); ctx.lineTo(cosA * rayLen, sinA * rayLen); ctx.stroke();
       ctx.restore();
-    });
-    (snap.bullets || []).forEach(bl => {
-      ctx.fillStyle = bl.col || '#dc2626'; ctx.strokeStyle = INK; ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.arc(bl.x, bl.y, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    });
-    (snap.popups || []).forEach(pp => {
-      ctx.save(); ctx.globalAlpha = clamp(pp.ttl * 1.3, 0, 1);
-      ctx.font = 'bold 15px "Comic Sans MS", cursive'; ctx.textAlign = 'center';
-      ctx.lineWidth = 3.5; ctx.strokeStyle = '#fffdf4'; ctx.strokeText(pp.text, pp.x, pp.y);
-      ctx.fillStyle = pp.col || INK; ctx.fillText(pp.text, pp.x, pp.y);
-      ctx.restore();
-    });
+      if (charge > 0.04) {
+        ctx.strokeStyle = charge > 0.7 ? '#ef4444' : '#22c55e'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(0, 0, 29, -Math.PI * 0.5, -Math.PI * 0.5 + charge * Math.PI * 2); ctx.stroke();
+      }
+    }
+    ctx.save(); ctx.rotate(p.aimAngle + (p.swingOn ? Math.sin(nowSec * 36) * 0.9 : 0));
+    ctx.fillStyle = p.swingOn ? '#e2e8f0' : '#334155'; ctx.strokeStyle = INK; ctx.lineWidth = 1.6;
+    ctx.fillRect(12, -3, p.swingOn ? 18 : 13, 5); ctx.strokeRect(12, -3, p.swingOn ? 18 : 13, 5);
+    if (p.shootOn) {
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath(); ctx.arc(28, 0, 7, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+
+    if (p.stunOn) {
+      ctx.font = 'bold 12px "Comic Sans MS", cursive'; ctx.textAlign = 'center'; ctx.fillStyle = '#dc2626';
+      ctx.fillText('СТАН!', 0, -36);
+    } else if (isMe) {
+      const tagY = hasBall ? -46 : -37;
+      ctx.font = 'bold 11px "Comic Sans MS", cursive'; ctx.textAlign = 'center'; ctx.fillStyle = '#b45309';
+      ctx.fillText(hasBall ? 'ТЫ (МЯЧ!)' : 'ТЫ', 0, tagY + Math.sin(nowSec * 7) * 2.5);
+    }
+    ctx.font = 'bold 11px "Comic Sans MS", cursive'; ctx.textAlign = 'center'; ctx.fillStyle = INK;
+    ctx.fillText(p.name.slice(0, 8), 0, 29);
+    ctx.restore();
     void FB_EGOS;
   }
 
-  App.drawFootballScene = function drawFootballScene(snap, nowSec, dt = 0.016) {
+  App.drawFootballScene = function drawFootballScene(snap, nowSec = 0, dt = 0.016) {
     if (!snap || snap.mode !== 'football') return;
+    if (App.footballFx) App.footballFx.stepAnimationState(snap, dt);
     drawPitch(snap);
-    drawPlayersAndBall(snap, nowSec || 0);
+    const me = (snap.players || []).find(x => x.id === state.myId);
+    if (App.footballFx && me) App.footballFx.drawGoalDirectionCues(snap, me.team, nowSec);
+    drawKeepers(snap.keepers);
+    [...(snap.players || [])].sort((a, b) => a.y - b.y).forEach((p, i) => drawSoccerPlayer(p, i, snap, nowSec));
+    if (snap.ball && App.footballFx) App.footballFx.drawBallWithTrail(snap.ball, nowSec);
+    if (App.footballFx) App.footballFx.drawCombatAndGoalFx(snap, nowSec);
     if (snap.banner) {
       ctx.font = 'bold 13px "Comic Sans MS", cursive'; ctx.textAlign = 'center'; ctx.fillStyle = INK;
       ctx.fillText(snap.banner, 560, 628, 960);

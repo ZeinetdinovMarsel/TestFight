@@ -151,7 +151,7 @@ function attachWebSocketHandlers({ wss, roomMgr, sendTo }) {
 
       case 'mode_action':
       case 'upgrade': {
-        if (room.status !== 'PLAYING' || player.isSpectator) return;
+        if (room.status !== 'PLAYING' || (player.isSpectator && msg.action !== 'watch_arena')) return;
         const adapter = getServerMode(room.gameMode);
         if (adapter && adapter.handleAction) adapter.handleAction(room, player, msg);
         break;
