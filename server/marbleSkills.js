@@ -4,6 +4,7 @@ const Shared = require('../shared/constants');
 const { MARBLE_CFG, MARBLE_SKILLS, clamp } = Shared;
 
 function tryUseSkill(eng, b, skillId, tx, ty) {
+  if (!eng.skillsEnabled) return false;
   const sk = MARBLE_SKILLS[skillId];
   if (!sk || b.finished || eng.phase !== 'RACE') return false;
   if (b.energy < sk.cost || (b.skillCds[skillId] || 0) > 0) return false;
@@ -105,6 +106,7 @@ function tryUseSkill(eng, b, skillId, tx, ty) {
 }
 
 function stepMarbleBot(eng, b, dt) {
+  if (!eng.skillsEnabled) return;
   b.aiCd -= dt;
   if (b.aiCd > 0) return;
   b.aiCd = 1.4 + Math.random() * 1.9;

@@ -90,6 +90,27 @@ function runMarbleTests() {
   eng.setInput('m1', { skill: 'sabotage', tx: fg.x, ty: fg.y });
   assert.strictEqual(fg.dir, -dirBefore, 'Sabotage skill must flip nearest fork gate');
 
+  // Verify No-Skills mode blocks active skills and grants 0 starting shields/energy, plus anti-stuck noProgT rescue
+  const noSkEng = new MarbleRaceEngine({ seed: 4409, duration: 150, skillsEnabled: false });
+  noSkEng.initMatch([
+    { id: 'n1', name: 'NoSk1', color: '#e11d48', isBot: false },
+    { id: 'n2', name: 'NoSk2', color: '#2563eb', isBot: false }
+  ]);
+  for (let i = 0; i < 160 && noSkEng.phase !== 'RACE'; i++) noSkEng.step(0.05);
+  assert.strictEqual(noSkEng.skillsEnabled, false);
+  assert.strictEqual(noSkEng.marbles[0].shields, 0, 'No-skills mode must grant 0 shields');
+  noSkEng.marbles[0].energy = 100;
+  const vxBeforeNoSk = noSkEng.marbles[0].vx;
+  noSkEng.setInput('n1', { skill: 'impulse', tx: 700, ty: noSkEng.marbles[0].y });
+  assert.strictEqual(noSkEng.marbles[0].vx, vxBeforeNoSk, 'Skills must stay strictly disabled in No-Skills mode');
+
+  // Oscillating marble with zero downward progress must get rescued by noProgT within 5.5s
+  const stuckM = noSkEng.marbles[0];
+  stuckM.maxY = stuckM.y; stuckM.waitingBarrier = false; stuckM.ghostT = 0; stuckM.noProgT = 4.75;
+  stuckM.vx = 45; stuckM.vy = -10;
+  noSkEng.step(0.1);
+  assert(stuckM.ghostT > 0.2, 'Marble oscillating without downward progress must trigger automatic anti-stuck rescue');
+
   // Verify full race completion & ~2 minute duration with zero stuck/NaN across 3 seeds
   for (const sd of [1001, 2002, 3003]) {
     const rEng = new MarbleRaceEngine({ seed: sd, duration: 165 });

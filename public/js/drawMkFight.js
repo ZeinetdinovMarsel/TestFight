@@ -17,22 +17,12 @@
     }
   }
 
-  function drawArenaFloor(snap, nowSec) {
+  function drawArenaFloor(_snap, _nowSec) {
     pencilBox(560, 545, 990, 82, '#d6c3a1', 601, INK, 2.6);
     pencilBox(560, 588, 990, 22, '#9c8664', 602, INK, 2.4);
     for (const px of [95, 1025]) pencilBox(px, 310, 42, 390, '#cbd5e1', 603, INK, 2.4);
     ctx.strokeStyle = 'rgba(38,30,48,0.22)'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(90, MK_CONST.FLOOR_Y); ctx.lineTo(1030, MK_CONST.FLOOR_Y); ctx.stroke();
-
-    const b = snap.bracket;
-    if (b) {
-      const idle = [...(b.upper || []), ...(b.lower || [])].slice(0, 6);
-      idle.forEach((sp, i) => {
-        const sx = 240 + i * 125, sy = 448 - Math.abs(Math.sin(nowSec * 5 + i)) * 8;
-        pencilBox(sx, sy, 22, 32, sp.color || '#64748b', 604 + i, INK, 1.8);
-        pencilBox(sx, sy - 22, 16, 15, '#fffdf4', 609, INK, 1.6);
-      });
-    }
   }
 
   function drawTopHud(snap) {

@@ -3,13 +3,14 @@
 const Shared = require('../shared/constants');
 const {
   LIARS_CFG, LIARS_CARDS, LIARS_TABLE_TYPES, buildLiarsDeck, evaluateLiarsPlay,
-  clamp, sortRankedContenders
+  sortRankedContenders
 } = Shared;
+const { pickLiarsBotMove } = require('./liarsBot');
 
 const randInt = n => Math.floor(Math.random() * n);
 const seatPos = (i, n) => {
   const a = -Math.PI * 0.5 + (i / Math.max(1, n)) * Math.PI * 2;
-  return { x: Math.round(560 + Math.cos(a) * 335), y: Math.round(315 + Math.sin(a) * 165), angle: a };
+  return { x: Math.round(560 + Math.cos(a) * 345), y: Math.round(312 + Math.sin(a) * 165), angle: a };
 };
 
 class LiarsBarEngine {
@@ -20,12 +21,16 @@ class LiarsBarEngine {
     this.tableCard = 'ace';
     this.pileCount = 0;
     this.lastPlay = null;
+    this.playFly = null;
+    this.flySeq = 0;
     this.revealInfo = null;
+    this.rouletteTargets = [];
+    this.rouletteReason = 'lie';
+    this.rouletteFired = false;
     this.rouletteLog = [];
     this.players = [];
     this.events = [];
     this.turnIdx = 0;
-    this.turnSeq = 0;
     this.deathSeq = 0;
     this.banner = 'Раздача колоды!';
   }
@@ -36,11 +41,9 @@ class LiarsBarEngine {
       const sp = seatPos(i, n);
       return {
         id: p.id, name: p.name, color: p.color, isBot: Boolean(p.isBot), disconnected: Boolean(p.disconnected),
-        seatIdx: i, x: sp.x, y: sp.y,
-        hp: LIARS_CFG.MAX_HP, maxHp: LIARS_CFG.MAX_HP,
-        chamberSlot: 0, bulletPos: randInt(LIARS_CFG.CHAMBERS),
-        hand: [], ko: false, deathOrder: 0, caughtCount: 0, goodCalls: 0,
-        lastSpeech: '', botThinkAt: 0
+        seatIdx: i, x: sp.x, y: sp.y, hp: LIARS_CFG.MAX_HP, maxHp: LIARS_CFG.MAX_HP,
+        chamberSlot: 0, bulletPos: randInt(LIARS_CFG.CHAMBERS), hand: [], ko: false, deathOrder: 0,
+        caughtCount: 0, goodCalls: 0, lastSpeech: '', botThinkAt: 0
       };
     });
     this.round = 1;
@@ -52,7 +55,10 @@ class LiarsBarEngine {
     this.tableCard = LIARS_TABLE_TYPES[randInt(LIARS_TABLE_TYPES.length)];
     this.pileCount = 0;
     this.lastPlay = null;
+    this.playFly = null;
     this.revealInfo = null;
+    this.rouletteTargets = [];
+    this.rouletteFired = false;
     this.rouletteLog = [];
     let ptr = 0;
     this.players.forEach(p => {
@@ -79,9 +85,7 @@ class LiarsBarEngine {
 
   _scheduleBot() {
     const cur = this.players[this.turnIdx];
-    if (cur && !cur.ko && (cur.isBot || cur.disconnected)) {
-      cur.botThinkAt = 0.85 + Math.random() * 1.15;
-    }
+    if (cur && !cur.ko && (cur.isBot || cur.disconnected)) cur.botThinkAt = 0.85 + Math.random() * 1.05;
   }
 
   setInput(id, msg) {
@@ -109,6 +113,7 @@ class LiarsBarEngine {
     const lbl = LIARS_CARDS[this.tableCard].name;
     actor.lastSpeech = cards.length === 1 ? `Кладу 1 (${lbl})` : `Кладу ${cards.length} (${lbl})`;
     this.lastPlay = { actorId: actor.id, actorName: actor.name, cards, count: cards.length };
+    this.playFly = { seq: ++this.flySeq, actorId: actor.id, count: cards.length };
     this.events.push({ type: 'card_flip' });
 
     const othersWithCards = this.players.filter(p => !p.ko && p.id !== actor.id && p.hand.length > 0);
@@ -118,9 +123,8 @@ class LiarsBarEngine {
       return;
     }
     this.turnIdx = this._nextTurnHolder(this.turnIdx);
-    this.turnSeq++;
     this.phaseTimer = LIARS_CFG.TURN_SEC;
-    this.banner = `${actor.name}: «${actor.lastSpeech}» — ход ${this.players[this.turnIdx].name}`;
+    this.banner = `${actor.name} бросил ${cards.length} карт(ы) — ход ${this.players[this.turnIdx].name}`;
     this._scheduleBot();
   }
 
@@ -133,7 +137,7 @@ class LiarsBarEngine {
     if (outcome === 'devil') {
       targets = this.players.filter(p => !p.ko && p.id !== actor.id);
       if (!targets.length) targets = [accuser];
-      actor.lastSpeech = 'ДЬЯВОЛЬСКАЯ КАРТА!';
+      actor.lastSpeech = 'ДЬЯВОЛ НА СТОЛЕ!';
       this.events.push({ type: 'devil_laugh' });
     } else if (outcome === 'truth') {
       targets = [accuser];
@@ -145,79 +149,48 @@ class LiarsBarEngine {
       this.events.push({ type: 'liar_call' });
     }
     this.revealInfo = {
-      actorId: actor.id, actorName: actor.name,
-      accuserId: accuser.id, accuserName: accuser.name,
+      actorId: actor.id, actorName: actor.name, accuserId: accuser.id, accuserName: accuser.name,
       cards: this.lastPlay.cards, outcome, targetIds: targets.map(t => t.id)
     };
     this.phase = 'REVEAL';
     this.phaseTimer = LIARS_CFG.REVEAL_SEC;
     this.banner = outcome === 'devil'
-      ? `ДЬЯВОЛ от ${actor.name}! Весь остальной стол тянет курок!`
+      ? `ДЬЯВОЛ от ${actor.name}! Остальные под дулом!`
       : (outcome === 'truth'
         ? `ПРАВДА! ${accuser.name} ошибся и берёт револьвер!`
-        : `ПОЙМАН! ${actor.name} наврал и тянет курок!`);
+        : `ПОЙМАН! ${actor.name} соврал и берёт револьвер!`);
   }
 
-  _runRoulette() {
+  _beginRouletteAim() {
     const rev = this.revealInfo || { targetIds: [], outcome: 'lie' };
+    this.rouletteTargets = rev.targetIds || [];
+    this.rouletteReason = rev.outcome || 'lie';
+    this.rouletteFired = false;
     this.rouletteLog = [];
+    this.phase = 'ROULETTE';
+    this.phaseTimer = LIARS_CFG.ROULETTE_SEC;
+    const tNames = this.rouletteTargets.map(tid => (this.players.find(p => p.id === tid) || {}).name || '?').join(', ');
+    this.banner = `Крутим барабан... В прицеле: ${tNames}!`;
+    this.events.push({ type: 'revolver_spin' });
+  }
+
+  _fireRoulette() {
+    this.rouletteFired = true;
     let anyLive = false;
-    for (const tid of rev.targetIds) {
+    for (const tid of this.rouletteTargets) {
       const p = this.players.find(x => x.id === tid);
       if (!p || p.ko) continue;
-      const chamber = p.chamberSlot;
-      const live = chamber === p.bulletPos;
+      const live = p.chamberSlot === p.bulletPos;
       p.chamberSlot = (p.chamberSlot + 1) % LIARS_CFG.CHAMBERS;
       if (live) { p.bulletPos = randInt(LIARS_CFG.CHAMBERS); p.chamberSlot = 0; anyLive = true; }
-      const dmg = rev.outcome === 'devil' ? 1 : (live ? 2 : 1);
+      const dmg = this.rouletteReason === 'devil' ? 1 : (live ? 2 : 1);
       p.hp = Math.max(0, p.hp - dmg);
       if (p.hp <= 0) { p.ko = true; p.deathOrder = ++this.deathSeq; }
       this.rouletteLog.push({ id: p.id, name: p.name, live, dmg, slotAfter: p.chamberSlot, hp: p.hp, ko: p.ko });
     }
     this.events.push({ type: anyLive ? 'shot_live' : 'shot_blank' });
-    this.events.push({ type: 'revolver_spin' });
     if (this.players.some(p => p.ko)) this.events.push({ type: 'ko' });
-    this.phase = 'ROULETTE';
-    this.phaseTimer = LIARS_CFG.ROULETTE_SEC;
-    const hitMsg = this.rouletteLog.map(r => `${r.name}: ${r.live ? 'БАХ' : 'ЩЁЛК'} -${r.dmg}HP`).join(' | ');
-    this.banner = hitMsg || 'Щелчок барабана!';
-  }
-
-  _stepBotTurn(cur, dt) {
-    cur.botThinkAt -= dt;
-    if (cur.botThinkAt > 0) return;
-    const matching = [];
-    const wilds = [];
-    const junk = [];
-    cur.hand.forEach((c, idx) => {
-      if (c === this.tableCard) matching.push(idx);
-      else if (c === 'joker') wilds.push(idx);
-      else if (c !== 'devil') junk.push(idx);
-    });
-    const devilIdx = cur.hand.indexOf('devil');
-    if (this.lastPlay) {
-      const claim = this.lastPlay.count;
-      const mySame = matching.length + wilds.length;
-      const suspectChance = claim >= 3 ? 0.62 : (mySame >= 3 ? 0.42 : (cur.hand.length === 0 ? 1 : 0.22));
-      if (Math.random() < suspectChance || cur.hand.length === 0) {
-        this._handleCallLiar(cur);
-        return;
-      }
-    }
-    if (devilIdx >= 0 && Math.random() < 0.35) {
-      this._handlePlayCards(cur, [devilIdx]);
-      return;
-    }
-    const pool = [...matching, ...wilds];
-    if (pool.length && Math.random() < 0.72) {
-      this._handlePlayCards(cur, pool.slice(0, Math.min(2, pool.length)));
-    } else if (junk.length) {
-      this._handlePlayCards(cur, junk.slice(0, 1 + (Math.random() < 0.35 ? 1 : 0)));
-    } else if (devilIdx >= 0) {
-      this._handlePlayCards(cur, [devilIdx]);
-    } else {
-      this._handlePlayCards(cur, [0]);
-    }
+    this.banner = this.rouletteLog.map(r => `${r.name}: ${r.live ? 'БАХ!' : 'ЩЁЛК!'} -${r.dmg}HP`).join(' | ') || 'Выстрел!';
   }
 
   markDisconnected(id) {
@@ -240,7 +213,15 @@ class LiarsBarEngine {
     }
     if (this.phase === 'TURN') {
       const cur = this.players[this.turnIdx];
-      if (cur && (cur.isBot || cur.disconnected)) this._stepBotTurn(cur, dt);
+      if (cur && (cur.isBot || cur.disconnected)) {
+        cur.botThinkAt -= dt;
+        if (cur.botThinkAt <= 0) {
+          const mv = pickLiarsBotMove(this, cur);
+          if (mv.action === 'call_liar') this._handleCallLiar(cur);
+          else this._handlePlayCards(cur, mv.indices);
+          return;
+        }
+      }
       if (this.phase === 'TURN' && this.phaseTimer <= 0 && cur) {
         if (this.lastPlay && Math.random() < 0.4) this._handleCallLiar(cur);
         else this._handlePlayCards(cur, cur.hand.length ? [0] : []);
@@ -248,17 +229,14 @@ class LiarsBarEngine {
       return;
     }
     if (this.phase === 'REVEAL') {
-      if (this.phaseTimer <= 0) this._runRoulette();
+      if (this.phaseTimer <= 0) this._beginRouletteAim();
       return;
     }
     if (this.phase === 'ROULETTE') {
+      if (!this.rouletteFired && this.phaseTimer <= 1.85) this._fireRoulette();
       if (this.phaseTimer <= 0) {
-        if (this.players.some(p => p.ko || p.hp <= 0)) {
-          this.phase = 'FINISHED';
-        } else {
-          this.round++;
-          this.startRound();
-        }
+        if (this.players.some(p => p.ko || p.hp <= 0)) this.phase = 'FINISHED';
+        else { this.round++; this.startRound(); }
       }
     }
   }
@@ -271,17 +249,16 @@ class LiarsBarEngine {
     const cur = this.players[this.turnIdx];
     return {
       mode: 'liars_bar', round: this.round, phase: this.phase,
-      phaseLeft: Math.max(0, Number(this.phaseTimer.toFixed(1))),
-      tableCard: this.tableCard, pileCount: this.pileCount,
+      phaseLeft: Math.max(0, Number(this.phaseTimer.toFixed(2))),
+      tableCard: this.tableCard, pileCount: this.pileCount, playFly: this.playFly,
       activeId: cur ? cur.id : null, banner: this.banner,
       lastPlay: this.lastPlay ? { actorId: this.lastPlay.actorId, actorName: this.lastPlay.actorName, count: this.lastPlay.count } : null,
-      revealInfo: this.revealInfo, rouletteLog: this.rouletteLog,
+      revealInfo: this.revealInfo, rouletteTargets: this.rouletteTargets, rouletteFired: this.rouletteFired, rouletteLog: this.rouletteLog,
       myHand: viewerId ? ((this.players.find(p => p.id === viewerId) || {}).hand || []) : [],
       players: this.players.map(p => ({
         id: p.id, name: p.name, color: p.color, x: p.x, y: p.y,
         hp: p.hp, maxHp: p.maxHp, ko: p.ko, cardsCount: p.hand.length,
-        chamberSlot: p.chamberSlot, lastSpeech: p.lastSpeech,
-        caughtCount: p.caughtCount, goodCalls: p.goodCalls
+        chamberSlot: p.chamberSlot, lastSpeech: p.lastSpeech, caughtCount: p.caughtCount, goodCalls: p.goodCalls
       })),
       events: this.events
     };

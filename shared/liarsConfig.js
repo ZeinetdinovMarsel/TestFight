@@ -11,7 +11,7 @@
     INTRO_SEC: 2.5,
     TURN_SEC: 17,
     REVEAL_SEC: 2.8,
-    ROULETTE_SEC: 2.4
+    ROULETTE_SEC: 2.85
   };
 
   const LIARS_CARDS = {

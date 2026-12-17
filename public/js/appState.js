@@ -34,6 +34,7 @@
       raceTrackId: 'random',
       fpsMapId: 'random',
       fpsSubMode: 'fps',
+      marbleSkills: true,
       raceTrack: null,
       raceCamera: { x: 0, y: 0 },
       fallCourse: null,

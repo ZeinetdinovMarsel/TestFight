@@ -115,6 +115,13 @@ function attachWebSocketHandlers({ wss, roomMgr, sendTo }) {
         break;
       }
 
+      case 'set_marble_skills': {
+        if (!player.isAdmin || room.status !== 'LOBBY') return;
+        room.marbleSkills = Boolean(msg.enabled);
+        broadcastLobby();
+        break;
+      }
+
       case 'toggle_ready': {
         if (room.status !== 'LOBBY' || player.isSpectator || !player.name) return;
         player.ready = !player.ready;
@@ -256,7 +263,7 @@ function attachWebSocketHandlers({ wss, roomMgr, sendTo }) {
     sendTo(ws, {
       type: 'handshake', playerId: id, syncTag: Shared.APP_SYNC_TAG, syncSig: Shared.SYNC_SIG,
       status: room.status, gameMode: room.gameMode, raceTrackId: room.raceTrackId,
-      fpsMapId: room.fpsMapId, fpsSubMode: room.fpsSubMode || 'fps', duration: room.duration,
+      fpsMapId: room.fpsMapId, fpsSubMode: room.fpsSubMode || 'fps', marbleSkills: room.marbleSkills !== false, duration: room.duration,
       roundsTotal: extra.roundsTotal || room.roundsTotal, currentRound: room.currentRound,
       botCount: room.botCount, isSpectator: player.isSpectator, defaultColor,
       autoRoleId, defaultKartId, track: room.raceTrackPayload || null, course: room.fallCoursePayload || null,

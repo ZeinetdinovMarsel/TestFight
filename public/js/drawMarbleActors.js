@@ -136,8 +136,9 @@
       const tStr = rl.id === 'near_target' ? ` (Цель: ${rl.target})` : '';
       ctx.fillStyle = '#b45309';
       ctx.fillText(`ПРОФИТ: ${(rl.name || '').toUpperCase()}${tStr}!`, 462, 245);
+      const noSk = track.skillsEnabled === false;
       ctx.font = 'bold 13.5px "Comic Sans MS", cursive'; ctx.fillStyle = '#0284c7';
-      ctx.fillText(`${rl.short || ''} Сила скиллов (x0.55..x1.50) и щиты уже розданы!`, 462, 270);
+      ctx.fillText(noSk ? `${rl.short || ''} БЕЗ СКИЛЛОВ — Профит усилил скорость и массу!` : `${rl.short || ''} Сила скиллов (x0.55..x1.50) и щиты уже розданы!`, 462, 270);
     }
 
     const spinDone = snap.phaseLeft <= 1.35;

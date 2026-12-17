@@ -12,6 +12,7 @@ const SUBSTEPS = 3;
 class MarbleRaceEngine {
   constructor(opts = {}) {
     this.seed = opts.seed || Date.now();
+    this.skillsEnabled = opts.skillsEnabled !== false;
     this.course = buildMarbleCourse(this.seed);
     this.phase = 'ROLL'; // ROLL -> PROFIT_REVEAL -> RACE -> FINISHED
     this.phaseTimer = MARBLE_CFG.ROLL_SEC;
@@ -40,7 +41,7 @@ class MarbleRaceEngine {
         roll: Math.floor(Math.random() * 101),
         profitRank: 1, profitNorm: 0.5, skillMult: 1, speedBonus: 1.05, kbResist: 0.12,
         shields: 1, shieldT: 0, energy: 50,
-        x: sx, y: sy, vx: 0, vy: 0, spin: 0, maxY: sy, stuckT: 0, hopped: false, ghostT: 0,
+        x: sx, y: sy, vx: 0, vy: 0, spin: 0, maxY: sy, stuckT: 0, noProgT: 0, hopped: false, ghostT: 0,
         waitingBarrier: false, clackCd: 0,
         turboT: 0, tubeCd: 0, bhOrbitT: 0, bhImmT: 0, slimeHitCd: 0, sndCd: 0,
         gotCoins: new Set(), skillCds: { impulse: 0, blast: 0, shield: 0, sabotage: 0 },
@@ -56,12 +57,13 @@ class MarbleRaceEngine {
       if (!ev) return;
       b.profitRank = ev.profitRank; b.profitNorm = ev.profitNorm;
       b.skillMult = ev.skillMult; b.speedBonus = ev.speedBonus; b.kbResist = ev.kbResist;
-      b.energy = ev.startEnergy; b.shields = ev.startShields;
+      b.energy = this.skillsEnabled ? ev.startEnergy : 0;
+      b.shields = this.skillsEnabled ? ev.startShields : 0;
     });
   }
 
   setInput(id, msg) {
-    if (!msg || this.phase !== 'RACE') return;
+    if (!msg || this.phase !== 'RACE' || !this.skillsEnabled) return;
     const b = this.marbles.find(m => m.id === id);
     if (!b || b.finished) return;
     if (msg.skill) tryUseSkill(this, b, String(msg.skill), msg.tx, msg.ty);
@@ -146,7 +148,7 @@ class MarbleRaceEngine {
     const c = this.course;
     return {
       marbleTrack: {
-        seed: c.seed, w: c.w, h: c.h, finishY: c.finishY,
+        seed: c.seed, w: c.w, h: c.h, finishY: c.finishY, skillsEnabled: this.skillsEnabled,
         rule: { ...this.rule, target: this.profitTarget },
         segments: c.segments, pegs: c.pegs, bumpers: c.bumpers, boosts: c.boosts,
         fans: c.fans.map(f => ({ id: f.id, x: f.x, y: f.y, r: f.r, fx: f.fx, fy: f.fy })),
@@ -171,6 +173,7 @@ class MarbleRaceEngine {
     return {
       mode: 'marble_race',
       phase: this.phase,
+      skillsEnabled: this.skillsEnabled,
       phaseLeft: Math.max(0, Number(this.phaseTimer.toFixed(1))),
       elapsed: Number(this.elapsed.toFixed(1)),
       rule: hideMeta ? null : { id: this.rule.id, name: this.rule.name, short: this.rule.short, target: this.profitTarget },

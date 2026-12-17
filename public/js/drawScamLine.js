@@ -50,15 +50,27 @@
     ctx.fillText(`${Math.ceil(snap.phaseLeft || 0)}с`, 1058, 40);
   }
 
-  function drawPickPartner(snap) {
-    ctx.font = 'bold 18px "Comic Sans MS", cursive'; ctx.textAlign = 'center'; ctx.fillStyle = '#0284c7';
-    ctx.fillText('КЛИКНИ ПО ИГРОКУ, ЧТОБЫ ВЫЗВАТЬ ЕГО НА ЗВОНОК 1-НА-1!', 560, 96);
+  function drawPickPartner(snap, nowSec) {
+    const me = (snap.players || []).find(p => p.id === state.myId);
+    ctx.font = 'bold 16px "Comic Sans MS", cursive'; ctx.textAlign = 'center';
+    ctx.fillStyle = me && me.inPair ? '#15803d' : '#0284c7';
+    ctx.fillText(
+      me && me.inPair
+        ? `ПАРА НАЙДЕНА! ЖДЁМ ОСТАЛЬНЫХ ИГРОКОВ (${Math.ceil(snap.phaseLeft || 0)}с)...`
+        : 'ШАГ 1/3: КЛИКНИ ПО ИГРОКУ, ЧТОБЫ ПОЗВАТЬ ЕГО В ПРИВАТНЫЙ ЧАТ!',
+      560, 96
+    );
 
     getScamRoomRects(snap.players || []).forEach(r => {
       const p = r.p, isMe = p.id === state.myId;
       const bg = p.inPair ? '#e2e8f0' : (p.invitingMe ? '#fef08a' : (p.invitedByMe ? '#dbeafe' : '#fffdf4'));
       const border = p.invitingMe ? '#d97706' : (p.invitedByMe ? '#0284c7' : (isMe ? '#16a34a' : INK));
       pencilBox(r.x, r.y, r.w, r.h, bg, border, p.invitingMe ? 3.2 : 2.1);
+      if (p.invitingMe) {
+        ctx.save(); ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 2.4; ctx.setLineDash([7, 5]); ctx.lineDashOffset = -nowSec * 28;
+        ctx.strokeRect(r.x - r.w * 0.5 - 4, r.y - r.h * 0.5 - 4, r.w + 8, r.h + 8);
+        ctx.restore();
+      }
 
       ctx.fillStyle = p.color || '#334155'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(r.x, r.y - 34, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -67,14 +79,14 @@
       ctx.font = 'bold 13px "Comic Sans MS", cursive'; ctx.fillStyle = '#15803d';
       ctx.fillText(`Очки: ${p.score}`, r.x, r.y + 30);
 
-      let stTxt = isMe ? (p.inPair ? 'ТЫ В ПАРЕ! ЖДЁМ ОСТАЛЬНЫХ' : 'Это твоя комната') : (p.inPair ? 'УЖЕ В ЗВОНКЕ' : 'НАЖМИ ПОЗВАТЬ!');
+      let stTxt = isMe ? (p.inPair ? 'ТЫ В ПАРЕ! ЖДЁМ ОСТАЛЬНЫХ' : 'Твоя комната (выбирай!)') : (p.inPair ? 'УЖЕ В ЗВОНКЕ' : 'НАЖМИ -> ПОЗВАТЬ В ЧАТ');
       let stCol = '#475569';
       if (!isMe && !p.inPair) {
         if (p.invitingMe) { stTxt = 'ЗОВЁТ ТЕБЯ — ПРИНЯТЬ!'; stCol = '#b45309'; }
         else if (p.invitedByMe) { stTxt = 'ВЫЗОВ ОТПРАВЛЕН...'; stCol = '#0284c7'; }
         else stCol = '#16a34a';
       }
-      ctx.font = 'bold 12px "Comic Sans MS", cursive'; ctx.fillStyle = stCol;
+      ctx.font = 'bold 11.5px "Comic Sans MS", cursive'; ctx.fillStyle = stCol;
       ctx.fillText(stTxt, r.x, r.y + 56);
     });
   }
@@ -104,6 +116,15 @@
     ctx.fillStyle = '#15803d'; ctx.fillText(`- Оба ЗЕЛЁНАЯ -> Оба +${1 * mult}`, 68, 294);
     ctx.fillStyle = '#b45309'; ctx.fillText(`- Один КРАСНАЯ, другой ЗЕЛЁНАЯ -> КРАСНОМУ +${3 * mult}, ЗЕЛЁНОМУ -${1 * mult}`, 68, 318);
     ctx.fillStyle = '#dc2626'; ctx.fillText(`- Оба КРАСНАЯ -> Оба -${2 * mult} (теряют оба!)`, 68, 342);
+
+    // Step instruction ribbon right above choice buttons
+    ctx.font = 'bold 12px "Comic Sans MS", cursive'; ctx.textAlign = 'center'; ctx.fillStyle = mp && mp.myLocked ? '#15803d' : '#0284c7';
+    ctx.fillText(
+      mp && mp.myLocked
+        ? 'ТВОЙ ВЫБОР ЗАКРЕПЛЁН — ЖДЁМ ВСКРЫТИЯ ВСЕХ ПАР!'
+        : '1. Поболтай в чате справа  ->  2. Выбери кнопку ниже  ->  3. Жми [Пробел] Зафиксировать!',
+      325, 392
+    );
 
     // Big Interactive Choice Buttons
     getScamPickRects().forEach(rc => {
@@ -154,10 +175,10 @@
 
   App.getScamRoomRects = getScamRoomRects;
   App.getScamPickRects = getScamPickRects;
-  App.drawScamScene = function drawScamScene(snap, _nowSec, dt = 0.016) {
+  App.drawScamScene = function drawScamScene(snap, nowSec = 0, dt = 0.016) {
     if (!snap || snap.mode !== 'scam_line') return;
     drawBgAndRibbon(snap);
-    if (snap.phase === 'PICK_PARTNER') drawPickPartner(snap);
+    if (snap.phase === 'PICK_PARTNER') drawPickPartner(snap, nowSec);
     else if (snap.phase === 'CHAT_PICK') drawChatPickStage(snap);
     else drawRevealStage(snap);
     if (App.drawEffectsAndParticles) App.drawEffectsAndParticles(dt);

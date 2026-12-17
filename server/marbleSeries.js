@@ -17,7 +17,7 @@ function startMarbleMatch({ room, broadcast, clearTimers, botNames }, activeHuma
   room.lastIntermission = null;
   room.currentRound = 1;
 
-  const eng = new MarbleRaceEngine({ duration: room.duration });
+  const eng = new MarbleRaceEngine({ duration: room.duration, skillsEnabled: room.marbleSkills !== false });
   eng.initMatch(participants);
   room.activeEngine = eng;
   room.modeState.marble_race = eng;

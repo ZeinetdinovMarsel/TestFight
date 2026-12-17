@@ -7,6 +7,7 @@
 
   function sendSkill(skill, sx, sy) {
     if (state.gameMode !== 'marble_race' || state.roomStatus !== 'PLAYING' || state.isSpectator) return false;
+    if (state.marbleTrack && state.marbleTrack.skillsEnabled === false) return false;
     const camY = (state.modeState && state.modeState.marbleCamY) || 0;
     const world = App.marbleScreenToWorld && Number.isFinite(sx) && Number.isFinite(sy)
       ? App.marbleScreenToWorld(sx, sy, camY)
@@ -23,14 +24,15 @@
 
   function mountMarbleHud(bar) {
     if (!bar) return;
-    const btns = Object.values(MARBLE_SKILLS).map(sk => `
+    const skOn = !(state.marbleTrack && state.marbleTrack.skillsEnabled === false) && state.marbleSkills !== false;
+    const btns = skOn ? Object.values(MARBLE_SKILLS).map(sk => `
       <button type="button" class="button secondary m-skill-btn" data-skill="${sk.id}" title="${sk.desc}" style="padding:5px 9px;font-size:12px;">
         [${sk.key.split('/')[0].trim()}] ${sk.name} <small>(${sk.cost})</small>
-      </button>`).join('');
+      </button>`).join('') : `<div class="hud-pill" style="background:#fef3c7;color:#92400e;">БЕЗ СКИЛЛОВ · ТОЛЬКО СПУСК</div>`;
     bar.innerHTML = `
       <div class="hud-pill" id="mProfitPill">Профит: —</div>
-      <div class="hud-pill" id="mEnergyPill" style="background:#dbeafe;color:#1d4ed8;border-color:#93c5fd;">Энергия: 50/100</div>
-      <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;">${btns}</div>
+      ${skOn ? '<div class="hud-pill" id="mEnergyPill" style="background:#dbeafe;color:#1d4ed8;border-color:#93c5fd;">Энергия: 50/100</div>' : ''}
+      <div id="mSkillsRow" style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;">${btns}</div>
       <button type="button" id="mCamBtn" class="button secondary" style="padding:5px 8px;font-size:11.5px;">Камера: Я</button>
     `;
     bar.querySelectorAll('.m-skill-btn').forEach(btn => {
@@ -61,7 +63,10 @@
       badge.classList.remove('hidden');
     }
     if ($('mProfitPill') && myRacer) {
-      $('mProfitPill').textContent = snap.phase === 'ROLL' ? `Число: ${myRacer.roll}` : `#${myRacer.profitRank} · Скилл x${Number(myRacer.skillMult).toFixed(2)} · Щит:${myRow ? myRow[10] : myRacer.startShields}`;
+      const noSk = track.skillsEnabled === false;
+      $('mProfitPill').textContent = snap.phase === 'ROLL'
+        ? `Число: ${myRacer.roll}`
+        : (noSk ? `#${myRacer.profitRank} · Скорость x${Number(myRacer.speedBonus).toFixed(2)}` : `#${myRacer.profitRank} · Скилл x${Number(myRacer.skillMult).toFixed(2)} · Щит:${myRow ? myRow[10] : myRacer.startShields}`);
     }
     if ($('mEnergyPill') && myRow) {
       $('mEnergyPill').textContent = `Энергия: ${myRow[9]}/100`;

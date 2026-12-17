@@ -189,22 +189,29 @@ function stepBallCollisionsAndUnstick(eng, dt, rad) {
 
   for (const b of balls) {
     if (b.finished) continue;
-    if (b.y > b.maxY + 10) { b.maxY = b.y; b.stuckT = 0; }
-    else if (Math.abs(b.vy) < 22 && Math.abs(b.vx) < 26) {
-      b.stuckT += dt;
-      if (b.stuckT >= 1.4 && !b.hopped) {
+    if (b.y > b.maxY + 12) {
+      b.maxY = b.y; b.stuckT = 0; b.noProgT = 0; b.hopped = false;
+      continue;
+    }
+    b.noProgT = (b.noProgT || 0) + dt;
+    if (Math.abs(b.vy) < 26 && Math.abs(b.vx) < 34) b.stuckT += dt;
+    else b.stuckT = Math.max(0, b.stuckT - dt * 0.4);
+
+    if (!b.waitingBarrier) {
+      if ((b.stuckT >= 1.2 || b.noProgT >= 2.8) && !b.hopped) {
         b.hopped = true;
-        b.vx = (b.x < MARBLE_CFG.TRACK_W * 0.5 ? 1 : -1) * 185;
-        b.vy = -175;
-      } else if (b.stuckT >= 3.0) {
-        b.stuckT = 0; b.hopped = false;
-        // CRITICAL: never ghost through a locked color/weight/switch barrier! Wait for it instead.
-        if (b.waitingBarrier) { b.vx = ((Math.random() - 0.5) * 190); b.vy = -135; }
-        else { b.vy = 215; b.ghostT = 0.52; }
+        b.vx = (b.x < MARBLE_CFG.TRACK_W * 0.5 ? 1 : -1) * 210;
+        b.vy = -185;
+      } else if (b.stuckT >= 2.4 || b.noProgT >= 4.8) {
+        b.stuckT = 0; b.noProgT = 0; b.hopped = false;
+        b.vx = (MARBLE_CFG.TRACK_W * 0.5 - b.x) * 0.45;
+        b.vy = 240; b.ghostT = 0.72;
+        eng.fx.push({ id: eng.nextId++, kind: 'ring', x: b.x, y: b.y, r: 40, col: '#16a34a', t: 0.45, maxT: 0.45 });
+        eng.fx.push({ id: eng.nextId++, kind: 'text', x: b.x, y: b.y - 20, col: '#15803d', text: 'СПАСЕНИЕ!', t: 0.85, maxT: 0.85 });
       }
-    } else {
-      b.stuckT = Math.max(0, b.stuckT - dt * 0.5);
-      b.hopped = false;
+    } else if (b.noProgT >= 13.5) {
+      b.stuckT = 0; b.noProgT = 0; b.hopped = false;
+      b.vy = 240; b.ghostT = 0.7;
     }
   }
 }

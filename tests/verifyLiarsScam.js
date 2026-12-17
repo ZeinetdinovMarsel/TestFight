@@ -64,7 +64,8 @@ function runLiarsBarTests() {
   assert.strictEqual(eng.revealInfo.outcome, 'truth');
   for (let s = 0; s < 65 && eng.phase === 'REVEAL'; s++) eng.step(0.05);
   assert.strictEqual(eng.phase, 'ROULETTE');
-  assert(eng.players[2].hp < 3, 'False Liar call accuser must lose HP');
+  for (let s = 0; s < 30 && !eng.rouletteFired; s++) eng.step(0.05);
+  assert(eng.rouletteFired && eng.players[2].hp < 3, 'False Liar call accuser must lose HP after trigger fires');
 
   // Bot simulation must finish cleanly when 1st player reaches 0 HP
   const botEng = new LiarsBarEngine();

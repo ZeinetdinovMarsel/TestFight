@@ -66,6 +66,17 @@
     if ($('raceTrackPickerWrap')) $('raceTrackPickerWrap').classList.toggle('hidden', mode !== 'race');
     const isFpsLine = typeof mode === 'string' && mode.startsWith('fps');
     if ($('fpsMapPickerWrap')) $('fpsMapPickerWrap').classList.toggle('hidden', !isFpsLine);
+    if ($('marbleOptsWrap')) $('marbleOptsWrap').classList.toggle('hidden', mode !== 'marble_race');
+    if ($('btnMarbleSkillsOn') && $('btnMarbleSkillsOff')) {
+      const on = state.marbleSkills !== false;
+      $('btnMarbleSkillsOn').classList.toggle('active', on);
+      $('btnMarbleSkillsOff').classList.toggle('active', !on);
+      $('btnMarbleSkillsOn').disabled = !state.isAdmin;
+      $('btnMarbleSkillsOff').disabled = !state.isAdmin;
+      if ($('marbleAdminNote')) $('marbleAdminNote').textContent = state.isAdmin ? '— выберите режим' : '— выбирает админ';
+      $('btnMarbleSkillsOn').onclick = () => { if (state.isAdmin) App.send({ type: 'set_marble_skills', enabled: true }); };
+      $('btnMarbleSkillsOff').onclick = () => { if (state.isAdmin) App.send({ type: 'set_marble_skills', enabled: false }); };
+    }
     if ($('btnRandomTrack')) $('btnRandomTrack').classList.toggle('hidden', mode !== 'race' || !state.isAdmin);
     if ($('raceTrackAdminNote')) $('raceTrackAdminNote').textContent = state.isAdmin ? '— нажмите на карту' : '— выбирает админ';
     if ($('fpsMapAdminNote')) $('fpsMapAdminNote').textContent = state.isAdmin ? '— нажмите на карту' : '— выбирает админ';
