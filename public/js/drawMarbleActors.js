@@ -232,6 +232,20 @@
         const pr = 1 - e.t / Math.max(0.1, e.maxT);
         ctx.strokeStyle = e.col; ctx.lineWidth = e.kind === 'blast' ? 5 : 3.5;
         ctx.beginPath(); ctx.arc(sx, sy, Math.max(8, e.r * (0.35 + 0.65 * pr)), 0, Math.PI * 2); ctx.stroke();
+      } else if (e.kind === 'spark') {
+        const pr = 1 - e.t / Math.max(0.1, e.maxT), rad = Math.max(6, (e.r || 18) * (0.5 + 0.7 * pr));
+        ctx.strokeStyle = INK; ctx.lineWidth = 3.6;
+        for (let k = 0; k < 6; k++) {
+          const a = (k * Math.PI) / 3 + 0.3;
+          ctx.beginPath(); ctx.moveTo(sx + Math.cos(a) * rad * 0.35, sy + Math.sin(a) * rad * 0.35);
+          ctx.lineTo(sx + Math.cos(a) * rad, sy + Math.sin(a) * rad); ctx.stroke();
+        }
+        ctx.strokeStyle = e.col || '#f59e0b'; ctx.lineWidth = 2;
+        for (let k = 0; k < 6; k++) {
+          const a = (k * Math.PI) / 3 + 0.3;
+          ctx.beginPath(); ctx.moveTo(sx + Math.cos(a) * rad * 0.35, sy + Math.sin(a) * rad * 0.35);
+          ctx.lineTo(sx + Math.cos(a) * rad, sy + Math.sin(a) * rad); ctx.stroke();
+        }
       } else if (e.kind === 'text') {
         ctx.font = 'bold 14px "Comic Sans MS", cursive'; ctx.textAlign = 'center';
         ctx.lineWidth = 3; ctx.strokeStyle = '#fffdf4'; ctx.strokeText(e.text, sx, sy);

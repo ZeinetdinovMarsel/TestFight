@@ -38,6 +38,20 @@ function tryUseSkill(eng, b, skillId, tx, ty) {
         o.vy += ny * force * res;
       }
     }
+    for (const br of (eng.course.barriers || [])) {
+      if (br.opened) continue;
+      const bx = (br.x1 + br.x2) * 0.5, by = (br.y1 + br.y2) * 0.5;
+      if (Math.hypot(bx - cx, by - cy) <= R + 95) {
+        if (br.kind === 'break_hp') {
+          br.hp = Math.max(0, br.hp - Math.ceil(2 * mult)); br.curVal = br.hp;
+          if (br.hp <= 0) br.opened = true;
+        } else if (br.kind === 'speed_gate') {
+          br.opened = true;
+        } else {
+          br.lockTimer += 1.6 * mult;
+        }
+      }
+    }
     eng.fx.push({ id: eng.nextId++, kind: 'blast', x: cx, y: cy, r: Math.round(R), col: '#dc2626', t: 0.48, maxT: 0.48 });
     eng.fx.push({ id: eng.nextId++, kind: 'text', x: cx, y: cy - 20, col: '#dc2626', text: `БУМ x${mult.toFixed(2)}`, t: 0.95, maxT: 0.95 });
     eng.events.push({ kind: 'boom', x: cx, y: cy });
@@ -67,8 +81,15 @@ function tryUseSkill(eng, b, skillId, tx, ty) {
       const d = Math.hypot(fn.x - cx, fn.y - cy);
       if (d < bestFnD) { bestFnD = d; bestFn = fn; }
     }
+    let bestMv = null, bestMvD = 9999;
+    for (const mv of (eng.course.movers || [])) {
+      const d = Math.hypot((mv.curX || mv.x) - cx, mv.y - cy);
+      if (d < bestMvD) { bestMvD = d; bestMv = mv; }
+    }
     let gx = cx, gy = cy;
-    if (bestFg && (!bestFn || bestFgD <= bestFnD + 160)) {
+    if (bestMv && bestMvD < bestFgD && bestMvD < bestFnD) {
+      bestMv.phase += Math.PI; gx = bestMv.curX || bestMv.x; gy = bestMv.y;
+    } else if (bestFg && (!bestFn || bestFgD <= bestFnD + 160)) {
       bestFg.dir = -bestFg.dir; bestFg.manualT = Math.max(bestFg.manualT, dur);
       gx = bestFg.x; gy = bestFg.y;
     } else if (bestFn) {
@@ -88,6 +109,13 @@ function stepMarbleBot(eng, b, dt) {
   if (b.aiCd > 0) return;
   b.aiCd = 1.4 + Math.random() * 1.9;
   if (b.energy < 34) return;
+
+  const nearWall = (eng.course.barriers || []).find(br => !br.opened && (br.kind === 'break_hp' || br.kind === 'speed_gate')
+    && b.y < Math.max(br.y1, br.y2) && b.y > Math.min(br.y1, br.y2) - 110);
+  if (nearWall && (b.skillCds.blast || 0) <= 0 && b.energy >= 30) {
+    tryUseSkill(eng, b, 'blast', (nearWall.x1 + nearWall.x2) * 0.5, (nearWall.y1 + nearWall.y2) * 0.5);
+    return;
+  }
 
   const nearSlime = eng.course.slimes.some(sz => b.x >= sz.x - 10 && b.x <= sz.x + sz.w + 10 && b.y >= sz.y - 35 && b.y <= sz.y + sz.h);
   if (nearSlime && (b.skillCds.shield || 0) <= 0 && b.energy >= 28) {

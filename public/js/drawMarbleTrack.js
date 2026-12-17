@@ -163,11 +163,14 @@
       ctx.fillStyle = '#dc2626'; ctx.fillText(`${fk.rightLabel} ->`, sx + 135, sy + 42);
     });
 
-    // Static Walls / Chutes / Ramps & Pegs & Bumpers
+    // Static Walls / Chutes / Ramps & Interactive Traps (Switches, Pistons, Color/Weight/Break Barriers)
     (track.segments || []).forEach(s => {
       if (!vis(s.y1, s.y2)) return;
       drawPlank(toSx(s.x1), toSy(s.y1), toSx(s.x2), toSy(s.y2), s.kind === 'div' ? '#cbd5e1' : '#d6c3a1');
     });
+    if (App.drawMarbleInteractive) {
+      App.drawMarbleInteractive(track, snap, now, vis, toSx, toSy, { hatchPat, looseCircle, drawPlank });
+    }
     (track.pegs || []).forEach((p, idx) => {
       if (!vis(p.y - p.r, p.y + p.r)) return;
       looseCircle(toSx(p.x), toSy(p.y), p.r, '#fde047', 840 + (idx % 6));

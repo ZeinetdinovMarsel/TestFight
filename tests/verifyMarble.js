@@ -70,6 +70,19 @@ function runMarbleTests() {
   assert((m1.vx - vx1Before) > (m2.vx - vx2Before) * 1.4, 'Profit advantage must scale active impulse magnitude');
   assert(m1.turboT > m2.turboT, 'Profit advantage must extend impulse turbo duration');
 
+  // Verify Color Gate blocks non-owner and shatters when owner arrives + elastic marble bounce
+  const cg = eng.course.barriers.find(b => b.kind === 'color_gate');
+  assert(cg && eng.course.movers.length >= 2 && eng.course.barriers.length >= 4, 'Course must generate movers & interactive barriers');
+  const owner = eng.marbles[cg.ownerIdx];
+  const blocker = eng.marbles.find(m => m.idx !== cg.ownerIdx);
+  const cgMidX = (cg.x1 + cg.x2) * 0.5, cgY = (cg.y1 + cg.y2) * 0.5;
+  blocker.x = cgMidX; blocker.y = cgY - 22; blocker.vx = 0; blocker.vy = 260;
+  for (let i = 0; i < 6; i++) eng.step(0.033);
+  assert.strictEqual(cg.opened, false, 'Non-owner marble must not break color_gate immediately');
+  owner.x = cgMidX; owner.y = cgY - 12; owner.vy = 200;
+  for (let i = 0; i < 4 && !cg.opened; i++) eng.step(0.033);
+  assert.strictEqual(cg.opened, true, 'Owner marble hitting color_gate must shatter it open');
+
   // Verify Sabotage flips a fork gate
   const fg = eng.course.flipGates[0];
   const dirBefore = fg.dir;
@@ -81,10 +94,10 @@ function runMarbleTests() {
   for (const sd of [1001, 2002, 3003]) {
     const rEng = new MarbleRaceEngine({ seed: sd, duration: 165 });
     rEng.initMatch([
-      { id: 'b1', name: 'B1', color: '#111', isBot: true },
-      { id: 'b2', name: 'B2', color: '#222', isBot: true },
-      { id: 'b3', name: 'B3', color: '#333', isBot: true },
-      { id: 'b4', name: 'B4', color: '#444', isBot: true }
+      { id: 'b1', name: 'B1', color: '#e11d48', isBot: true },
+      { id: 'b2', name: 'B2', color: '#2563eb', isBot: true },
+      { id: 'b3', name: 'B3', color: '#16a34a', isBot: true },
+      { id: 'b4', name: 'B4', color: '#eab308', isBot: true }
     ]);
     for (let f = 0; f < 5600 && rEng.phase !== 'FINISHED'; f++) rEng.step(0.033);
     assert.strictEqual(rEng.phase, 'FINISHED', `Seed ${sd} must complete cleanly`);
@@ -95,7 +108,7 @@ function runMarbleTests() {
 
   // Client VM draw + HUD + verdict smoke test
   const noop = () => {};
-  const ctxStub = new Proxy({}, { get: (_t, k) => (k === 'createLinearGradient' ? () => ({ addColorStop: noop }) : noop) });
+  const ctxStub = new Proxy({}, { get: (_t, k) => (k === 'createLinearGradient' ? () => ({ addColorStop: noop }) : (k === 'measureText' ? () => ({ width: 42 }) : noop)) });
   const bar = { innerHTML: '', querySelectorAll: () => [] };
   const sbx = {
     window: {
@@ -113,6 +126,7 @@ function runMarbleTests() {
   sbx.window.window = sbx.window;
   vm.createContext(sbx);
   const root = path.resolve(__dirname, '..');
+  vm.runInContext(fs.readFileSync(path.join(root, 'public/js/drawMarbleTraps.js'), 'utf8'), sbx);
   vm.runInContext(fs.readFileSync(path.join(root, 'public/js/drawMarbleTrack.js'), 'utf8'), sbx);
   vm.runInContext(fs.readFileSync(path.join(root, 'public/js/drawMarbleActors.js'), 'utf8'), sbx);
   vm.runInContext(fs.readFileSync(path.join(root, 'public/js/marbleUi.js'), 'utf8'), sbx);

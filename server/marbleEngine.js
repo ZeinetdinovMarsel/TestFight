@@ -3,6 +3,7 @@
 const Shared = require('../shared/constants');
 const { MARBLE_CFG, MARBLE_PROFIT_RULES, evaluateProfitScores, sortRankedContenders, clamp } = Shared;
 const { buildMarbleCourse } = require('./marbleTrackGen');
+const { bindCourseBarriersToPlayers } = require('./marbleBarriers');
 const { stepDynamicObstacles, stepBallEnvironment, stepBallCollisionsAndUnstick } = require('./marblePhysics');
 const { tryUseSkill, stepMarbleBot } = require('./marbleSkills');
 
@@ -14,11 +15,12 @@ class MarbleRaceEngine {
     this.course = buildMarbleCourse(this.seed);
     this.phase = 'ROLL'; // ROLL -> PROFIT_REVEAL -> RACE -> FINISHED
     this.phaseTimer = MARBLE_CFG.ROLL_SEC;
-    this.raceLimit = clamp(Number(opts.duration) || MARBLE_CFG.MAX_RACE_SEC, 95, 180);
+    this.raceLimit = clamp(Number(opts.duration) || MARBLE_CFG.MAX_RACE_SEC, 95, 195);
     this.elapsed = 0;
     this.leaderY = 175;
     this.finishedCount = 0;
     this.nextId = 1000;
+    this.lastClackT = 0;
     this.rule = MARBLE_PROFIT_RULES[Math.floor(Math.random() * MARBLE_PROFIT_RULES.length)];
     this.profitTarget = 16 + Math.floor(Math.random() * 70);
     this.marbles = [];
@@ -31,19 +33,21 @@ class MarbleRaceEngine {
     const cols = Math.min(8, Math.max(2, participants.length));
     this.marbles = participants.map((p, idx) => {
       const lane = cols > 1 ? ((idx % cols) + 0.5) / cols : 0.5;
-      const sx = 90 + lane * (W - 180) + ((idx % 2 === 0 ? -1 : 1) * 14);
-      const sy = 155 - Math.floor(idx / cols) * 32;
+      const sx = 120 + lane * (W - 240) + ((idx % 2 === 0 ? -1 : 1) * 10);
+      const sy = 115 - Math.floor(idx / cols) * 32;
       return {
         idx, id: p.id, name: p.name, color: p.color, isBot: Boolean(p.isBot), disconnected: false,
         roll: Math.floor(Math.random() * 101),
         profitRank: 1, profitNorm: 0.5, skillMult: 1, speedBonus: 1.05, kbResist: 0.12,
         shields: 1, shieldT: 0, energy: 50,
         x: sx, y: sy, vx: 0, vy: 0, spin: 0, maxY: sy, stuckT: 0, hopped: false, ghostT: 0,
+        waitingBarrier: false, clackCd: 0,
         turboT: 0, tubeCd: 0, bhOrbitT: 0, bhImmT: 0, slimeHitCd: 0, sndCd: 0,
         gotCoins: new Set(), skillCds: { impulse: 0, blast: 0, shield: 0, sabotage: 0 },
         finished: false, finishOrder: 0, finishTime: 0, aiCd: 1.2 + Math.random() * 1.4
       };
     });
+    bindCourseBarriersToPlayers(this.course, this.marbles);
 
     const evals = evaluateProfitScores(this.marbles, this.rule.id, this.profitTarget);
     const byId = new Map(evals.map(e => [e.id, e]));
@@ -101,6 +105,7 @@ class MarbleRaceEngine {
       b.tubeCd = Math.max(0, b.tubeCd - dt);
       b.bhImmT = Math.max(0, b.bhImmT - dt);
       b.sndCd = Math.max(0, b.sndCd - dt);
+      b.clackCd = Math.max(0, b.clackCd - dt);
       Object.keys(b.skillCds).forEach(k => { if (b.skillCds[k] > 0) b.skillCds[k] = Math.max(0, b.skillCds[k] - dt); });
       if (!b.finished && (b.isBot || b.disconnected)) stepMarbleBot(this, b, dt);
     }
@@ -150,6 +155,12 @@ class MarbleRaceEngine {
         spinners: c.spinners.map(s => ({ id: s.id, x: s.x, y: s.y, arm: s.arm, blades: s.blades })),
         pendulums: c.pendulums.map(p => ({ id: p.id, px: p.px, py: p.py, len: p.len, r: p.r })),
         flipGates: c.flipGates.map(fg => ({ id: fg.id, x: fg.x, y: fg.y, len: fg.len })),
+        movers: (c.movers || []).map(m => ({ id: m.id, x: m.x, y: m.y, w: m.w, h: m.h, amp: m.amp })),
+        barriers: (c.barriers || []).map(br => ({
+          id: br.id, kind: br.kind, x1: br.x1, y1: br.y1, x2: br.x2, y2: br.y2,
+          maxHp: br.maxHp, reqCount: br.reqCount, speedReq: br.speedReq, ownerIdx: br.ownerIdx, linkId: br.linkId
+        })),
+        switches: (c.switches || []).map(sw => ({ id: sw.id, x: sw.x, y: sw.y, r: sw.r, linkId: sw.linkId })),
         racers: this.marbles.map(m => ({ id: m.id, name: m.name, color: m.color, roll: m.roll, profitRank: m.profitRank, skillMult: m.skillMult, speedBonus: m.speedBonus, startShields: m.shields }))
       }
     };
@@ -176,6 +187,11 @@ class MarbleRaceEngine {
         ...this.course.gates.map(g => (g.closed ? 1 : 0)),
         ...this.course.fans.map(fn => (fn.revT > 0 ? -1 : 1))
       ],
+      mov: (this.course.movers || []).map(m => Math.round(Number.isFinite(m.curX) ? m.curX : m.x)),
+      bar: (this.course.barriers || []).map(br => [
+        br.opened ? 1 : 0, Math.round(br.kind === 'break_hp' ? br.hp : br.curVal), br.ownerIdx, Math.round((br.lockTimer || 0) * 10)
+      ]),
+      sw: (this.course.switches || []).map(s => (s.pressed ? 1 : 0)),
       meCds: viewerId ? ((this.marbles.find(x => x.id === viewerId) || {}).skillCds || null) : null,
       fx: this.fx.map(e => ({ kind: e.kind, x: Math.round(e.x), y: Math.round(e.y), r: e.r || 0, col: e.col, text: e.text, t: Number(e.t.toFixed(2)), maxT: e.maxT })),
       events: this.events

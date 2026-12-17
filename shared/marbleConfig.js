@@ -6,19 +6,52 @@
 
   const MARBLE_CFG = {
     TRACK_W: 880,
-    TRACK_H: 20250,
+    TRACK_H: 15920,
     VIEW_W: 1120,
     VIEW_H: 660,
-    FINISH_Y: 19940,
+    FINISH_Y: 15600,
     BALL_R: 13,
-    GRAVITY: 540,
-    TERM_VY: 295,
+    GRAVITY: 530,
+    TERM_VY: 285,
     ROLL_SEC: 3.6,
     PROFIT_SEC: 3.8,
-    MAX_RACE_SEC: 150,
+    MAX_RACE_SEC: 165,
     ENERGY_MAX: 100,
-    ENERGY_REGEN: 8.8
+    ENERGY_REGEN: 9.2
   };
+
+  const NAMED_COLORS_RU = [
+    ['КРАСНЫЙ', 225, 29, 72],
+    ['ОРАНЖ', 234, 88, 12],
+    ['ЯНТАРЬ', 217, 119, 6],
+    ['ЖЁЛТЫЙ', 234, 179, 8],
+    ['ЛАЙМ', 101, 163, 13],
+    ['ЗЕЛЁНЫЙ', 22, 163, 74],
+    ['БИРЮЗА', 13, 148, 136],
+    ['ГОЛУБОЙ', 6, 182, 212],
+    ['СИНИЙ', 37, 99, 235],
+    ['ИНДИГО', 79, 70, 229],
+    ['ФИОЛЕТ', 124, 58, 237],
+    ['РОЗОВЫЙ', 219, 39, 119],
+    ['БОРДО', 159, 18, 57],
+    ['КОРИЧН', 133, 77, 14],
+    ['СЕРЫЙ', 51, 65, 85],
+    ['ЧЁРНЫЙ', 24, 24, 27]
+  ];
+
+  function describeHexColorRu(hex) {
+    if (typeof hex !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(hex.trim())) return 'ЦВЕТНОЙ';
+    const h = hex.trim();
+    const r = parseInt(h.slice(1, 3), 16);
+    const g = parseInt(h.slice(3, 5), 16);
+    const b = parseInt(h.slice(5, 7), 16);
+    let best = 'ЦВЕТНОЙ', bestD = 1e9;
+    for (const [label, cr, cg, cb] of NAMED_COLORS_RU) {
+      const d = (r - cr) * (r - cr) + (g - cg) * (g - cg) + (b - cb) * (b - cb);
+      if (d < bestD) { bestD = d; best = label; }
+    }
+    return best;
+  }
 
   const MARBLE_PROFIT_RULES = [
     { id: 'max', name: 'Максимум', short: 'Больше — круче!', desc: 'Чем ближе твоё число к 100, тем сильнее бонус и скиллы!' },
@@ -98,6 +131,7 @@
     MARBLE_RULES_BY_ID,
     MARBLE_SKILLS,
     computeBadness,
-    evaluateProfitScores
+    evaluateProfitScores,
+    describeHexColorRu
   };
 });
