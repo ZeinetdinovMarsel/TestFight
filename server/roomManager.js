@@ -17,6 +17,7 @@ require('./derbySeries');
 require('./mkSeries');
 require('./footballSeries');
 require('./mindLuckSeries');
+require('./marbleSeries');
 require('./fpsSeries');
 require('./kothSeries');
 

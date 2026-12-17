@@ -177,7 +177,7 @@
   const SVG_ALIASES = {
     arena: 'sword', autobattle: 'shield', race: 'bolt', fallguys: 'crown',
     buckshot: 'crosshair', dice_drop: 'dice', board: 'star', roulette: 'dice', derby: 'bolt',
-    mk_fight: 'sword', football: 'bolt', mind_luck: 'dice',
+    mk_fight: 'sword', football: 'bolt', mind_luck: 'dice', marble_race: 'star',
     fps: 'crosshair', fps_dm: 'crosshair', fps_gg: 'crosshair', fps_loot: 'crosshair', fps_infect: 'skull', koth: 'crown'
   };
 

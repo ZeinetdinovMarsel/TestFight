@@ -24,6 +24,7 @@ const { runKothAndInfectTests } = require('./verifyKoth');
 const { runMkFightTests } = require('./verifyMkFight');
 const { runFootballTests } = require('./verifyFootball');
 const { runMindLuckTests } = require('./verifyMindLuck');
+const { runMarbleTests } = require('./verifyMarble');
 const { runP2pTests } = require('./verifyP2p');
 const { runSyncSplitTests } = require('./verifySyncSplit');
 const Shared = require('../shared/constants');
@@ -196,6 +197,7 @@ async function testLiveServerAndWebSocket() {
       ['mk_fight', { mx: 1, light: true }, s => assert.strictEqual(s.fighters.length, 2)],
       ['football', { mx: 1, my: 0, kick: true }, s => assert.strictEqual(s.players.length, 2)],
       ['mind_luck', { val: 28, lock: true }, s => assert.strictEqual(s.players.length, 2)],
+      ['marble_race', { skill: 'impulse', tx: 400, ty: 300 }, s => assert.strictEqual(s.m.length, 2)],
       ['fps_dm', { cmds: [{ seq: 1, fwd: 1, yaw: 0.4, pitch: 0 }] }, (s, cd) => assert.strictEqual(cd.fpsMode, 'fps_dm')],
       ['fps_gg', { cmds: [{ seq: 1, fwd: 1, yaw: 0.4, pitch: 0 }] }, (s, cd) => { assert.strictEqual(cd.fpsMode, 'fps_gg'); assert(Array.isArray(s.gl), 'GG gl'); }],
       ['fps_loot', { cmds: [{ seq: 1, fwd: 1, yaw: 0.4, pitch: 0 }] }, (s, cd) => { assert.strictEqual(cd.fpsMode, 'fps_loot'); assert(Array.isArray(s.g) && s.g.length > 0, 'Loot g'); }]
@@ -282,6 +284,7 @@ function assertJsLineLimits(dir) {
     runMkFightTests();
     runFootballTests();
     runMindLuckTests();
+    runMarbleTests();
     await runP2pTests();
     await runSyncSplitTests();
     await testLiveServerAndWebSocket();

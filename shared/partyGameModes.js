@@ -76,9 +76,34 @@
       selectorTitle: 'Одинаковые шансы — решает мозг или дикая удача!',
       randomBtnText: 'Случайный цвет',
       defaultMap: { w: 1120, h: 660 },
-      paperStyle: 'grid',
+      paperStyle: 'custom',
       hud: { bottomBar: 'modeHudBar', showMiniBoard: false, showLeaderBar: false, allowTouchLayer: false },
       countdown: { emoji: 'РАЗУМ И УДАЧА', goText: 'ДУМАЙ!', tipHtml: 'Просчитай стол — или поставь на слепой джекпот!' }
+    },
+    {
+      id: 'marble_race',
+      icon: '',
+      name: 'Шары Профита',
+      tag: '0–100 + Скиллы',
+      desc: 'Сначала всем падает число 0–100, затем случайный Профит! Сила скиллов и бонусы зависят от близости к Профиту — ~2 мин спуска!',
+      subTitleHtml: '2D Тетрадный Marble Race · Числа 0–100 -> Правило Профита -> Спуск с развилками и скиллами — <b>последний заказывает!</b>',
+      controlsHint: [
+        '<b>Фаза 1–2:</b> Сначала рандом 0..100 всем шарам, затем выпадает 1 из 8 правил Профита!',
+        '<b>Бонусы и Сила Скиллов (0.55x..1.50x):</b> чем ближе к Профиту — тем выше старт и сильнее скиллы!',
+        '<b>[Пробел/Q] Рывок</b> · <b>[ЛКМ/1] Чернильный Взрыв</b> · <b>[E] Щит</b> · <b>[ПКМ/R] Заслонка развилки</b>',
+        '<b>~2 минуты спуска:</b> развилки, Плинко, вертушки, маятники, шлюзы, трубы и слизь — последний платит!'
+      ],
+      defaultDuration: 120,
+      defaultRounds: null,
+      roundsRange: null,
+      roundsLabel: 'Гонка:',
+      lobbySelector: 'none',
+      selectorTitle: 'Случайное число 0..100 + Профит задают силу твоих скиллов!',
+      randomBtnText: 'Случайный цвет',
+      defaultMap: { w: 1120, h: 660 },
+      paperStyle: 'custom',
+      hud: { bottomBar: 'modeHudBar', showMiniBoard: false, showLeaderBar: false, allowTouchLayer: false },
+      countdown: { emoji: 'ШАРЫ ПРОФИТА', goText: 'КАТИСЬ!', tipHtml: 'Лови число <b>0–100</b> и Профит! Жми <b>[Пробел/E/R]</b> и кликай для вмешательства!' }
     }
   ];
 });
