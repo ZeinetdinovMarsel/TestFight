@@ -58,7 +58,15 @@
     koth_wave: { sound: 'kothWave', shake: 3.2 },
     koth_fire: { sound: 'kothFire', self: true },
     koth_hit: { sound: 'kothHit', shake: 2.6 },
-    goal: { sound: 'goal', shake: 4.5, p: ['#facc15', 22, 190] }
+    goal: { sound: 'goal', shake: 4.5, p: ['#facc15', 22, 190] },
+    card_flip: { clip: 'card_flip', v: 0.65 },
+    card_shuffle: { clip: 'card_shuffle', v: 0.68 },
+    revolver_spin: { clip: 'revolver_spin', v: 0.72 },
+    liar_call: { clip: 'liar_call', v: 0.78, shake: 3.0 },
+    devil_laugh: { clip: 'devil_laugh', v: 0.74, shake: 3.4 },
+    phone_ring: { clip: 'phone_ring', v: 0.58 },
+    chat_pop: { clip: 'chat_pop', v: 0.52 },
+    sync_alarm: { clip: 'sync_alarm', v: 0.58, shake: 2.8 }
   };
 
   const lastEvSnd = new Map();
@@ -107,6 +115,7 @@
     }
     const spec = FX_MAP[key];
     if (!spec) return;
+    if (spec.clip && SoundFX.modeClip && canSound(spec.clip, 80)) SoundFX.modeClip(spec.clip, spec.v || 0.68);
     if (spec.sound && SoundFX[spec.sound] && canSound(spec.sound, 90)) {
       const pid = ev.playerId || ev.id;
       const ok = spec.self ? pid === myId : (spec.selfOrGlobal ? (!pid || pid === myId) : true);

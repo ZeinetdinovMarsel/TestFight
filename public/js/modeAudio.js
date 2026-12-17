@@ -19,7 +19,10 @@
     wheel_tick: 'wheel_tick', chest_open: 'chest_open', slot_spin: 'wheel_tick', slot_jackpot: 'chest_open',
     ladder: 'ladder', snake: 'snake',
     bet_lock: 'bet_lock', derby_whistle: 'derby_whistle', banana_slip: 'banana_slip',
-    boom: 'boom', dash: 'dash', dodge: 'dash', eraser_pop: 'eraser_pop', levelup: 'levelup'
+    boom: 'boom', dash: 'dash', dodge: 'dash', eraser_pop: 'eraser_pop', levelup: 'levelup',
+    card_flip: 'card_flip', card_shuffle: 'card_shuffle', revolver_spin: 'revolver_spin',
+    liar_call: 'liar_call', devil_laugh: 'devil_laugh', phone_ring: 'phone_ring',
+    chat_pop: 'chat_pop', sync_alarm: 'sync_alarm'
   };
 
   const bank = new Map(), decoded = new Map(), inflight = new Set(), lastPlayedAt = new Map();
@@ -91,7 +94,8 @@
     const url = urls[Math.floor(Math.random() * urls.length)];
     const buf = decoded.get(url);
     const scaled = Math.max(0.04, Math.min(0.32, (Number(vol) || 0.55) * 0.36));
-    if (buf && SoundFX && SoundFX.playBuffer && SoundFX.playBuffer(buf, scaled, 0, 0.52)) return true;
+    const maxDur = (mapped === 'liar_call' || mapped === 'devil_laugh' || mapped === 'revolver_spin' || mapped === 'phone_ring') ? 1.15 : 0.62;
+    if (buf && SoundFX && SoundFX.playBuffer && SoundFX.playBuffer(buf, scaled, 0, maxDur)) return true;
     loadBuffer(url);
     if (typeof Audio !== 'undefined' && SoundFX && SoundFX.getVolume) {
       try {

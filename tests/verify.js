@@ -198,6 +198,8 @@ async function testLiveServerAndWebSocket() {
       ['football', { mx: 1, my: 0, kick: true }, s => assert.strictEqual(s.players.length, 2)],
       ['mind_luck', { val: 28, lock: true }, s => assert.strictEqual(s.players.length, 2)],
       ['marble_race', { skill: 'impulse', tx: 400, ty: 300 }, s => assert.strictEqual(s.m.length, 2)],
+      ['liars_bar', { action: 'play', indices: [0] }, s => assert.strictEqual(s.players.length, 2)],
+      ['scam_line', { action: 'invite', targetId: 'x' }, s => assert.strictEqual(s.players.length, 2)],
       ['fps_dm', { cmds: [{ seq: 1, fwd: 1, yaw: 0.4, pitch: 0 }] }, (s, cd) => assert.strictEqual(cd.fpsMode, 'fps_dm')],
       ['fps_gg', { cmds: [{ seq: 1, fwd: 1, yaw: 0.4, pitch: 0 }] }, (s, cd) => { assert.strictEqual(cd.fpsMode, 'fps_gg'); assert(Array.isArray(s.gl), 'GG gl'); }],
       ['fps_loot', { cmds: [{ seq: 1, fwd: 1, yaw: 0.4, pitch: 0 }] }, (s, cd) => { assert.strictEqual(cd.fpsMode, 'fps_loot'); assert(Array.isArray(s.g) && s.g.length > 0, 'Loot g'); }]
@@ -257,10 +259,7 @@ function assertJsLineLimits(dir) {
     if (ent.name === 'node_modules' || ent.name === '.git' || ent.name === 'vendor') continue;
     const full = path.join(dir, ent.name);
     if (ent.isDirectory()) assertJsLineLimits(full);
-    else if (ent.name.endsWith('.js')) {
-      const lines = fs.readFileSync(full, 'utf8').split(/\r?\n/).length;
-      assert(lines <= 300, `File ${full} exceeds 300 lines (${lines})`);
-    }
+    else if (ent.name.endsWith('.js')) assert(fs.readFileSync(full, 'utf8').split(/\r?\n/).length <= 300, `${full} > 300 lines`);
   }
 }
 
@@ -285,6 +284,7 @@ function assertJsLineLimits(dir) {
     runFootballTests();
     runMindLuckTests();
     runMarbleTests();
+    require('./verifyLiarsScam').runLiarsScamTests();
     await runP2pTests();
     await runSyncSplitTests();
     await testLiveServerAndWebSocket();

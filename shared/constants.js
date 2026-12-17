@@ -24,6 +24,8 @@
       require('./footballConfig'),
       require('./mindLuckConfig'),
       require('./marbleConfig'),
+      require('./liarsConfig'),
+      require('./scamConfig'),
       require('./gameModes')
     );
   } else {
@@ -51,15 +53,17 @@
       root.PencilFootballConfig,
       root.PencilMindLuckConfig,
       root.PencilMarbleConfig,
+      root.PencilLiarsConfig,
+      root.PencilScamConfig,
       root.PencilGameModes
     );
   }
-})(typeof self !== 'undefined' ? self : this, function (cfg, weaponsCore, weaponsExpanded, weaponsMore, physics, mapGen, autobattle, raceCfg, fallCourses, buckshotCfg, diceDropCfg, boardCfg, rouletteCfg, derbyCfg, randomFairness, fpsMaps, fpsCfg, fpsPhys, kothCfg, mkCfg, fbCfg, mindCfg, marbleCfg, gameModes) {
+})(typeof self !== 'undefined' ? self : this, function (cfg, weaponsCore, weaponsExpanded, weaponsMore, physics, mapGen, autobattle, raceCfg, fallCourses, buckshotCfg, diceDropCfg, boardCfg, rouletteCfg, derbyCfg, randomFairness, fpsMaps, fpsCfg, fpsPhys, kothCfg, mkCfg, fbCfg, mindCfg, marbleCfg, liarsCfg, scamCfg, gameModes) {
   'use strict';
 
   const WEAPONS = [...weaponsCore, ...weaponsExpanded, ...(weaponsMore || [])];
 
-  const APP_SYNC_TAG = 'r35';
+  const APP_SYNC_TAG = 'r36';
 
   function fnv32Hex(str) {
     let h = 2166136261;
@@ -107,6 +111,8 @@
     ...(fbCfg || {}),
     ...(mindCfg || {}),
     ...(marbleCfg || {}),
+    ...(liarsCfg || {}),
+    ...(scamCfg || {}),
     ...(gameModes || {})
   };
 });

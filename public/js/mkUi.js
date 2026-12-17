@@ -4,7 +4,7 @@
   const App = window.PencilApp;
   const { $, keys, state, escapeHtml, registerMode, renderVerdictShell, buildStandingsTable } = App;
 
-  let mLight = false, mHeavy = false, mSp1 = false, mSp2 = false, mJump = false;
+  let mLight = false, mHeavy = false, mSp1 = false, mSp2 = false, mJump = false, mGrab = false;
   let lastMkSentAt = 0, lastMkSig = '';
 
   function sendMkInput() {
@@ -13,13 +13,13 @@
     const jump = keys.has('KeyW') || keys.has('ArrowUp') || mJump;
     const crouch = keys.has('KeyS') || keys.has('ArrowDown');
     const block = keys.has('Space') || keys.has('ShiftLeft');
-    const hasEdge = mLight || mHeavy || mSp1 || mSp2 || mJump;
+    const hasEdge = mLight || mHeavy || mSp1 || mSp2 || mJump || mGrab;
     const sig = `${mx}:${jump ? 1 : 0}:${crouch ? 1 : 0}:${block ? 1 : 0}`;
     const now = performance.now();
     if (!hasEdge && sig === lastMkSig && now - lastMkSentAt < 65) return;
     lastMkSentAt = now; lastMkSig = sig;
-    App.send({ type: 'input', mx, jump, crouch, block, light: mLight, heavy: mHeavy, sp1: mSp1, sp2: mSp2 });
-    mLight = false; mHeavy = false; mSp1 = false; mSp2 = false; mJump = false;
+    App.send({ type: 'input', mx, jump, crouch, block, light: mLight, heavy: mHeavy, sp1: mSp1, sp2: mSp2, grab: mGrab });
+    mLight = false; mHeavy = false; mSp1 = false; mSp2 = false; mJump = false; mGrab = false;
   }
 
   function mountMkHud(bar) {
@@ -30,13 +30,15 @@
     }
     bar.innerHTML = `
       <div class="hud-pill"><b>A/D/W/S</b> Движ · <b>Пробел</b> Блок</div>
-      <button type="button" id="mkBtnL" class="button secondary" style="padding:7px 11px;font-size:12px;">[J/ЛКМ] Удар</button>
-      <button type="button" id="mkBtnH" class="button secondary" style="padding:7px 11px;font-size:12px;">[K/ПКМ] Тяжёлый</button>
-      <button type="button" id="mkBtn1" class="button" style="background:#0284c7;color:#fff;padding:7px 11px;font-size:12px;">[E] Спец 1</button>
-      <button type="button" id="mkBtn2" class="button" style="background:#ea580c;color:#fff;padding:7px 11px;font-size:12px;">[Q] Спец 2</button>
+      <button type="button" id="mkBtnL" class="button secondary" style="padding:7px 10px;font-size:12px;">[J/ЛКМ] Комбо</button>
+      <button type="button" id="mkBtnH" class="button secondary" style="padding:7px 10px;font-size:12px;">[K/ПКМ] Апперкот</button>
+      <button type="button" id="mkBtnG" class="button" style="background:#f59e0b;color:#fff;padding:7px 10px;font-size:12px;">[G/F] Захват</button>
+      <button type="button" id="mkBtn1" class="button" style="background:#0284c7;color:#fff;padding:7px 10px;font-size:12px;">[E] Спец 1</button>
+      <button type="button" id="mkBtn2" class="button" style="background:#ea580c;color:#fff;padding:7px 10px;font-size:12px;">[Q] Спец 2</button>
     `;
     $('mkBtnL').onclick = e => { mLight = true; e.currentTarget.blur(); };
     $('mkBtnH').onclick = e => { mHeavy = true; e.currentTarget.blur(); };
+    $('mkBtnG').onclick = e => { mGrab = true; e.currentTarget.blur(); };
     $('mkBtn1').onclick = e => { mSp1 = true; e.currentTarget.blur(); };
     $('mkBtn2').onclick = e => { mSp2 = true; e.currentTarget.blur(); };
   }
@@ -57,6 +59,10 @@
       $('mkBtn1').disabled = me.sp1Cd > 0;
       $('mkBtn2').textContent = me.sp2Cd > 0 ? `[Q] (${me.sp2Cd.toFixed(1)}с)` : me.sp2Name;
       $('mkBtn2').disabled = me.sp2Cd > 0;
+      if ($('mkBtnG')) {
+        $('mkBtnG').textContent = me.grabCd > 0 ? `[G] (${me.grabCd.toFixed(1)}с)` : '[G/F] Захват';
+        $('mkBtnG').disabled = me.grabCd > 0;
+      }
     }
     const bar = $('modeHudBar');
     if (bar && typeof document !== 'undefined' && snap.arenas && snap.arenas.length > 1) {
@@ -114,7 +120,7 @@
   }
 
   registerMode('mk_fight', {
-    onReset() { mLight = mHeavy = mSp1 = mSp2 = mJump = false; lastMkSentAt = 0; lastMkSig = ''; },
+    onReset() { mLight = mHeavy = mSp1 = mSp2 = mJump = mGrab = false; lastMkSentAt = 0; lastMkSig = ''; },
     onMessage(msg) {
       if (msg.type === 'match_countdown' && msg.spectatorIds) state.isSpectator = msg.spectatorIds.includes(state.myId);
     },
@@ -123,6 +129,7 @@
     onKeyDown(e) {
       if (e.code === 'KeyJ') { mLight = true; return true; }
       if (e.code === 'KeyK') { mHeavy = true; return true; }
+      if (e.code === 'KeyG' || e.code === 'KeyF') { mGrab = true; return true; }
       if (e.code === 'KeyE' || e.code === 'KeyU') { mSp1 = true; return true; }
       if (e.code === 'KeyQ' || e.code === 'KeyI') { mSp2 = true; return true; }
       if (e.code === 'KeyW' || e.code === 'ArrowUp') mJump = true;

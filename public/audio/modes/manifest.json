@@ -48,6 +48,15 @@
     "koth/koth_hit1.ogg",
     "koth/koth_hit2.ogg",
     "koth/koth_wave1.ogg",
+    "liars_bar/card_flip1.mp3",
+    "liars_bar/card_shuffle1.mp3",
+    "liars_bar/devil_laugh1.mp3",
+    "liars_bar/ko1.ogg",
+    "liars_bar/liar_call1.mp3",
+    "liars_bar/revolver_spin1.mp3",
+    "liars_bar/shot_blank1.ogg",
+    "liars_bar/shot_blank2.ogg",
+    "liars_bar/shot_live1.mp3",
     "marble_race/boom1.ogg",
     "marble_race/bumper1.ogg",
     "marble_race/bumper2.ogg",
@@ -83,6 +92,12 @@
     "race/ufo1.ogg",
     "roulette/bet_lock1.ogg",
     "roulette/chest_open1.ogg",
-    "roulette/wheel_tick1.ogg"
+    "roulette/wheel_tick1.ogg",
+    "scam_line/bet_lock1.ogg",
+    "scam_line/chat_pop1.mp3",
+    "scam_line/chest_open1.ogg",
+    "scam_line/phone_ring1.mp3",
+    "scam_line/sync_alarm1.mp3",
+    "scam_line/wheel_tick1.ogg"
   ]
 }

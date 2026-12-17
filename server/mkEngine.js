@@ -2,6 +2,7 @@
 
 const Shared = require('../shared/constants');
 const { MK_CONST, MK_FIGHTERS, MK_FIGHTERS_BY_ID, clamp } = Shared;
+const { handleFighterAttacks, stepFighterAtkHitbox } = require('./mkMoves');
 
 class MkEngine {
   constructor(matchInfo, opts = {}) {
@@ -27,9 +28,10 @@ class MkEngine {
       side, specId: spec.id, hat: spec.hat, spec, roundWins: 0,
       x: side === 0 ? 330 : 790, y: MK_CONST.FLOOR_Y, vx: 0, vy: 0,
       dir: side === 0 ? 1 : -1, hp: spec.hp, maxHp: spec.hp,
-      sp1Cd: 0, sp2Cd: 0, atkT: 0, atkKind: null, hitDone: false,
-      comboStep: 0, hitstunT: 0, frozenT: 0, blockT: 0, parryT: 0,
-      input: { mx: 0, jump: false, crouch: false, block: false, light: false, heavy: false, sp1: false, sp2: false },
+      sp1Cd: 0, sp2Cd: 0, grabCd: 0, atkT: 0, atkKind: null, hitDone: false,
+      hitConfirmed: false, chained: false, comboStep: 0, comboHits: 0, comboShowT: 0,
+      hitstunT: 0, frozenT: 0, grabbedT: 0, knockdownT: 0, blockT: 0, parryT: 0,
+      input: { mx: 0, jump: false, crouch: false, block: false, light: false, heavy: false, sp1: false, sp2: false, grab: false },
       botT: 0
     };
   }
@@ -39,7 +41,9 @@ class MkEngine {
     this.fighters.forEach((f, idx) => {
       f.x = idx === 0 ? 330 : 790; f.y = MK_CONST.FLOOR_Y; f.vx = 0; f.vy = 0;
       f.dir = idx === 0 ? 1 : -1; f.hp = f.maxHp;
-      f.sp1Cd = 0; f.sp2Cd = 0; f.atkT = 0; f.hitstunT = 0; f.frozenT = 0; f.parryT = 0;
+      f.sp1Cd = 0; f.sp2Cd = 0; f.grabCd = 0; f.atkT = 0; f.atkKind = null;
+      f.hitstunT = 0; f.frozenT = 0; f.grabbedT = 0; f.knockdownT = 0; f.parryT = 0;
+      f.comboHits = 0; f.comboShowT = 0; f.hitConfirmed = false; f.chained = false;
     });
     this.phase = 'ROUND_INTRO';
     this.phaseTimer = 1.1;
@@ -58,7 +62,8 @@ class MkEngine {
       light: Boolean(prev.light || inp.light),
       heavy: Boolean(prev.heavy || inp.heavy),
       sp1: Boolean(prev.sp1 || inp.sp1),
-      sp2: Boolean(prev.sp2 || inp.sp2)
+      sp2: Boolean(prev.sp2 || inp.sp2),
+      grab: Boolean(prev.grab || inp.grab)
     };
   }
 
@@ -68,12 +73,12 @@ class MkEngine {
   }
 
   _dealDamage(atk, def, dmg, kx, ky, stunSec, freezeSec = 0, label = '') {
-    const blocking = def.input.block && def.hitstunT <= 0 && def.frozenT <= 0 && def.atkT <= 0;
+    const blocking = def.input.block && def.hitstunT <= 0 && def.frozenT <= 0 && def.atkT <= 0 && def.grabbedT <= 0;
     if (blocking && def.parryT > 0) {
       atk.hitstunT = 0.55; atk.vx = -atk.dir * 260;
       this.events.push({ type: 'hit_block', x: def.x, y: def.y - 60 });
       this.fx.push({ kind: 'text', x: def.x, y: def.y - 125, text: 'ПАРИРОВАНИЕ!', col: '#38bdf8', ttl: 0.9 });
-      return;
+      return false;
     }
     const mult = blocking ? 0.2 : (atk.spec.dmgMult || 1);
     const deal = Math.max(1, Math.round(dmg * mult));
@@ -88,6 +93,7 @@ class MkEngine {
     this.events.push({ type: blocking ? 'hit_block' : 'hit', targetId: def.id, attackerId: atk.id, x: def.x, y: def.y - 60 });
     this.fx.push({ kind: blocking ? 'shield' : 'spark', x: def.x, y: def.y - 62, col: blocking ? '#38bdf8' : '#f97316', dir: atk.dir, ttl: 0.28 });
     this.fx.push({ kind: 'text', x: def.x, y: def.y - 115, text: blocking ? `БЛОК -${deal}` : (label || `-${deal}!`), col: blocking ? '#38bdf8' : '#ef4444', ttl: 0.75 });
+    return !blocking;
   }
 
   _triggerSkill(f, fo, slot) {
@@ -122,16 +128,26 @@ class MkEngine {
   _stepBot(b, fo, dt) {
     b.botT -= dt;
     if (b.botT > 0) return;
-    b.botT = 0.14 + Math.random() * 0.14;
+    b.botT = 0.12 + Math.random() * 0.13;
     const dist = Math.abs(fo.x - b.x);
-    b.input = { mx: 0, jump: false, crouch: false, block: false, light: false, heavy: false, sp1: false, sp2: false };
-    if (fo.atkT > 0 && dist < 115 && Math.random() < 0.45) { b.input.block = true; return; }
-    if (dist > 110) b.input.mx = fo.x > b.x ? 1 : -1;
-    if (dist > 210 && b.sp1Cd <= 0 && Math.random() < 0.4) { b.input.sp1 = true; return; }
-    if (dist > 150 && b.sp2Cd <= 0 && Math.random() < 0.32) { b.input.sp2 = true; return; }
-    if (dist < 108) {
-      if (Math.random() < 0.62) b.input.light = true; else b.input.heavy = true;
-    } else if (Math.random() < 0.18) { b.input.jump = true; }
+    b.input = { mx: 0, jump: false, crouch: false, block: false, light: false, heavy: false, sp1: false, sp2: false, grab: false };
+    if (b.atkT > 0 && b.hitConfirmed && dist < 125) {
+      if (b.atkKind === 'l1') b.input.light = true;
+      else if (Math.random() < 0.55) b.input.heavy = true; else b.input.light = true;
+      return;
+    }
+    if (fo.input && fo.input.block && dist < 85 && b.grabCd <= 0 && Math.random() < 0.6) { b.input.grab = true; return; }
+    if (fo.atkT > 0 && dist < 115 && Math.random() < 0.42) { b.input.block = true; return; }
+    if (dist > 106) b.input.mx = fo.x > b.x ? 1 : -1;
+    if (dist > 200 && b.sp1Cd <= 0 && Math.random() < 0.38) { b.input.sp1 = true; return; }
+    if (dist > 145 && b.sp2Cd <= 0 && Math.random() < 0.3) { b.input.sp2 = true; return; }
+    if (dist < 105) {
+      const r = Math.random();
+      if (r < 0.55) b.input.light = true;
+      else if (r < 0.80) b.input.heavy = true;
+      else if (r < 0.92 && b.grabCd <= 0) b.input.grab = true;
+      else { b.input.crouch = true; b.input.heavy = true; }
+    } else if (Math.random() < 0.16) { b.input.jump = true; }
   }
 
   step(dt) {
@@ -159,44 +175,39 @@ class MkEngine {
     const [a, b] = this.fighters;
     const pairs = [[a, b], [b, a]];
     pairs.forEach(([f, fo]) => {
-      f.sp1Cd = Math.max(0, f.sp1Cd - dt); f.sp2Cd = Math.max(0, f.sp2Cd - dt);
+      f.sp1Cd = Math.max(0, f.sp1Cd - dt); f.sp2Cd = Math.max(0, f.sp2Cd - dt); f.grabCd = Math.max(0, f.grabCd - dt);
       f.hitstunT = Math.max(0, f.hitstunT - dt); f.frozenT = Math.max(0, f.frozenT - dt);
-      f.parryT = Math.max(0, f.parryT - dt);
+      f.grabbedT = Math.max(0, f.grabbedT - dt); f.knockdownT = Math.max(0, f.knockdownT - dt);
+      f.parryT = Math.max(0, f.parryT - dt); f.comboShowT = Math.max(0, f.comboShowT - dt);
       if (f.atkT > 0) f.atkT = Math.max(0, f.atkT - dt);
+      if (f.comboShowT <= 0 && fo.hitstunT <= 0 && fo.y >= MK_CONST.FLOOR_Y - 2) f.comboHits = 0;
       if (f.isBot || f.disconnected) this._stepBot(f, fo, dt);
 
-      const busy = f.hitstunT > 0 || f.frozenT > 0;
-      if (!busy && f.atkT <= 0) {
-        f.dir = fo.x >= f.x ? 1 : -1;
-        if (f.input.block) {
+      const busy = f.hitstunT > 0 || f.frozenT > 0 || f.grabbedT > 0 || f.knockdownT > 0;
+      if (!busy) {
+        if (f.atkT <= 0) f.dir = fo.x >= f.x ? 1 : -1;
+        if (f.atkT <= 0 && f.input.block) {
           if (f.blockT <= 0) f.parryT = 0.18;
           f.blockT += dt; f.vx *= 0.8;
         } else {
-          f.blockT = 0;
-          f.vx = f.input.mx * f.spec.speed;
-          if (f.input.jump && f.y >= MK_CONST.FLOOR_Y - 1) f.vy = MK_CONST.JUMP_VEL;
-          if (f.input.sp1 && f.sp1Cd <= 0) this._triggerSkill(f, fo, 1);
-          else if (f.input.sp2 && f.sp2Cd <= 0) this._triggerSkill(f, fo, 2);
-          else if (f.input.heavy) { f.atkKind = 'heavy'; f.atkT = 0.36; f.hitDone = false; this.fx.push({ kind: 'slash', x: f.x + f.dir * 36, y: f.y - 65, dir: f.dir, col: '#f97316', heavy: true, ttl: 0.24 }); }
-          else if (f.input.light) { f.comboStep = (f.comboStep + 1) % 3; f.atkKind = 'light'; f.atkT = 0.22; f.hitDone = false; this.fx.push({ kind: 'slash', x: f.x + f.dir * 32, y: f.y - 62, dir: f.dir, col: '#fde047', ttl: 0.16 }); }
+          if (f.atkT <= 0) {
+            f.blockT = 0;
+            f.vx = f.input.mx * f.spec.speed;
+            if (f.input.jump && f.y >= MK_CONST.FLOOR_Y - 1) f.vy = MK_CONST.JUMP_VEL;
+          } else {
+            f.vx *= Math.pow(0.22, dt);
+          }
+          handleFighterAttacks(this, f, fo, (a, b, slot) => this._triggerSkill(a, b, slot));
         }
       } else {
         f.vx *= Math.pow(0.08, dt);
       }
-      if (f.atkT > 0 && !f.hitDone && f.atkT <= 0.26 && ['light', 'heavy', 'slide', 'rush', 'air_kick', 'teleport'].includes(f.atkKind)) {
-        const reach = f.atkKind === 'heavy' ? 124 : 106;
-        const inFront = (fo.x - f.x) * f.dir >= -28;
-        if (inFront && Math.abs(fo.x - f.x) <= reach && Math.abs(fo.y - f.y) <= 88) {
-          f.hitDone = true;
-          const isH = f.atkKind !== 'light';
-          this._dealDamage(f, fo, isH ? 15 : 9, f.dir * (isH ? 340 : 175), isH ? -280 : -85, isH ? 0.34 : 0.2);
-        }
-      }
-      f.vy += MK_CONST.GRAVITY * dt;
+      stepFighterAtkHitbox(this, f, fo, (a, b, d, kx, ky, st, fr, lb) => this._dealDamage(a, b, d, kx, ky, st, fr, lb));
+      if (f.grabbedT <= 0) f.vy += MK_CONST.GRAVITY * dt;
       f.x = clamp(f.x + f.vx * dt, MK_CONST.LEFT_X, MK_CONST.RIGHT_X);
       f.y += f.vy * dt;
       if (f.y >= MK_CONST.FLOOR_Y) { f.y = MK_CONST.FLOOR_Y; f.vy = 0; }
-      f.input.light = false; f.input.heavy = false; f.input.sp1 = false; f.input.sp2 = false; f.input.jump = false;
+      f.input.light = false; f.input.heavy = false; f.input.sp1 = false; f.input.sp2 = false; f.input.jump = false; f.input.grab = false;
     });
 
     this.projectiles = this.projectiles.filter(pr => {
@@ -240,9 +251,11 @@ class MkEngine {
       fighters: this.fighters.map(f => ({
         id: f.id, name: f.name, color: f.color, specId: f.specId, hat: f.hat,
         x: Math.round(f.x), y: Math.round(f.y), vx: Math.round(f.vx), vy: Math.round(f.vy), dir: f.dir, hp: f.hp, maxHp: f.maxHp,
-        roundWins: f.roundWins, sp1Cd: Number(f.sp1Cd.toFixed(1)), sp2Cd: Number(f.sp2Cd.toFixed(1)),
+        roundWins: f.roundWins, sp1Cd: Number(f.sp1Cd.toFixed(1)), sp2Cd: Number(f.sp2Cd.toFixed(1)), grabCd: Number(f.grabCd.toFixed(1)),
         atkKind: f.atkT > 0 ? f.atkKind : null, atkT: Number(f.atkT.toFixed(2)), comboStep: f.comboStep,
-        hitstunOn: f.hitstunT > 0, parryOn: f.parryT > 0, blocking: Boolean(f.input.block && f.hitstunT <= 0 && f.frozenT <= 0),
+        comboHits: f.comboHits, comboShow: f.comboShowT > 0,
+        hitstunOn: f.hitstunT > 0, grabbed: f.grabbedT > 0, knockdown: f.knockdownT > 0, parryOn: f.parryT > 0,
+        blocking: Boolean(f.input.block && f.hitstunT <= 0 && f.frozenT <= 0 && f.grabbedT <= 0),
         frozen: f.frozenT > 0, stunned: f.hitstunT > 0, crouch: Boolean(f.input.crouch && f.y >= MK_CONST.FLOOR_Y - 1),
         sp1Name: f.spec.sp1.name, sp2Name: f.spec.sp2.name
       })),

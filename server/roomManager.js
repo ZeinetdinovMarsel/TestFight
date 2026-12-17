@@ -18,6 +18,8 @@ require('./mkSeries');
 require('./footballSeries');
 require('./mindLuckSeries');
 require('./marbleSeries');
+require('./liarsSeries');
+require('./scamSeries');
 require('./fpsSeries');
 require('./kothSeries');
 

@@ -101,6 +101,20 @@ function runMkFightTests() {
   eng.step(0.033); eng.step(0.033);
   assert(eng.fighters[1].hp < hpBeforeEdge, 'Edge-latched attack must survive follow-up idle input packet');
 
+  // Verify L1 -> L2 -> Uppercut combo chain + Grab beats Block suplex throw
+  eng.hitstopT = 0; eng.fighters.forEach(f => { f.atkT = 0; f.atkKind = null; f.hitstunT = 0; f.knockdownT = 0; f.grabbedT = 0; f.hitConfirmed = false; f.chained = false; f.comboHits = 0; f.y = Shared.MK_CONST.FLOOR_Y; f.vx = 0; f.vy = 0; f.input = { mx: 0 }; });
+  eng.fighters[0].x = 500; eng.fighters[1].x = 560;
+  eng.setInput('a1', { light: true }); eng.step(0.04);
+  eng.setInput('a1', { heavy: true });
+  for (let s = 0; s < 8; s++) eng.step(0.035);
+  assert(eng.fighters[0].comboHits >= 2 && eng.fighters[1].vy < -200, 'Light->Heavy cancel must chain 2+ combo & launch enemy');
+  eng.fighters[0].x = 500; eng.fighters[0].y = Shared.MK_CONST.FLOOR_Y; eng.fighters[0].atkT = 0; eng.fighters[0].grabCd = 0;
+  eng.fighters[1].x = 550; eng.fighters[1].y = Shared.MK_CONST.FLOOR_Y; eng.fighters[1].hitstunT = 0; eng.fighters[1].knockdownT = 0;
+  eng.setInput('b1', { block: true }); eng.setInput('a1', { grab: true });
+  const hpBeforeGrab = eng.fighters[1].hp;
+  for (let s = 0; s < 16; s++) eng.step(0.035);
+  assert(eng.fighters[1].hp <= hpBeforeGrab - 15, 'Grab must defeat active block and deal full throw slam damage');
+
   // Complete full Best-of-3 match cleanly
   const botMatch = new MkEngine({
     pA: { id: 'm1', name: 'M1', color: '#111', mkFighterId: 'raiden', seed: 1, isBot: true },
@@ -117,7 +131,7 @@ function runMkFightTests() {
   const els = {
     modeHudBar: { innerHTML: '', classList: { toggle: noop }, appendChild: noop },
     hudMyStats: { textContent: '' }, hudPhaseBadge: { textContent: '', classList: { remove: noop } },
-    mkBtnL: {}, mkBtnH: {}, mkBtn1: { disabled: false, textContent: '' }, mkBtn2: { disabled: false, textContent: '' }
+    mkBtnL: {}, mkBtnH: {}, mkBtnG: { disabled: false, textContent: '' }, mkBtn1: { disabled: false, textContent: '' }, mkBtn2: { disabled: false, textContent: '' }
   };
   const sbx = {
     document: { createElement: () => ({ id: '', style: {}, dataset: {}, innerHTML: '', querySelectorAll: () => [] }) },
@@ -135,6 +149,7 @@ function runMkFightTests() {
   vm.createContext(sbx);
   const root = path.resolve(__dirname, '..');
   vm.runInContext(fs.readFileSync(path.join(root, 'public/js/drawMkFx.js'), 'utf8'), sbx);
+  vm.runInContext(fs.readFileSync(path.join(root, 'public/js/drawMkWarrior.js'), 'utf8'), sbx);
   vm.runInContext(fs.readFileSync(path.join(root, 'public/js/drawMkFight.js'), 'utf8'), sbx);
   vm.runInContext(fs.readFileSync(path.join(root, 'public/js/mkUi.js'), 'utf8'), sbx);
   const snap = { ...botMatch.getSnapshot(), arenaIdx: 0, totalArenas: 2, arenas: [{ idx: 0, phase: 'FIGHT', aName: 'M1', bName: 'M2', aHp: 80, bHp: 60 }, { idx: 1, phase: 'FINISHED', aName: 'X', bName: 'Y', winnerName: 'X' }], bracket: br3.getSummary() };

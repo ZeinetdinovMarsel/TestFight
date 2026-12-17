@@ -92,7 +92,7 @@
       tone(980, 1280, 0.035, 'square', 0.065);
     },
     shotLive() {
-      if (playCs('w_4', 0.78) || playMode('shot_live', 0.8)) return;
+      if (playMode('shot_live', 0.8) || playCs('w_4', 0.78)) return;
       SFX.boom();
     },
     chestOpen() { if (!playMode('chest_open', 0.74)) chord([523, 659, 784, 1046], 0.13, 'triangle', 0.075, 65); },
@@ -133,6 +133,7 @@
       if (playMode('koth_fire', 0.72)) return;
       if (w === 'bomb_gl') { subThump(175, 58, 0.14, 0.15); noiseBurst(0.08, 460, 0.10); return; }
       SFX.whiff();
-    }
+    },
+    modeClip(key, vol = 0.68) { return playMode(key, vol); }
   });
 })();
