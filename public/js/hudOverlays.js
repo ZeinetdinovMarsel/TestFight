@@ -10,14 +10,16 @@
     App.updateRoundHudBadge();
     const modeId = snap.mode || state.gameMode;
     const isAuto = modeId === 'autobattle';
-    const isTimedPhase = typeof snap.phaseLeft === 'number' && !snap.timeLeft;
+    const timedVal = typeof snap.phaseLeft === 'number' ? snap.phaseLeft : (typeof snap.phaseTimer === 'number' ? snap.phaseTimer : null);
+    const isTimedPhase = timedVal !== null && !Number.isFinite(snap.timeLeft);
     const driver = App.getModeDriver && App.getModeDriver(modeId);
     const timerEl = $('hudTimer');
     if (timerEl) {
       if (driver && driver.formatHudTimer) timerEl.textContent = driver.formatHudTimer(snap);
       else {
-        timerEl.textContent = isTimedPhase ? ` ${Math.ceil(snap.phaseLeft || 0)}с` : ` ${formatTime(isAuto ? snap.roundTimeLeft : snap.timeLeft)}`;
-        timerEl.classList.toggle('hot', Boolean((isTimedPhase && (snap.phaseLeft || 0) <= 1.6) || (!isAuto && !isTimedPhase && (snap.hotTime || snap.phase === 'OVERTIME'))));
+        const rawSec = isAuto ? (snap.roundTimeLeft || 0) : (snap.timeLeft || 0);
+        timerEl.textContent = isTimedPhase ? `${Math.max(0, Math.ceil(timedVal))}с` : formatTime(rawSec);
+        timerEl.classList.toggle('hot', Boolean((isTimedPhase && timedVal <= 1.6) || (!isAuto && !isTimedPhase && (snap.hotTime || snap.phase === 'OVERTIME'))));
       }
     }
     if (driver && driver.updateHud) driver.updateHud(snap, $('modeHudBar'));

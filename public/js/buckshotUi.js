@@ -140,6 +140,7 @@
       }
     },
     getRoundBadge(snap) { return snap ? `Камера ${snap.round}/${snap.roundsTotal}` : ''; },
+    formatHudTimer(snap) { return `${Math.max(0, Math.ceil((snap && snap.phaseTimer) || 0))}с`; },
     mountHud: mountBuckshotHud,
     updateHud: updateBuckshotHud,
     renderGameOverHtml: renderBuckshotGameOverHtml

@@ -2,9 +2,9 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Тетрадный Замес — Кто заказывает?</title>
-  <link rel="stylesheet" href="style.css?v=r37">
+  <link rel="stylesheet" href="style.css?v=r38">
 </head>
 <body>
   <div class="page" id="appRoot">
@@ -229,17 +229,50 @@
           <div class="mini-board" id="miniBoard"></div>
         </div>
 
-        <!-- Mobile Touch Controls (auto-shown on touch input) -->
-        <div id="touchLayer" class="touch-layer hidden">
-          <div id="touchMoveZone" class="touch-stick-zone left">
-            <div class="touch-base" id="moveBase"><div class="touch-knob" id="moveKnob"></div></div>
+        <!-- Mobile Touch Controls (auto-shown on touch/mobile input) -->
+        <div id="touchLayer" class="touch-layer hidden" data-touch-group="arena">
+          <div id="touchLookZone" class="touch-look-zone hidden" title="Поворот камеры свайпом">КАМЕРА</div>
+          <div class="touch-left-dock">
+            <div id="touchMoveZone" class="touch-stick-zone left">
+              <div class="touch-base" id="moveBase"><div class="touch-knob" id="moveKnob"></div></div>
+            </div>
           </div>
-          <div id="touchAimZone" class="touch-stick-zone right">
-            <div class="touch-base aim-base" id="aimBase"><div class="touch-knob aim-knob" id="aimKnob">ОГОНЬ</div></div>
+          <div class="touch-right-dock">
+            <div id="touchAimZone" class="touch-stick-zone right">
+              <div class="touch-base aim-base" id="aimBase"><div class="touch-knob aim-knob" id="aimKnob">ОГОНЬ</div></div>
+            </div>
+            <div class="touch-btn-grid">
+              <button type="button" id="btnTouchDash" class="touch-pad-btn touch-blue" data-touch-modes="arena,fallguys,dice,koth,mk">РЫВОК</button>
+              <button type="button" id="btnTouchSpecial" class="touch-pad-btn touch-amber" data-touch-modes="arena,fallguys,koth,mk">СКИЛЛ</button>
+              <button type="button" id="btnTouchReflect" class="touch-pad-btn touch-violet" data-touch-modes="arena,koth,mk">ЩИТ</button>
+              <button type="button" id="btnTouchKothDash" class="touch-pad-btn touch-red" data-touch-modes="koth">ТАРАН</button>
+
+              <button type="button" id="btnRaceGas" class="touch-pad-btn touch-green touch-tall" data-touch-modes="race">ГАЗ</button>
+              <button type="button" id="btnRaceDrift" class="touch-pad-btn touch-blue" data-touch-modes="race">ДРИФТ</button>
+              <button type="button" id="btnRaceBrake" class="touch-pad-btn touch-red" data-touch-modes="race">ТОРМ</button>
+              <button type="button" id="btnRaceNitro" class="touch-pad-btn touch-violet" data-touch-modes="race">НИТРО</button>
+              <button type="button" id="btnRaceItem" class="touch-pad-btn touch-amber" data-touch-modes="race">ПРЕДМ</button>
+              <button type="button" id="btnRaceSkill" class="touch-pad-btn touch-slate" data-touch-modes="race">СКИЛЛ</button>
+
+              <button type="button" id="btnMkHeavy" class="touch-pad-btn touch-red" data-touch-modes="mk">АППЕР</button>
+              <button type="button" id="btnMkGrab" class="touch-pad-btn touch-amber" data-touch-modes="mk">ЗАХВ</button>
+              <button type="button" id="btnMkSp1" class="touch-pad-btn touch-blue" data-touch-modes="mk">СПЕЦ 1</button>
+              <button type="button" id="btnMkSp2" class="touch-pad-btn touch-violet" data-touch-modes="mk">СПЕЦ 2</button>
+
+              <button type="button" id="btnFbKnife" class="touch-pad-btn touch-red" data-touch-modes="football">НОЖ</button>
+              <button type="button" id="btnFbGun" class="touch-pad-btn touch-slate" data-touch-modes="football">СТВОЛ</button>
+              <button type="button" id="btnFbEgo" class="touch-pad-btn touch-amber" data-touch-modes="football">ЭГО</button>
+
+              <button type="button" id="btnFpsFire" class="touch-pad-btn touch-red touch-tall" data-touch-modes="fps">ОГОНЬ</button>
+              <button type="button" id="btnFpsJump" class="touch-pad-btn touch-blue" data-touch-modes="fps">ПРЫЖ</button>
+              <button type="button" id="btnFpsAct" class="touch-pad-btn touch-amber" data-touch-modes="fps">C4</button>
+              <button type="button" id="btnFpsReload" class="touch-pad-btn touch-slate" data-touch-modes="fps">ПЕРЕЗ</button>
+              <button type="button" id="btnFpsZoom" class="touch-pad-btn touch-violet" data-touch-modes="fps">ЗУМ</button>
+              <button type="button" id="btnFpsSwap" class="touch-pad-btn touch-slate" data-touch-modes="fps">ОРУЖ</button>
+              <button type="button" id="btnFpsNade" class="touch-pad-btn touch-green" data-touch-modes="fps">ГРАН</button>
+              <button type="button" id="btnFpsBuy" class="touch-pad-btn touch-green" data-touch-modes="fps">МАГАЗ</button>
+            </div>
           </div>
-          <button type="button" id="btnTouchSpecial" class="touch-skill-btn touch-e">E</button>
-          <button type="button" id="btnTouchReflect" class="touch-skill-btn touch-q">Q</button>
-          <button type="button" id="btnTouchDash" class="touch-dash-btn">РЫВОК</button>
         </div>
       </div>
 
@@ -365,135 +398,136 @@
     </div>
   </div>
 
-  <script src="/shared/arenaConfig.js?v=r37"></script>
-  <script src="/shared/weaponsCore.js?v=r37"></script>
-  <script src="/shared/weaponsExpanded.js?v=r37"></script>
-  <script src="/shared/weaponsMore.js?v=r37"></script>
-  <script src="/shared/physics.js?v=r37"></script>
-  <script src="/shared/mapGenerator.js?v=r37"></script>
-  <script src="/shared/autobattleRoles.js?v=r37"></script>
-  <script src="/shared/raceKarts.js?v=r37"></script>
-  <script src="/shared/raceTracks.js?v=r37"></script>
-  <script src="/shared/raceConfig.js?v=r37"></script>
-  <script src="/shared/fallguysExtraCourses.js?v=r37"></script>
-  <script src="/shared/fallguysMoreCourses.js?v=r37"></script>
-  <script src="/shared/fallguysGenChunks.js?v=r37"></script>
-  <script src="/shared/fallguysGenerator.js?v=r37"></script>
-  <script src="/shared/fallguysCourses.js?v=r37"></script>
-  <script src="/shared/buckshotConfig.js?v=r37"></script>
-  <script src="/shared/diceDropConfig.js?v=r37"></script>
-  <script src="/shared/boardConfig.js?v=r37"></script>
-  <script src="/shared/rouletteConfig.js?v=r37"></script>
-  <script src="/shared/derbyConfig.js?v=r37"></script>
-  <script src="/shared/randomFairness.js?v=r37"></script>
-  <script src="/shared/fpsMaps.js?v=r37"></script>
-  <script src="/shared/fpsConfig.js?v=r37"></script>
-  <script src="/shared/fpsPhysics.js?v=r37"></script>
-  <script src="/shared/kothConfig.js?v=r37"></script>
-  <script src="/shared/mkConfig.js?v=r37"></script>
-  <script src="/shared/footballConfig.js?v=r37"></script>
-  <script src="/shared/mindLuckConfig.js?v=r37"></script>
-  <script src="/shared/marbleConfig.js?v=r37"></script>
-  <script src="/shared/liarsConfig.js?v=r37"></script>
-  <script src="/shared/scamConfig.js?v=r37"></script>
-  <script src="/shared/fpsGameModes.js?v=r37"></script>
-  <script src="/shared/partyGameModes.js?v=r37"></script>
-  <script src="/shared/gameModes.js?v=r37"></script>
-  <script src="/shared/constants.js?v=r37"></script>
-  <script src="js/appState.js?v=r37"></script>
-  <script src="js/sketchIcons.js?v=r37"></script>
-  <script src="js/sound.js?v=r37"></script>
-  <script src="js/raceAudio.js?v=r37"></script>
-  <script src="js/sketchEngine.js?v=r37"></script>
-  <script src="js/drawWeapons.js?v=r37"></script>
-  <script src="js/drawProjectiles.js?v=r37"></script>
-  <script src="js/drawWorld.js?v=r37"></script>
-  <script src="js/drawActors.js?v=r37"></script>
-  <script src="js/drawAutoZones.js?v=r37"></script>
-  <script src="js/drawAutobattle.js?v=r37"></script>
-  <script src="js/drawRaceDecor.js?v=r37"></script>
-  <script src="js/drawRaceTrack.js?v=r37"></script>
-  <script src="js/drawRaceEvents.js?v=r37"></script>
-  <script src="js/drawCarBodies.js?v=r37"></script>
-  <script src="js/drawKartModels.js?v=r37"></script>
-  <script src="js/drawRaceActors.js?v=r37"></script>
-  <script src="js/drawFallGeo25D.js?v=r37"></script>
-  <script src="js/drawFallWorld.js?v=r37"></script>
-  <script src="js/drawFallTraps.js?v=r37"></script>
-  <script src="js/drawFallActors.js?v=r37"></script>
-  <script src="js/drawBuckshotFx.js?v=r37"></script>
-  <script src="js/drawBuckshot.js?v=r37"></script>
-  <script src="js/drawDiceDrop.js?v=r37"></script>
-  <script src="js/drawBoard.js?v=r37"></script>
-  <script src="js/drawRoulette.js?v=r37"></script>
-  <script src="js/drawDerbyRacers.js?v=r37"></script>
-  <script src="js/drawDerby.js?v=r37"></script>
-  <script src="js/drawMkFx.js?v=r37"></script>
-  <script src="js/drawMkWarrior.js?v=r37"></script>
-  <script src="js/drawMkFight.js?v=r37"></script>
-  <script src="js/drawFootballFx.js?v=r37"></script>
-  <script src="js/drawFootball.js?v=r37"></script>
-  <script src="js/drawMindLuck.js?v=r37"></script>
-  <script src="js/drawMarbleTraps.js?v=r37"></script>
-  <script src="js/drawMarbleTrack.js?v=r37"></script>
-  <script src="js/drawMarbleActors.js?v=r37"></script>
-  <script src="js/drawLiarsBar.js?v=r37"></script>
-  <script src="js/drawScamLine.js?v=r37"></script>
-  <script src="js/fpsAudio.js?v=r37"></script>
-  <script src="js/modeAudio.js?v=r37"></script>
-  <script src="js/partyAudio.js?v=r37"></script>
-  <script src="js/fpsNetcode.js?v=r37"></script>
-  <script src="js/fpsTextures.js?v=r37"></script>
-  <script src="js/fpsSoldiers.js?v=r37"></script>
-  <script src="js/fpsFx.js?v=r37"></script>
-  <script src="js/fpsSprites.js?v=r37"></script>
-  <script src="js/fpsRaycast.js?v=r37"></script>
-  <script src="js/fpsViewmodels.js?v=r37"></script>
-  <script src="js/fpsHud.js?v=r37"></script>
-  <script src="js/fpsBuyMenu.js?v=r37"></script>
-  <script src="js/modeRegistry.js?v=r37"></script>
-  <script src="js/weaponLobby.js?v=r37"></script>
-  <script src="js/arenaUi.js?v=r37"></script>
-  <script src="js/autobattleUi.js?v=r37"></script>
-  <script src="js/raceUi.js?v=r37"></script>
-  <script src="js/fallUi.js?v=r37"></script>
-  <script src="js/buckshotUi.js?v=r37"></script>
-  <script src="js/diceDropUi.js?v=r37"></script>
-  <script src="js/boardUi.js?v=r37"></script>
-  <script src="js/rouletteUi.js?v=r37"></script>
-  <script src="js/derbyUi.js?v=r37"></script>
-  <script src="js/fpsUi.js?v=r37"></script>
-  <script src="js/kothUi.js?v=r37"></script>
-  <script src="js/mkUi.js?v=r37"></script>
-  <script src="js/footballUi.js?v=r37"></script>
-  <script src="js/mindLuckUi.js?v=r37"></script>
-  <script src="js/marbleUi.js?v=r37"></script>
-  <script src="js/liarsUi.js?v=r37"></script>
-  <script src="js/scamUi.js?v=r37"></script>
-  <script src="js/autobattleLobby.js?v=r37"></script>
-  <script src="js/raceLobby.js?v=r37"></script>
-  <script src="js/mkLobby.js?v=r37"></script>
-  <script src="js/fpsLobby.js?v=r37"></script>
-  <script src="js/colorPicker.js?v=r37"></script>
-  <script src="js/lobbyUi.js?v=r37"></script>
-  <script src="js/hudOverlays.js?v=r37"></script>
-  <script src="js/eventsSync.js?v=r37"></script>
-  <script src="js/p2pCodec.js?v=r37"></script>
-  <script src="js/p2pRequire.js?v=r37"></script>
-  <script src="js/p2pHost.js?v=r37"></script>
-  <script src="js/p2pClient.js?v=r37"></script>
-  <script src="js/p2pLobby.js?v=r37"></script>
-  <script src="js/network.js?v=r37"></script>
-  <script src="js/inputControls.js?v=r37"></script>
+  <script src="/shared/arenaConfig.js?v=r38"></script>
+  <script src="/shared/weaponsCore.js?v=r38"></script>
+  <script src="/shared/weaponsExpanded.js?v=r38"></script>
+  <script src="/shared/weaponsMore.js?v=r38"></script>
+  <script src="/shared/physics.js?v=r38"></script>
+  <script src="/shared/mapGenerator.js?v=r38"></script>
+  <script src="/shared/autobattleRoles.js?v=r38"></script>
+  <script src="/shared/raceKarts.js?v=r38"></script>
+  <script src="/shared/raceTracks.js?v=r38"></script>
+  <script src="/shared/raceConfig.js?v=r38"></script>
+  <script src="/shared/fallguysExtraCourses.js?v=r38"></script>
+  <script src="/shared/fallguysMoreCourses.js?v=r38"></script>
+  <script src="/shared/fallguysGenChunks.js?v=r38"></script>
+  <script src="/shared/fallguysGenerator.js?v=r38"></script>
+  <script src="/shared/fallguysCourses.js?v=r38"></script>
+  <script src="/shared/buckshotConfig.js?v=r38"></script>
+  <script src="/shared/diceDropConfig.js?v=r38"></script>
+  <script src="/shared/boardConfig.js?v=r38"></script>
+  <script src="/shared/rouletteConfig.js?v=r38"></script>
+  <script src="/shared/derbyConfig.js?v=r38"></script>
+  <script src="/shared/randomFairness.js?v=r38"></script>
+  <script src="/shared/fpsMaps.js?v=r38"></script>
+  <script src="/shared/fpsConfig.js?v=r38"></script>
+  <script src="/shared/fpsPhysics.js?v=r38"></script>
+  <script src="/shared/kothConfig.js?v=r38"></script>
+  <script src="/shared/mkConfig.js?v=r38"></script>
+  <script src="/shared/footballConfig.js?v=r38"></script>
+  <script src="/shared/mindLuckConfig.js?v=r38"></script>
+  <script src="/shared/marbleConfig.js?v=r38"></script>
+  <script src="/shared/liarsConfig.js?v=r38"></script>
+  <script src="/shared/scamConfig.js?v=r38"></script>
+  <script src="/shared/fpsGameModes.js?v=r38"></script>
+  <script src="/shared/partyGameModes.js?v=r38"></script>
+  <script src="/shared/gameModes.js?v=r38"></script>
+  <script src="/shared/constants.js?v=r38"></script>
+  <script src="js/appState.js?v=r38"></script>
+  <script src="js/sketchIcons.js?v=r38"></script>
+  <script src="js/sound.js?v=r38"></script>
+  <script src="js/raceAudio.js?v=r38"></script>
+  <script src="js/sketchEngine.js?v=r38"></script>
+  <script src="js/drawWeapons.js?v=r38"></script>
+  <script src="js/drawProjectiles.js?v=r38"></script>
+  <script src="js/drawWorld.js?v=r38"></script>
+  <script src="js/drawActors.js?v=r38"></script>
+  <script src="js/drawAutoZones.js?v=r38"></script>
+  <script src="js/drawAutobattle.js?v=r38"></script>
+  <script src="js/drawRaceDecor.js?v=r38"></script>
+  <script src="js/drawRaceTrack.js?v=r38"></script>
+  <script src="js/drawRaceEvents.js?v=r38"></script>
+  <script src="js/drawCarBodies.js?v=r38"></script>
+  <script src="js/drawKartModels.js?v=r38"></script>
+  <script src="js/drawRaceActors.js?v=r38"></script>
+  <script src="js/drawFallGeo25D.js?v=r38"></script>
+  <script src="js/drawFallWorld.js?v=r38"></script>
+  <script src="js/drawFallTraps.js?v=r38"></script>
+  <script src="js/drawFallActors.js?v=r38"></script>
+  <script src="js/drawBuckshotFx.js?v=r38"></script>
+  <script src="js/drawBuckshot.js?v=r38"></script>
+  <script src="js/drawDiceDrop.js?v=r38"></script>
+  <script src="js/drawBoard.js?v=r38"></script>
+  <script src="js/drawRoulette.js?v=r38"></script>
+  <script src="js/drawDerbyRacers.js?v=r38"></script>
+  <script src="js/drawDerby.js?v=r38"></script>
+  <script src="js/drawMkFx.js?v=r38"></script>
+  <script src="js/drawMkWarrior.js?v=r38"></script>
+  <script src="js/drawMkFight.js?v=r38"></script>
+  <script src="js/drawFootballFx.js?v=r38"></script>
+  <script src="js/drawFootball.js?v=r38"></script>
+  <script src="js/drawMindLuck.js?v=r38"></script>
+  <script src="js/drawMarbleTraps.js?v=r38"></script>
+  <script src="js/drawMarbleTrack.js?v=r38"></script>
+  <script src="js/drawMarbleActors.js?v=r38"></script>
+  <script src="js/drawLiarsBar.js?v=r38"></script>
+  <script src="js/drawScamLine.js?v=r38"></script>
+  <script src="js/fpsAudio.js?v=r38"></script>
+  <script src="js/modeAudio.js?v=r38"></script>
+  <script src="js/partyAudio.js?v=r38"></script>
+  <script src="js/fpsNetcode.js?v=r38"></script>
+  <script src="js/fpsTextures.js?v=r38"></script>
+  <script src="js/fpsSoldiers.js?v=r38"></script>
+  <script src="js/fpsFx.js?v=r38"></script>
+  <script src="js/fpsSprites.js?v=r38"></script>
+  <script src="js/fpsRaycast.js?v=r38"></script>
+  <script src="js/fpsViewmodels.js?v=r38"></script>
+  <script src="js/fpsHud.js?v=r38"></script>
+  <script src="js/fpsBuyMenu.js?v=r38"></script>
+  <script src="js/modeRegistry.js?v=r38"></script>
+  <script src="js/weaponLobby.js?v=r38"></script>
+  <script src="js/arenaUi.js?v=r38"></script>
+  <script src="js/autobattleUi.js?v=r38"></script>
+  <script src="js/raceUi.js?v=r38"></script>
+  <script src="js/fallUi.js?v=r38"></script>
+  <script src="js/buckshotUi.js?v=r38"></script>
+  <script src="js/diceDropUi.js?v=r38"></script>
+  <script src="js/boardUi.js?v=r38"></script>
+  <script src="js/rouletteUi.js?v=r38"></script>
+  <script src="js/derbyUi.js?v=r38"></script>
+  <script src="js/fpsUi.js?v=r38"></script>
+  <script src="js/kothUi.js?v=r38"></script>
+  <script src="js/mkUi.js?v=r38"></script>
+  <script src="js/footballUi.js?v=r38"></script>
+  <script src="js/mindLuckUi.js?v=r38"></script>
+  <script src="js/marbleUi.js?v=r38"></script>
+  <script src="js/liarsUi.js?v=r38"></script>
+  <script src="js/scamUi.js?v=r38"></script>
+  <script src="js/autobattleLobby.js?v=r38"></script>
+  <script src="js/raceLobby.js?v=r38"></script>
+  <script src="js/mkLobby.js?v=r38"></script>
+  <script src="js/fpsLobby.js?v=r38"></script>
+  <script src="js/colorPicker.js?v=r38"></script>
+  <script src="js/lobbyUi.js?v=r38"></script>
+  <script src="js/hudOverlays.js?v=r38"></script>
+  <script src="js/eventsSync.js?v=r38"></script>
+  <script src="js/p2pCodec.js?v=r38"></script>
+  <script src="js/p2pRequire.js?v=r38"></script>
+  <script src="js/p2pHost.js?v=r38"></script>
+  <script src="js/p2pClient.js?v=r38"></script>
+  <script src="js/p2pLobby.js?v=r38"></script>
+  <script src="js/network.js?v=r38"></script>
+  <script src="js/touchControls.js?v=r38"></script>
+  <script src="js/inputControls.js?v=r38"></script>
   <script src="vendor/three.min.js"></script>
-  <script src="js/threeSketch.js?v=r37"></script>
-  <script src="js/threeFpsWeapons.js?v=r37"></script>
-  <script src="js/threeFpsMap.js?v=r37"></script>
-  <script src="js/threeFpsPlayers.js?v=r37"></script>
-  <script src="js/threeFpsFx.js?v=r37"></script>
-  <script src="js/threeFps.js?v=r37"></script>
-  <script src="js/threePartyKothFx.js?v=r37"></script>
-  <script src="js/threePartyKoth.js?v=r37"></script>
-  <script src="client.js?v=r37"></script>
+  <script src="js/threeSketch.js?v=r38"></script>
+  <script src="js/threeFpsWeapons.js?v=r38"></script>
+  <script src="js/threeFpsMap.js?v=r38"></script>
+  <script src="js/threeFpsPlayers.js?v=r38"></script>
+  <script src="js/threeFpsFx.js?v=r38"></script>
+  <script src="js/threeFps.js?v=r38"></script>
+  <script src="js/threePartyKothFx.js?v=r38"></script>
+  <script src="js/threePartyKoth.js?v=r38"></script>
+  <script src="client.js?v=r38"></script>
 </body>
 </html>

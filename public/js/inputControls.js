@@ -12,36 +12,6 @@
     mouse.inside = true;
   }
 
-  function bindVirtualStick(zone, knobEl, stateObj, isAim) {
-    zone.addEventListener('touchstart', e => {
-      e.preventDefault(); SoundFX.unlock();
-      const t = e.changedTouches[0];
-      stateObj.tid = t.identifier; stateObj.active = true; updateStick(t);
-    }, { passive: false });
-    zone.addEventListener('touchmove', e => {
-      e.preventDefault();
-      for (const t of e.changedTouches) if (t.identifier === stateObj.tid) updateStick(t);
-    }, { passive: false });
-    const endTouch = e => {
-      for (const t of e.changedTouches) {
-        if (t.identifier === stateObj.tid) {
-          stateObj.active = false; stateObj.tid = null; stateObj.x = 0; stateObj.y = 0;
-          knobEl.style.transform = 'translate(0px, 0px)';
-        }
-      }
-    };
-    zone.addEventListener('touchend', endTouch);
-    zone.addEventListener('touchcancel', endTouch);
-    function updateStick(t) {
-      const rect = zone.getBoundingClientRect(), cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
-      const dx = t.clientX - cx, dy = t.clientY - cy, maxR = 42, d = Math.hypot(dx, dy), clamped = Math.min(maxR, d), ang = Math.atan2(dy, dx);
-      const kx = Math.cos(ang) * clamped, ky = Math.sin(ang) * clamped;
-      knobEl.style.transform = `translate(${kx}px, ${ky}px)`;
-      stateObj.x = kx / maxR; stateObj.y = ky / maxR;
-      if (isAim && d > 8) { stateObj.angle = ang; stateObj.dist = 140 + (clamped / maxR) * 240; }
-    }
-  }
-
   function bindInputs() {
     $('inputName').value = state.myName;
     let nameDebounce = null;
@@ -170,13 +140,6 @@
     });
     canvas.addEventListener('contextmenu', e => e.preventDefault());
 
-    window.addEventListener('touchstart', () => {
-      if (!touchState.enabled) {
-        touchState.enabled = true;
-        const meta = Shared.GAME_MODES_BY_ID && Shared.GAME_MODES_BY_ID[state.gameMode];
-        if (state.roomStatus === 'PLAYING' && !state.isSpectator && meta && meta.hud && meta.hud.allowTouchLayer) $('touchLayer').classList.remove('hidden');
-      }
-    }, { once: true, passive: true });
     canvas.addEventListener('touchstart', e => {
       if (state.roomStatus !== 'PLAYING' || state.isSpectator || !e.changedTouches[0]) return;
       lastTouchTapAt = Date.now();
@@ -188,17 +151,7 @@
       }
     }, { passive: true });
 
-    bindVirtualStick($('touchMoveZone'), $('moveKnob'), touchState.moveVec, false);
-    bindVirtualStick($('touchAimZone'), $('aimKnob'), touchState.aimVec, true);
-    $('btnTouchDash').addEventListener('touchstart', e => { e.preventDefault(); state.pendingDash = true; touchState.dashHeld = true; }, { passive: false });
-    $('btnTouchDash').addEventListener('touchend', () => { touchState.dashHeld = false; });
-    $('btnTouchDash').addEventListener('touchcancel', () => { touchState.dashHeld = false; });
-    $('btnTouchSpecial').addEventListener('touchstart', e => { e.preventDefault(); state.pendingSpecial = true; touchState.specialHeld = true; }, { passive: false });
-    $('btnTouchSpecial').addEventListener('touchend', () => { touchState.specialHeld = false; });
-    $('btnTouchSpecial').addEventListener('touchcancel', () => { touchState.specialHeld = false; });
-    $('btnTouchReflect').addEventListener('touchstart', e => { e.preventDefault(); state.pendingReflect = true; touchState.reflectHeld = true; }, { passive: false });
-    $('btnTouchReflect').addEventListener('touchend', () => { touchState.reflectHeld = false; });
-    $('btnTouchReflect').addEventListener('touchcancel', () => { touchState.reflectHeld = false; });
+    if (App.bindTouchControls) App.bindTouchControls();
   }
 
   App.bindInputs = bindInputs;

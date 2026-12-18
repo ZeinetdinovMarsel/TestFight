@@ -100,6 +100,64 @@ function runBuckshotTests() {
     assert.strictEqual(typeof sndSbx.window.PencilApp.SoundFX[fn], 'function', `SoundFX.${fn} missing`);
     sndSbx.window.PencilApp.SoundFX[fn]({ weaponId: 'bomb_gl' });
   });
+  // Regression check: Buckshot looseInk shell positions must stay distinct across shots & reloads + peekShell
+  const shellDrawXs = [];
+  const trayMockCtx = {
+    save() { this._stk = this._stk || []; this._stk.push(this._tx || 0); },
+    restore() { this._tx = (this._stk && this._stk.pop()) || 0; },
+    translate(x) { this._tx = (this._tx || 0) + x; },
+    scale() {}, rotate() {}, beginPath() {}, closePath() {}, moveTo() {}, lineTo() {},
+    arc() {}, ellipse() {}, fill() {}, stroke() {}, fillRect() {}, strokeRect() {},
+    fillText() {}, setLineDash() {}, drawImage(img, x, y, w) { if (w === 12) shellDrawXs.push(Math.round(this._tx || 0)); }
+  };
+  const inkCache = new Map();
+  const sbx2 = {
+    window: {
+      PencilApp: {
+        $: () => null, escapeHtml: s => String(s || ''), send: noop, ctx: trayMockCtx,
+        mouse: { x: 0, y: 0 }, Shared,
+        state: { myId: 'b1', gameMode: 'buckshot', roomStatus: 'PLAYING', sketchFrame: 0, modeState: {} },
+        looseInk(pts, col, pat, v) {
+          const k = `${col}:${pat}:${v}:${pts.length}`;
+          if (!inkCache.has(k)) inkCache.set(k, { image: {}, x: pts[0][0], y: pts[0][1], width: Math.abs(pts[1][0] - pts[0][0]), height: 20 });
+          return inkCache.get(k);
+        }
+      }
+    },
+    performance: { now: () => 500 }, Math, Date, Number, Array, Object, String, Boolean
+  };
+  sbx2.window.window = sbx2.window; sbx2.self = sbx2.window;
+  vm.createContext(sbx2);
+  vm.runInContext(fs.readFileSync(path.join(root, 'public/js/drawBuckshotFx.js'), 'utf8'), sbx2);
+  vm.runInContext(fs.readFileSync(path.join(root, 'public/js/drawBuckshot.js'), 'utf8'), sbx2);
+  const traySnap = {
+    mode: 'buckshot', phase: 'TURN_DECIDE', activeId: 'b1', liveLeft: 3, blankLeft: 2, chamberTotal: 5,
+    discarded: ['live', 'blank'], peekShell: 'live', banner: 'Test',
+    players: [{ id: 'b1', name: 'A', color: '#dc2626', seatIdx: 0, x: 560, y: 167, hp: 3, maxHp: 3, stars: 5, items: [] }]
+  };
+  sbx2.window.PencilApp.drawBuckshotScene(traySnap, 1.0);
+  const trayShellXs = shellDrawXs.filter(x => x > 40 && x < 276);
+  const discShellXs = shellDrawXs.filter(x => x > 840 && x < 1080);
+  assert(new Set(trayShellXs).size === 5, `Expected 5 distinct translated shell X positions, got ${JSON.stringify(trayShellXs)}`);
+  assert(new Set(discShellXs).size === 2, `Expected 2 distinct discarded shell X positions, got ${JSON.stringify(discShellXs)}`);
+
+  // TouchControls VM smoke check across all touch modes
+  const tcEls = {};
+  const mkNode = () => ({ classList: { _s: new Set(), add(c) { this._s.add(c); }, remove(c) { this._s.delete(c); }, toggle(c, f) { if (f) this._s.add(c); else this._s.delete(c); } }, dataset: {}, style: {}, textContent: '', addEventListener: noop, querySelectorAll: () => [] });
+  ['touchLayer', 'touchAimZone', 'aimKnob', 'touchLookZone', 'touchMoveZone', 'moveKnob', 'btnTouchDash', 'btnTouchSpecial', 'btnTouchReflect', 'btnFpsAct', 'btnFpsBuy', 'btnFpsNade'].forEach(id => { tcEls[id] = mkNode(); });
+  const tcSbx = {
+    window: { PencilApp: { $: id => tcEls[id] || null, state: { gameMode: 'arena', roomStatus: 'PLAYING', isSpectator: false, modeState: {} }, touchState: { enabled: true, moveVec: {}, aimVec: {} }, SoundFX: { unlock: noop }, Shared }, matchMedia: () => ({ matches: true }), addEventListener: noop },
+    document: { body: { classList: { toggle: noop } } }, navigator: { maxTouchPoints: 5 }, performance: { now: () => 100 }
+  };
+  tcSbx.window.window = tcSbx.window;
+  vm.createContext(tcSbx);
+  vm.runInContext(fs.readFileSync(path.join(root, 'public/js/touchControls.js'), 'utf8'), tcSbx);
+  tcSbx.window.PencilApp.bindTouchControls();
+  [['race', 'race'], ['mk_fight', 'mk'], ['football', 'football'], ['fps_dm', 'fps'], ['koth', 'koth'], ['fallguys', 'fallguys']].forEach(([m, grp]) => {
+    tcSbx.window.PencilApp.state.gameMode = m;
+    tcSbx.window.PencilApp.syncTouchLayer();
+    assert.strictEqual(tcEls.touchLayer.dataset.touchGroup, grp, `Touch group mismatch for ${m}`);
+  });
 }
 
 module.exports = { runBuckshotTests };

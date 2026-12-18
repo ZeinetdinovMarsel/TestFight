@@ -9,10 +9,20 @@
 
   function sendMkInput() {
     if (state.gameMode !== 'mk_fight' || state.roomStatus !== 'PLAYING' || state.isSpectator) return;
-    const mx = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
-    const jump = keys.has('KeyW') || keys.has('ArrowUp') || mJump;
-    const crouch = keys.has('KeyS') || keys.has('ArrowDown');
-    const block = keys.has('Space') || keys.has('ShiftLeft');
+    const ts = App.touchState, mv = ts && ts.moveVec;
+    let mx = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
+    if (!mx && mv && mv.active) mx = mv.x > 0.25 ? 1 : (mv.x < -0.25 ? -1 : 0);
+    const jump = keys.has('KeyW') || keys.has('ArrowUp') || mJump || Boolean(ts && ts.dashHeld) || Boolean(mv && mv.active && mv.y < -0.5);
+    const crouch = keys.has('KeyS') || keys.has('ArrowDown') || Boolean(mv && mv.active && mv.y > 0.45);
+    const block = keys.has('Space') || keys.has('ShiftLeft') || Boolean(ts && ts.reflectHeld);
+    if (state.pendingSpecial) { mLight = true; state.pendingSpecial = false; }
+    state.pendingDash = false; state.pendingReflect = false;
+    if (ts) {
+      if (ts.mkHeavy) { mHeavy = true; ts.mkHeavy = false; }
+      if (ts.mkGrab) { mGrab = true; ts.mkGrab = false; }
+      if (ts.mkSp1) { mSp1 = true; ts.mkSp1 = false; }
+      if (ts.mkSp2) { mSp2 = true; ts.mkSp2 = false; }
+    }
     const hasEdge = mLight || mHeavy || mSp1 || mSp2 || mJump || mGrab;
     const sig = `${mx}:${jump ? 1 : 0}:${crouch ? 1 : 0}:${block ? 1 : 0}`;
     const now = performance.now();

@@ -17,11 +17,13 @@
         }
       }
     },
-    sendInput(now, mx, my, { keys }) {
-      const throttle = (keys.has('KeyW') || keys.has('ArrowUp')) ? 1 : ((keys.has('KeyS') || keys.has('ArrowDown')) ? -1 : (my < -0.25 ? 1 : (my > 0.35 ? -1 : 0)));
+    sendInput(now, mx, my, { keys, touchState: ts }) {
+      const gasTouch = ts && ts.gasHeld ? 1 : (ts && ts.brakeHeld ? -1 : 0);
+      const stickGas = my < -0.25 ? 1 : (my > 0.35 ? -1 : 0);
+      const throttle = (keys.has('KeyW') || keys.has('ArrowUp')) ? 1 : ((keys.has('KeyS') || keys.has('ArrowDown')) ? -1 : (gasTouch || stickGas));
       const steer = (keys.has('KeyD') || keys.has('ArrowRight')) ? 1 : ((keys.has('KeyA') || keys.has('ArrowLeft')) ? -1 : clamp(mx, -1, 1));
-      const drift = keys.has('Space') || Boolean(state.pendingDash);
-      const nitro = keys.has('ShiftLeft') || keys.has('ShiftRight');
+      const drift = keys.has('Space') || Boolean(state.pendingDash) || Boolean(ts && ts.dashHeld);
+      const nitro = keys.has('ShiftLeft') || keys.has('ShiftRight') || Boolean(ts && ts.reflectHeld);
       const useItem = Boolean(state.pendingItem || state.pendingSpecial);
       const useSkill = Boolean(state.pendingKartSkill || state.pendingReflect);
       state.raceBraking = throttle < 0;

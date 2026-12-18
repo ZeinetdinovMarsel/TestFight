@@ -81,36 +81,45 @@
     ctx.restore();
   }
 
-  function drawShellTray(snap) {
-    ctx.save();
-    ctx.translate(560, 272);
-    inkHatch([[-118, -22], [118, -22], [124, 22], [-124, 22]], '#fef3c7', 804, INK, 2);
-    const total = snap.chamberTotal || 0;
-    const live = snap.liveLeft || 0;
-    const blank = snap.blankLeft || 0;
-    const spacing = Math.min(22, 200 / Math.max(1, total));
-    const sx = -((total - 1) * spacing) / 2;
-    for (let i = 0; i < total; i++) {
-      const isLive = i < live;
-      const col = isLive ? '#dc2626' : '#38bdf8';
-      const x = sx + i * spacing;
-      inkHatch([[x - 6, -12], [x + 6, -12], [x + 6, 8], [x - 6, 8]], col, isLive ? 805 : 806, INK, 1.5);
-      ctx.fillStyle = '#facc15';
-      ctx.fillRect(x - 6, 8, 12, 5);
-      ctx.strokeStyle = INK; ctx.lineWidth = 1.3;
-      ctx.strokeRect(x - 6, 8, 12, 5);
-    }
-    ctx.font = 'bold 11px "Comic Sans MS", cursive';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = INK;
-    ctx.fillText(`БОЕВЫХ: ${live}  ·  ХОЛОСТЫХ: ${blank}`, 0, -28);
-    if (snap.peekShell) {
-      const isL = snap.peekShell === 'live';
-      inkHatch([[-90, -58], [90, -58], [86, -34], [-86, -34]], isL ? '#fee2e2' : '#e0f2fe', 807, INK, 1.8);
-      ctx.fillStyle = isL ? '#b91c1c' : '#0369a1';
-      ctx.fillText(`ЛУПА: СВЕРХУ ${isL ? 'БОЕВОЙ!' : 'ХОЛОСТОЙ!'}`, 0, -42);
+  function drawSingleShell(x, isLive, faded) {
+    ctx.save(); ctx.translate(x, 0);
+    if (faded) ctx.globalAlpha = 0.72;
+    inkHatch([[-6, -12], [6, -12], [6, 8], [-6, 8]], isLive ? '#dc2626' : '#38bdf8', isLive ? 805 : 806, INK, 1.5);
+    ctx.fillStyle = '#facc15'; ctx.fillRect(-6, 8, 12, 5);
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.3; ctx.strokeRect(-6, 8, 12, 5);
+    ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(-2.5, -9); ctx.lineTo(-2.5, 5); ctx.stroke();
+    if (faded) {
+      ctx.strokeStyle = 'rgba(38,30,48,0.55)'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(-4, -9); ctx.lineTo(4, 5); ctx.moveTo(4, -9); ctx.lineTo(-4, 5); ctx.stroke();
     }
     ctx.restore();
+  }
+
+  function drawRackBox(cx, bg, pat, label, items, faded, peek) {
+    ctx.save(); ctx.translate(cx, 124);
+    inkHatch([[-118, -22], [118, -22], [122, 22], [-122, 22]], bg, pat, INK, 2);
+    const sp = Math.min(22, 206 / Math.max(1, items.length)), sx = -((items.length - 1) * sp) / 2;
+    items.forEach((isL, i) => drawSingleShell(sx + i * sp, isL, faded));
+    ctx.font = 'bold 11.5px "Comic Sans MS", cursive'; ctx.textAlign = 'center'; ctx.fillStyle = INK;
+    ctx.fillText(label, 0, -28);
+    if (peek) {
+      const isL = peek === 'live';
+      inkHatch([[-96, 30], [96, 30], [92, 54], [-92, 54]], isL ? '#fee2e2' : '#e0f2fe', isL ? 807 : 8070, INK, 1.8);
+      ctx.fillStyle = isL ? '#b91c1c' : '#0369a1';
+      ctx.fillText(`ЛУПА: СВЕРХУ ${isL ? 'БОЕВОЙ!' : 'ХОЛОСТОЙ!'}`, 0, 46);
+    }
+    ctx.restore();
+  }
+
+  function drawShellTray(snap) {
+    const live = snap.liveLeft || 0, blank = snap.blankLeft || 0, total = snap.chamberTotal || 0;
+    const rem = Array.from({ length: total }, (_, i) => i < live);
+    drawRackBox(158, '#fef3c7', 804, `В БАРАБАНЕ: ${live} БОЕВ · ${blank} ХОЛ`, rem, false, snap.peekShell);
+    const allDisc = Array.isArray(snap.discarded) ? snap.discarded : [];
+    const dLive = allDisc.filter(s => s === 'live').length;
+    const discFlags = allDisc.slice(-9).map(s => s === 'live');
+    drawRackBox(962, '#f1f5f9', 8040, discFlags.length ? `ВЫШЛИ: ${dLive} БОЕВ · ${allDisc.length - dLive} ХОЛ` : 'СБРОС ПУСТ', discFlags, true, null);
   }
 
   function drawRevolver25D(snap, nowSec, hovered) {
@@ -153,7 +162,13 @@
     if (fxState().flashT > 0 && snap.lastAction && snap.lastAction.kind === 'shot') {
       const live = snap.lastAction.result === 'live';
       const pulse = (live ? 36 : 16) * (0.6 + 0.4 * Math.sin(nowSec * 36));
-      inkHatch([[bLen, -8], [bLen + pulse, -18], [bLen + pulse * 0.72, 0], [bLen + pulse, 16], [bLen, 6]], live ? '#f97316' : '#38bdf8', 811, INK, 2);
+      ctx.fillStyle = live ? '#f97316' : '#38bdf8';
+      ctx.strokeStyle = INK; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(bLen, -8); ctx.lineTo(bLen + pulse, -18);
+      ctx.lineTo(bLen + pulse * 0.72, 0); ctx.lineTo(bLen + pulse, 16);
+      ctx.lineTo(bLen, 6); ctx.closePath();
+      ctx.fill(); ctx.stroke();
     }
     ctx.restore();
   }

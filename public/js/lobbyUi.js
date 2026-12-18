@@ -198,6 +198,7 @@
     document.body.classList.remove('in-arena');
     $('lobbyView').classList.remove('hidden');
     $('arenaView').classList.add('hidden');
+    if (App.syncTouchLayer) App.syncTouchLayer();
     updateGameModeUI(); updateRoundPills(); updateReadyAndSoloButtons(); updateSpectatorButton();
   }
 
@@ -221,8 +222,11 @@
     if ($('miniBoard')) $('miniBoard').classList.toggle('hidden', !hudCfg.showMiniBoard);
     if ($('hudLastWarning')) $('hudLastWarning').classList.toggle('hidden', !hudCfg.showLeaderBar);
     updateRoundHudBadge();
-    if (App.touchState.enabled && !state.isSpectator && hudCfg.allowTouchLayer) $('touchLayer').classList.remove('hidden');
-    else $('touchLayer').classList.add('hidden');
+    if (App.syncTouchLayer) App.syncTouchLayer();
+    else {
+      if (App.touchState.enabled && !state.isSpectator && hudCfg.allowTouchLayer) $('touchLayer').classList.remove('hidden');
+      else $('touchLayer').classList.add('hidden');
+    }
     if (state.gameMode === 'arena' && App.buildUpgradeBar) App.buildUpgradeBar();
   }
 

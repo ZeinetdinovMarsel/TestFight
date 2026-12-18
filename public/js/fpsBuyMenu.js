@@ -13,8 +13,7 @@
     if (!wrap) return null;
     box = document.createElement('div');
     box.id = 'fpsBuyOverlay';
-    box.className = 'hidden';
-    box.style.cssText = 'position:absolute;inset:12px;background:rgba(250,247,240,0.96);border:2.5px solid #0f172a;border-radius:12px;padding:12px 14px;z-index:25;overflow:auto;box-shadow:0 8px 24px rgba(15,23,42,0.35);font-family:"Comic Sans MS",sans-serif;';
+    box.className = 'fps-buy-overlay hidden';
     wrap.appendChild(box);
     return box;
   }

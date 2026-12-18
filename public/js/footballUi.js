@@ -9,11 +9,20 @@
 
   function sendFootballInput() {
     if (state.gameMode !== 'football' || state.roomStatus !== 'PLAYING' || state.isSpectator) return;
-    const mx = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
-    const my = (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) - (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0);
+    const ts = App.touchState, mv = ts && ts.moveVec, av = ts && ts.aimVec;
+    let mx = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
+    let my = (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) - (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0);
+    if (!mx && !my && mv && mv.active) { mx = mv.x; my = mv.y; }
+    if (ts) {
+      if (ts.fbKick) { qPower = 0.8 + (ts.fbKickFrac || 0.5) * 0.55; qKick = true; ts.fbKick = false; }
+      if (ts.fbKnife) { qKnife = true; ts.fbKnife = false; }
+      if (ts.fbGun) { qGun = true; ts.fbGun = false; }
+      if (ts.fbEgo) { qEgo = true; ts.fbEgo = false; }
+    }
     const me = (state.latestSnap && state.latestSnap.players || []).find(p => p.id === state.myId);
-    const aimAngle = me ? Math.atan2(mouse.y - me.y, mouse.x - me.x) : 0;
-    App.footballChargeFrac = chargeStartMs > 0 ? Math.min(1, (performance.now() - chargeStartMs) / 480) : 0;
+    const aimAngle = (av && av.active) ? av.angle : (ts && ts.enabled && Number.isFinite(ts.fbLastAngle) ? ts.fbLastAngle : (me ? Math.atan2(mouse.y - me.y, mouse.x - me.x) : 0));
+    const touchFrac = (av && av.active) ? Math.min(1, (performance.now() - (ts.aimDownAt || performance.now())) / 480) : 0;
+    App.footballChargeFrac = Math.max(touchFrac, chargeStartMs > 0 ? Math.min(1, (performance.now() - chargeStartMs) / 480) : 0);
     App.send({ type: 'input', mx, my, aimAngle, kick: qKick, power: qPower, knife: qKnife, gun: qGun, ego: qEgo });
     qKick = qKnife = qGun = qEgo = false;
   }

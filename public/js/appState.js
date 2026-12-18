@@ -81,7 +81,7 @@
       if (wrap) {
         wrap.style.aspectRatio = `${map.w} / ${map.h}`;
         wrap.style.width = '';
-        wrap.style.maxWidth = `calc((100vh - 140px) * ${map.w} / ${map.h})`;
+        wrap.style.maxWidth = `calc((100dvh - var(--arena-chrome, 140px)) * ${map.w} / ${map.h})`;
       }
     },
     escapeHtml(s) {

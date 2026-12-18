@@ -29,7 +29,8 @@
     if (!host) return null;
     chatWrap = document.createElement('div');
     chatWrap.id = 'scamChatBox';
-    chatWrap.style.cssText = 'position:absolute;left:59.5%;top:19.5%;width:35.5%;height:73%;display:none;flex-direction:column;gap:6px;z-index:12;font-family:"Comic Sans MS",cursive;';
+    chatWrap.className = 'scam-chat-box';
+    chatWrap.style.display = 'none';
     chatWrap.innerHTML = `
       <div id="scamChatLog" style="flex:1;overflow-y:auto;background:#f8fafc;border:2px solid #261e30;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:5px;font-size:12px;"></div>
       <div id="scamQuickRow" style="display:flex;flex-wrap:wrap;gap:4px;"></div>
