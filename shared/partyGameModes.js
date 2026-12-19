@@ -154,6 +154,31 @@
       paperStyle: 'custom',
       hud: { bottomBar: 'modeHudBar', showMiniBoard: false, showLeaderBar: false, allowTouchLayer: false },
       countdown: { emoji: 'SCAM LINE', goText: 'ЗВОНИ!', tipHtml: 'Выбирай пару, пиши в закрытый чат и жми <b>Зелёную [1]</b> или <b>Красную [2]</b>!' }
+    },
+    {
+      id: 'bomberman',
+      icon: '',
+      name: 'Бум-Клетка',
+      tag: 'Бомбермен',
+      desc: 'Классический Бомбермен в тетрадной штриховке! Взрывай ящики, делай цепи бомб, пинай их и спасайся от Ластика!',
+      subTitleHtml: '2.5D Бум-Клетка (Bomberman) · Собирай +Бомбы, +Огонь, +Скорость, Пинок и Щит — <b>первый подорвавшийся заказывает!</b>',
+      controlsHint: [
+        '<b>WASD / Стрелки</b> — Бег по коридорам (с умным обходом углов)',
+        '<b>[Пробел / E / Клик]</b> — Поставить бомбу (взрывает цепи бомб и ящики!)',
+        '<b>Бонусы:</b> +Б (бомба), +О (огонь), +С (скорость), П (пинок бомб), Щ (щит)',
+        '<b>Ластик-Судьба:</b> на последних 28 сек спираль стирает поле — не зажми себя!'
+      ],
+      defaultDuration: 75,
+      defaultRounds: null,
+      roundsRange: null,
+      roundsLabel: 'Матч:',
+      lobbySelector: 'none',
+      selectorTitle: 'Классический Бомбермен (до 12 игроков) — кто взорвался первым, тот платит!',
+      randomBtnText: 'Случайный цвет',
+      defaultMap: { w: 1120, h: 680 },
+      paperStyle: 'grid',
+      hud: { bottomBar: 'modeHudBar', showMiniBoard: false, showLeaderBar: false, allowTouchLayer: true },
+      countdown: { emoji: 'БУМ-КЛЕТКА', goText: 'БАБАХ!', tipHtml: 'Бегай <b>WASD</b>, ставь бомбы <b>[Пробел]</b> и собирай бонусы!' }
     }
   ];
 });

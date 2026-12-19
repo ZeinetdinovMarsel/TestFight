@@ -181,6 +181,8 @@ class LiarsBarEngine {
   _fireRoulette() {
     this.rouletteFired = true;
     let anyLive = false;
+    const batchSeq = this.deathSeq + 1;
+    let anyKo = false;
     for (const tid of this.rouletteTargets) {
       const p = this.players.find(x => x.id === tid);
       if (!p || p.ko) continue;
@@ -189,9 +191,10 @@ class LiarsBarEngine {
       if (live) { p.bulletPos = randInt(LIARS_CFG.CHAMBERS); p.chamberSlot = 0; anyLive = true; }
       const dmg = this.rouletteReason === 'devil' ? 1 : (live ? 2 : 1);
       p.hp = Math.max(0, p.hp - dmg);
-      if (p.hp <= 0) { p.ko = true; p.deathOrder = ++this.deathSeq; }
+      if (p.hp <= 0) { p.ko = true; p.deathOrder = batchSeq; anyKo = true; }
       this.rouletteLog.push({ id: p.id, name: p.name, live, dmg, slotAfter: p.chamberSlot, hp: p.hp, ko: p.ko });
     }
+    if (anyKo) this.deathSeq = batchSeq;
     this.events.push({ type: anyLive ? 'shot_live' : 'shot_blank' });
     if (this.players.some(p => p.ko)) this.events.push({ type: 'ko' });
     this.banner = this.rouletteLog.map(r => `${r.name}: ${r.live ? 'БАХ!' : 'ЩЁЛК!'} -${r.dmg}HP`).join(' | ') || 'Выстрел!';

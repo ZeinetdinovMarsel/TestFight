@@ -56,7 +56,7 @@
 
   const bank = new Map(), decoded = new Map(), inflight = new Set(), lastSlotAt = new Map();
   let manifestLoaded = false, loadingManifest = false;
-  let lastVoiceAt = 0, lastC4KeyAt = 0, roundKills = 0, myStreak = 0, wasMeAlive = false;
+  let lastVoiceAt = 0, lastC4KeyAt = 0, roundKills = 0, myStreak = 0, wasMeAlive = false, fallbackEls = 0;
   let lastKillerIdx = -1, lastManDone = false;
 
   const normBase = s => String(s || '').replace(/\.(mp3|wav|ogg)$/i, '').toLowerCase().replace(/[_-]?\d+$/, '');
@@ -144,14 +144,18 @@
     const scaled = Math.max(0.04, Math.min(0.45, (Number(vol) || 0.65) * 0.44));
     if (buf && SoundFX && SoundFX.playBuffer && SoundFX.playBuffer(buf, scaled, pan, isVoice ? 2.6 : 0)) return true;
     loadBuffer(url);
-    if (typeof Audio !== 'undefined' && SoundFX && SoundFX.getVolume) {
+    if (typeof Audio !== 'undefined' && SoundFX && SoundFX.getVolume && fallbackEls < 6) {
       try {
         const el = new Audio(url);
+        fallbackEls++;
+        const done = () => { if (!el._freed) { el._freed = true; fallbackEls = Math.max(0, fallbackEls - 1); } };
+        el.onended = done; el.onerror = done;
+        setTimeout(done, 2500);
         el.volume = Math.max(0.03, Math.min(0.32, scaled * SoundFX.getVolume()));
         const pr = el.play();
-        if (pr && pr.catch) pr.catch(() => {});
+        if (pr && pr.catch) pr.catch(done);
         return true;
-      } catch {}
+      } catch { fallbackEls = Math.max(0, fallbackEls - 1); }
     }
     return false;
   }

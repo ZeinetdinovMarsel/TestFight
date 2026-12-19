@@ -145,6 +145,10 @@ function special(eng, a, b, triggerUltFn) {
       eng.effects.push({ x: a.x, y: a.y, x2: b.x, y2: b.y, t: 0.35, max: 0.35, lightning: true, color: '#d45132' });
       eng.effects.push({ x: b.x, y: b.y - 18, t: 0.6, max: 0.6, text: ' ХУК!', color: '#d45132' });
       hit(eng, a, b, a.weapon.damage * 1.55, 40, false, triggerUltFn);
+    } else {
+      eng.effects.push({ x: a.x, y: a.y, x2: b.x, y2: b.y, t: 0.25, max: 0.25, swipe: 'axe', color: '#d45132' });
+      eng.effects.push({ x: b.x, y: b.y - 18, t: 0.5, max: 0.5, text: ' РУБКА!', color: '#d45132' });
+      hit(eng, a, b, a.weapon.damage * 1.45, 130, false, triggerUltFn);
     }
   } else if (k === 'shield') {
     const ang = Math.atan2(b.y - a.y, b.x - a.x);

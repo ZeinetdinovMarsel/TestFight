@@ -232,7 +232,7 @@ class DerbyEngine {
     const hideBets = this.phase === 'BET_PICK';
     const contenders = new Set(resolveLoserContenders(this.players, true).map(p => p.id));
     const maxPerLane = this._maxBoxesPerLane();
-    const laneBoxCounts = [0, 1, 2, 3, 4].map(l => this.boxes.filter(b => b.lane === l).length);
+    const laneBoxCounts = [0, 1, 2, 3, 4].map(l => this.boxes.filter(b => b.lane === l && (!hideBets || b.ownerId === viewerId)).length);
     return {
       mode: 'derby',
       round: this.round,

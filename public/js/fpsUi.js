@@ -70,13 +70,6 @@
       if (me && me.alive) $('hudMyStats').textContent = `${teamTag ? teamTag + ' · ' : ''}HP${me.hp}${me.armor > 0 ? ` [${me.armor}]` : ''} · ${net.meHud.kills}/${net.meHud.deaths}`;
       else $('hudMyStats').textContent = `${teamTag ? teamTag + ' · ' : ''}${net.meHud.respawnLeft > 0 ? `${net.meHud.respawnLeft.toFixed(1)}с` : 'Обзор'} · ${net.meHud.kills}/${net.meHud.deaths}`;
     }
-    const timerEl = $('hudTimer');
-    if (timerEl) {
-      const rawSec = modeId === 'fps' && net.c4.state === 'planted' ? net.c4.bombLeft : net.roundInfo.left;
-      const sec = Number.isFinite(rawSec) ? Math.max(0, Math.ceil(rawSec)) : 0;
-      timerEl.textContent = modeId === 'fps' && net.c4.state === 'planted' ? `C4 ${sec}с` : `${sec}с`;
-      timerEl.classList.toggle('hot', (modeId === 'fps' && net.c4.state === 'planted') || sec <= 5);
-    }
     const badge = $('hudPhaseBadge');
     if (badge) {
       if (isGg) badge.textContent = `Ур. ${net.ggLevel + 1}/8 · ${w.short}`;
@@ -214,6 +207,12 @@
         const rawSec = modeId === 'fps' && net.c4.state === 'planted' ? net.c4.bombLeft : net.roundInfo.left;
         const sec = Number.isFinite(rawSec) ? Math.max(0, Math.ceil(rawSec)) : 0;
         return modeId === 'fps' && net.c4.state === 'planted' ? `C4 ${sec}с` : `${sec}с`;
+      },
+      isHudTimerHot() {
+        const net = App.fpsNet;
+        if (!net) return false;
+        const rawSec = modeId === 'fps' && net.c4.state === 'planted' ? net.c4.bombLeft : net.roundInfo.left;
+        return (modeId === 'fps' && net.c4.state === 'planted') || (Number.isFinite(rawSec) && rawSec <= 5);
       },
       sendInput(now, _mx, _my, io) {
         const net = App.fpsNet;

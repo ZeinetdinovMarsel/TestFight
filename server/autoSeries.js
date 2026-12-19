@@ -26,7 +26,8 @@ function handleAutobattleCompletion({ room, broadcast, startAutoRound }) {
       id: lf.socketId, name: lf.name, roleName: lf.roleName, weaponName: lf.weaponName,
       race: lf.race, raceIcon: lf.raceIcon, color: lf.color
     } : { name: 'Неизвестный', roleName: '—', weaponName: '—', color: '#888' };
-    finishMatch({ room, broadcast, result: { mode: 'autobattle', loser, bracketHistory: room.autoBracket } });
+    if (lf) room.autoBracket.push({ round: room.currentRound, title: 'Финал', saved: [], danger: [lf.name] });
+    finishMatch({ room, broadcast, result: { mode: 'autobattle', champion: lf ? loser : null, loser, bracketHistory: room.autoBracket } });
     return;
   }
 

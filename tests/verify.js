@@ -285,6 +285,7 @@ function assertJsLineLimits(dir) {
     runMindLuckTests();
     runMarbleTests();
     require('./verifyLiarsScam').runLiarsScamTests();
+    require('./verifyBomberman').runBombermanTests();
     require('./verifyAuditFixes').runAuditFixTests();
     await runP2pTests();
     await runSyncSplitTests();

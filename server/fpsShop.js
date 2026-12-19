@@ -43,7 +43,9 @@ function buyItem(engine, p, itemId) {
 
   if (item.kind === 'armor') {
     if (p.armor >= item.amt) return false;
-    if (!free) p.money -= item.price;
+    const cost = free ? 0 : (p.armor > 0 ? Math.max(100, Math.round(item.price * ((item.amt - p.armor) / item.amt))) : item.price);
+    if (!free && (p.money || 0) < cost) return false;
+    if (!free) p.money -= cost;
     p.armor = Math.min(100, item.amt);
     return true;
   }

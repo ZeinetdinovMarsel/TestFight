@@ -9,6 +9,7 @@
     arena: { group: 'arena', aim: true, look: false, dash: 'РЫВОК', special: 'СКИЛЛ', reflect: 'ЩИТ' },
     fallguys: { group: 'fallguys', aim: false, look: false, dash: 'ПРЫЖОК', special: 'ТОЛЧОК', reflect: null },
     dice_drop: { group: 'dice', aim: false, look: false, dash: 'РЫВОК', special: null, reflect: null },
+    bomberman: { group: 'bomberman', aim: false, look: false, dash: 'БОМБА', special: null, reflect: null },
     race: { group: 'race', aim: false, look: false },
     mk_fight: { group: 'mk', aim: false, look: false, dash: 'ПРЫЖ', special: 'УДАР', reflect: 'БЛОК' },
     football: { group: 'football', aim: true, aimLabel: 'УДАР', look: false },

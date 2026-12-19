@@ -177,7 +177,7 @@
   const SVG_ALIASES = {
     arena: 'sword', autobattle: 'shield', race: 'bolt', fallguys: 'crown',
     buckshot: 'crosshair', dice_drop: 'dice', board: 'star', roulette: 'dice', derby: 'bolt',
-    mk_fight: 'sword', football: 'bolt', mind_luck: 'dice', marble_race: 'star',
+    mk_fight: 'sword', football: 'bolt', mind_luck: 'dice', marble_race: 'star', bomberman: 'bomb',
     fps: 'crosshair', fps_dm: 'crosshair', fps_gg: 'crosshair', fps_loot: 'crosshair', fps_infect: 'skull', koth: 'crown'
   };
 
@@ -187,7 +187,28 @@
     return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:3px">${inner}</svg>`;
   }
 
-  App.sketchIcons = { getHatchPattern, drawHatchRect, drawTape, drawSketchIcon, sketchIconSvg };
+  function drawPencilBox(ctx, cx, cy, w, h, col, pat = 900, stroke = INK, lw = 2.0, frame = 0, rad = 8) {
+    const hw = w * 0.5, hh = h * 0.5;
+    const pts = [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]];
+    ctx.save(); ctx.translate(cx, cy);
+    if (App.looseInk) {
+      const spr = App.looseInk(pts, col, pat, frame % 3);
+      ctx.drawImage(spr.image, spr.x, spr.y, spr.width, spr.height);
+    } else {
+      ctx.fillStyle = col;
+      ctx.fillRect(-hw, -hh, w, h);
+    }
+    if (stroke) {
+      ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.lineJoin = 'round';
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(-hw, -hh, w, h, rad); else ctx.rect(-hw, -hh, w, h);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  App.sketchIcons = { getHatchPattern, drawHatchRect, drawTape, drawSketchIcon, sketchIconSvg, drawPencilBox };
   App.drawSketchIcon = drawSketchIcon;
   App.sketchIconSvg = sketchIconSvg;
+  App.drawPencilBox = drawPencilBox;
 })();

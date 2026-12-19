@@ -26,7 +26,7 @@
   };
 
   const bank = new Map(), decoded = new Map(), inflight = new Set(), lastPlayedAt = new Map();
-  let loaded = false, loading = false, lastModeWarm = '', lastAnyAt = 0;
+  let loaded = false, loading = false, lastModeWarm = '', lastAnyAt = 0, fallbackEls = 0;
 
   const SLOW_KEYS = new Set(['hit', 'shove', 'bumper', 'pickup', 'wheel_tick', 'hit_block', 'koth_hit', 'whiff']);
 
@@ -97,14 +97,18 @@
     const maxDur = (mapped === 'liar_call' || mapped === 'devil_laugh' || mapped === 'revolver_spin' || mapped === 'phone_ring') ? 1.15 : 0.62;
     if (buf && SoundFX && SoundFX.playBuffer && SoundFX.playBuffer(buf, scaled, 0, maxDur)) return true;
     loadBuffer(url);
-    if (typeof Audio !== 'undefined' && SoundFX && SoundFX.getVolume) {
+    if (typeof Audio !== 'undefined' && SoundFX && SoundFX.getVolume && fallbackEls < 6) {
       try {
         const el = new Audio(url);
+        fallbackEls++;
+        const done = () => { if (!el._freed) { el._freed = true; fallbackEls = Math.max(0, fallbackEls - 1); } };
+        el.onended = done; el.onerror = done;
+        setTimeout(done, 1500);
         el.volume = Math.max(0.02, Math.min(0.24, scaled * SoundFX.getVolume()));
         const pr = el.play();
-        if (pr && pr.catch) pr.catch(() => {});
+        if (pr && pr.catch) pr.catch(done);
         return true;
-      } catch {}
+      } catch { fallbackEls = Math.max(0, fallbackEls - 1); }
     }
     return false;
   }

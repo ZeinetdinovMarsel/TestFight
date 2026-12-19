@@ -20,6 +20,7 @@ require('./mindLuckSeries');
 require('./marbleSeries');
 require('./liarsSeries');
 require('./scamSeries');
+require('./bombermanSeries');
 require('./fpsSeries');
 require('./kothSeries');
 
