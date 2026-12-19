@@ -39,12 +39,11 @@ function get_data_dir(): string {
   $parent = @dirname(__DIR__, 2);
   if ($parent && @is_writable($parent)) $candidates[] = $parent . '/pencil_signal_data';
   $tmp = @sys_get_temp_dir();
-  if ($tmp && @is_writable($tmp)) $candidates[] = rtrim($tmp, '/\\') . '/pencil_signal_' . substr(md5(__FILE__), 0, 8);
-  $candidates[] = __DIR__ . '/signal_data';
+  if ($tmp && @is_writable($tmp)) $candidates[] = rtrim($tmp, '/\\') . '/pencil_signal_' . substr(hash('sha256', __FILE__), 0, 12);
 
   foreach ($candidates as $dir) {
-    if (!is_dir($dir)) @mkdir($dir, 0750, true);
-    if (is_dir($dir) && is_writable($dir)) {
+    if (!is_dir($dir)) @mkdir($dir, 0700, true);
+    if (is_dir($dir) && is_writable($dir) && !is_link($dir)) {
       ensure_htaccess($dir);
       return $dir;
     }
@@ -80,11 +79,14 @@ function load_room_locked($fp): ?array {
   return is_array($data) ? $data : null;
 }
 
-function save_room_locked($fp, array $room): void {
+function save_room_locked($fp, array $room): bool {
+  $json = json_encode($room, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+  if ($json === false) return false;
   rewind($fp);
   ftruncate($fp, 0);
-  fwrite($fp, GUARD_LINE . json_encode($room, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+  fwrite($fp, GUARD_LINE . $json);
   fflush($fp);
+  return true;
 }
 
 function gc_rooms(string $dir, int $now): int {
@@ -123,7 +125,8 @@ function clean_cands($list): array {
   foreach (array_slice($list, 0, 24) as $c) {
     if (!is_array($c) || !is_string($c['candidate'] ?? null) || strlen($c['candidate']) > 1024) continue;
     $mid = isset($c['sdpMid']) && is_string($c['sdpMid']) ? substr($c['sdpMid'], 0, 64) : null;
-    $idx = isset($c['sdpMLineIndex']) && is_numeric($c['sdpMLineIndex']) ? (int)$c['sdpMLineIndex'] : null;
+    $idx = isset($c['sdpMLineIndex']) && is_int($c['sdpMLineIndex']) && $c['sdpMLineIndex'] >= 0 && $c['sdpMLineIndex'] <= 16
+      ? $c['sdpMLineIndex'] : null;
     $out[] = ['candidate' => $c['candidate'], 'sdpMid' => $mid, 'sdpMLineIndex' => $idx];
   }
   return $out;
@@ -187,7 +190,12 @@ if ($action === 'join') {
   $offer = clean_sdp($body['offer'] ?? null, 'offer');
   if (!$offer) { flock($fp, LOCK_UN); fclose($fp); respond(['ok' => false, 'error' => 'Invalid offer'], 400); }
   foreach ($room['guests'] as $gid => $g) {
-    if (($now - ($g['lastPoll'] ?? 0)) > GUEST_SIG_TTL) unset($room['guests'][$gid]);
+    if (($now - ($g['lastPoll'] ?? 0)) > GUEST_SIG_TTL) {
+      if (!empty($g['relay']) && count($room['relayIn'] ?? []) < MAX_RELAY_IN) {
+        $room['relayIn'][] = ['type' => 'relay_close', 'guestId' => $gid];
+      }
+      unset($room['guests'][$gid]);
+    }
   }
   if (count($room['guests']) >= 24 || count($room['offerInbox']) >= MAX_OFFERS) {
     flock($fp, LOCK_UN); fclose($fp); respond(['ok' => false, 'error' => 'Too many pending guests'], 429);
@@ -243,18 +251,12 @@ if ($role === 'host') {
             if (strpos($old, '{"type":"tick"') === 0 && strpos($old, '"kf":1') === false
               && (strpos($old, '"kfEv":[') === false || strpos($old, '"kfEv":[]') !== false)
               && (strpos($old, '"g":[') === false || strpos($old, '"g":[]') !== false)
-              && (strpos($old, '"ev":[') === false || strpos($old, '"ev":[]') !== false)) {
+              && (strpos($old, '"ev":[') === false || strpos($old, '"ev":[]') !== false)
+              && (strpos($old, '"events":[') === false || strpos($old, '"events":[]') !== false)) {
               array_splice($out, $idx, 1); break;
             }
           }
-          if (count($out) >= MAX_RELAY_OUT) {
-            $first = array_shift($out);
-            if (is_string($first) && strpos($first, "\x01C:") === 0) {
-              $parts = explode(':', $first, 4);
-              $cid = $parts[1] ?? '';
-              while ($cid !== '' && count($out) > 0 && strpos($out[0], "\x01C:" . $cid . ':') === 0) array_shift($out);
-            }
-          }
+          if (count($out) >= MAX_RELAY_OUT) break;
         }
         $out[] = $m;
       }
@@ -290,7 +292,7 @@ if ($role === 'host') {
     flock($fp, LOCK_UN); fclose($fp); respond(['ok' => false, 'error' => 'Unauthorized guest'], 403);
   }
   if ($action === 'leave') {
-    if (!empty($room['guests'][$guestId]['relay'])) {
+    if (!empty($room['guests'][$guestId]['relay']) && count($room['relayIn'] ?? []) < MAX_RELAY_IN) {
       $room['relayIn'][] = ['type' => 'relay_close', 'guestId' => $guestId];
     }
     unset($room['guests'][$guestId]);
@@ -299,15 +301,21 @@ if ($role === 'host') {
     respond(['ok' => true]);
   }
   if ($action === 'relay_open') {
+    $wasRelay = !empty($room['guests'][$guestId]['relay']);
     $room['guests'][$guestId]['relay'] = true;
     $room['guests'][$guestId]['lastPoll'] = $now;
-    $room['offerInbox'][] = ['type' => 'relay_open', 'guestId' => $guestId];
+    if (!$wasRelay && count($room['offerInbox'] ?? []) < MAX_OFFERS) {
+      $room['offerInbox'][] = ['type' => 'relay_open', 'guestId' => $guestId];
+    }
     $room['updatedAt'] = $now;
     save_room_locked($fp, $room);
     flock($fp, LOCK_UN); fclose($fp);
     respond(['ok' => true]);
   }
   if ($action === 'relay_push') {
+    if (empty($room['guests'][$guestId]['relay'])) {
+      flock($fp, LOCK_UN); fclose($fp); respond(['ok' => false, 'error' => 'Relay not enabled'], 400);
+    }
     $msgs = is_array($body['msgs'] ?? null) ? $body['msgs'] : [];
     $clean = [];
     foreach (array_slice($msgs, 0, 32) as $m) {

@@ -87,13 +87,13 @@ function resolveTileLanding(eng, p) {
     return;
   }
   if (tile.type === 'ladder') {
-    p.pos += 4;
+    p.pos = clamp(p.pos + 4, 0, BOARD_CFG.CELLS - 1);
     pushPopup(eng, p, ' ЛЕСТНИЦА +4!', '#16a34a');
     eng.events.push({ type: 'ladder', x: p.x, y: p.y });
     return;
   }
   if (tile.type === 'chest') {
-    if (!grantItem(eng, p)) { p.pos += 3; pushPopup(eng, p, ' Клад: +3 шага!', '#ea580c'); }
+    if (!grantItem(eng, p)) { p.pos = clamp(p.pos + 3, 0, BOARD_CFG.CELLS - 1); pushPopup(eng, p, ' Клад: +3 шага!', '#ea580c'); }
     return;
   }
   if (tile.type === 'sticky') {
@@ -104,7 +104,7 @@ function resolveTileLanding(eng, p) {
   }
   if (tile.type === 'snake') {
     if (p.shielded) { p.shielded = false; pushPopup(eng, p, '[Щит] Зонтик спас от змеи!', '#0284c7'); return; }
-    p.pos = clamp(p.pos - 4, 0, 35);
+    p.pos = clamp(p.pos - 4, 0, BOARD_CFG.CELLS - 1);
     pushPopup(eng, p, ' ЗМЕЯ -4!', '#dc2626');
     eng.events.push({ type: 'snake', x: p.x, y: p.y });
     return;
@@ -114,7 +114,7 @@ function resolveTileLanding(eng, p) {
     eng.players.forEach(o => {
       if (Math.abs(o.pos - p.pos) <= 1) {
         if (o.shielded) { o.shielded = false; pushPopup(eng, o, '[Щит] Блок бомбы!', '#0284c7'); }
-        else { o.pos = clamp(o.pos - 3, 0, 35); pushPopup(eng, o, ' БУМ -3!', '#dc2626'); }
+        else { o.pos = clamp(o.pos - 3, 0, BOARD_CFG.CELLS - 1); pushPopup(eng, o, ' БУМ -3!', '#dc2626'); }
       }
     });
     return;
@@ -122,7 +122,7 @@ function resolveTileLanding(eng, p) {
   if (tile.type === 'swap1') {
     const leader = shuffleArray(eng.players).sort((a, b) => b.pos - a.pos)[0];
     if (!leader || leader.id === p.id) {
-      p.pos = clamp(p.pos - 3, 0, 35);
+      p.pos = clamp(p.pos - 3, 0, BOARD_CFG.CELLS - 1);
       pushPopup(eng, p, ' Сам #1? Жадность -3!', '#be185d');
     } else if (leader.shielded) {
       leader.shielded = false;
@@ -136,8 +136,8 @@ function resolveTileLanding(eng, p) {
   }
   if (tile.type === 'mystery') {
     const m = randInt(4);
-    if (m === 0) { p.pos += 3; pushPopup(eng, p, '? Сюрприз: +3!', '#7c3aed'); }
-    else if (m === 1) { p.pos = clamp(p.pos - 2, 0, 35); pushPopup(eng, p, '? Сюрприз: -2!', '#dc2626'); }
+    if (m === 0) { p.pos = clamp(p.pos + 3, 0, BOARD_CFG.CELLS - 1); pushPopup(eng, p, '? Сюрприз: +3!', '#7c3aed'); }
+    else if (m === 1) { p.pos = clamp(p.pos - 2, 0, BOARD_CFG.CELLS - 1); pushPopup(eng, p, '? Сюрприз: -2!', '#dc2626'); }
     else if (m === 2) { grantItem(eng, p); }
     else {
       const top = [...eng.players].sort((a, b) => b.pos - a.pos)[0];

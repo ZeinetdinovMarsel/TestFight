@@ -205,20 +205,20 @@
   function reconcileLocal(ackSeq, forceSnap) {
     const auth = net.lastAuthByIdx.get(net.myIdx);
     if (!auth) return;
+    const myMeta = net.rosterByIdx.get(net.myIdx), spMul = (net.isInfect && myMeta && myMeta.team === 'T') ? 1.15 : 1;
     if (!net.localPred || forceSnap || !auth.alive || net.roundInfo.phase === 'PREP') {
-      net.localPred = { x: auth.x, y: auth.y, z: auth.z, vz: auth.vz || 0, yaw: auth.yaw, pitch: auth.pitch, crouch: auth.crouch, onGround: Boolean(auth.onGround) };
+      net.localPred = { x: auth.x, y: auth.y, z: auth.z, vx: 0, vy: 0, vz: auth.vz || 0, yaw: auth.yaw, pitch: auth.pitch, crouch: auth.crouch, onGround: Boolean(auth.onGround), speedMult: spMul };
       if (forceSnap) { net.yaw = wrapYaw(auth.yaw); net.pitch = auth.pitch; net.wIdx = auth.wIdx; net.prevAuthWIdx = auth.wIdx; net.scoped = false; }
       net.pendingCmds = []; net.corrErr = { x: 0, y: 0, z: 0 }; return;
     }
     while (net.pendingCmds.length && net.pendingCmds[0].seq <= ackSeq) net.pendingCmds.shift();
     const prevX = net.localPred.x, prevY = net.localPred.y, prevZ = net.localPred.z;
-    const rep = { x: auth.x, y: auth.y, z: auth.z, vz: auth.vz || 0, yaw: auth.yaw, pitch: auth.pitch, crouch: auth.crouch, onGround: Boolean(auth.onGround) };
+    const rep = { x: auth.x, y: auth.y, z: auth.z, vx: net.localPred.vx || 0, vy: net.localPred.vy || 0, vz: auth.vz || 0, yaw: auth.yaw, pitch: auth.pitch, crouch: auth.crouch, onGround: Boolean(auth.onGround), speedMult: spMul };
     for (let i = 0; i < net.pendingCmds.length; i++) stepFpsPlayer(rep, net.pendingCmds[i], net.map, FPS_CONST.STEP_DT);
     const dist = Math.hypot(rep.x - prevX, rep.y - prevY, rep.z - prevZ);
     if (dist > 48) { net.localPred = rep; net.corrErr = { x: 0, y: 0, z: 0 }; }
     else { if (dist > 0.5) { net.corrErr.x += prevX - rep.x; net.corrErr.y += prevY - rep.y; net.corrErr.z += prevZ - rep.z; } net.localPred = rep; }
   }
-
   function stepVisuals(dt, nowPerf) {
     if (state.roomStatus === 'PLAYING' && nowPerf - net.lastPingPerf >= FPS_CONST.PING_INTERVAL_MS) { net.lastPingPerf = nowPerf; App.send({ type: 'fps_ping', cTs: Math.round(nowPerf) }); }
     net.recoil = Math.max(0, net.recoil - dt * 5); net.inspectT = Math.max(0, net.inspectT - dt); net.throwAnimT = Math.max(0, net.throwAnimT - dt);
@@ -234,11 +234,12 @@
     for (let i = net.killfeed.length - 1; i >= 0; i--) if ((net.killfeed[i].ttl -= dt) <= 0) net.killfeed.splice(i, 1);
     if (App.fpsFx) App.fpsFx.stepFx(dt);
   }
-
   function stepLocal(dt, cmdInput, nowPerf) {
     const auth = net.lastAuthByIdx.get(net.myIdx);
     if (!auth || !auth.alive || !net.map) { clearLatched(); net.unsentCmds = []; net.pendingCmds = []; return; }
-    if (!net.localPred) net.localPred = { x: auth.x, y: auth.y, z: auth.z, vz: auth.vz || 0, yaw: net.yaw, pitch: net.pitch, crouch: false, onGround: Boolean(auth.onGround) };
+    const myMeta = net.rosterByIdx.get(net.myIdx), spMul = (net.isInfect && myMeta && myMeta.team === 'T') ? 1.15 : 1;
+    if (!net.localPred) net.localPred = { x: auth.x, y: auth.y, z: auth.z, vx: 0, vy: 0, vz: auth.vz || 0, yaw: net.yaw, pitch: net.pitch, crouch: false, onGround: Boolean(auth.onGround), speedMult: spMul };
+    else net.localPred.speedMult = spMul;
     const qYaw = quantizeAngle(net.yaw), qPitch = quantizeAngle(net.pitch);
     net.accumDt = Math.min(0.08, net.accumDt + dt);
     let firedEdge = false, usedFire = false;

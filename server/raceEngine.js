@@ -1,7 +1,7 @@
 'use strict';
 
 const Shared = require('../shared/constants');
-const { RACE_KARTS, RACE_TRACKS, buildTrackGeometry, clamp } = Shared;
+const { RACE_KARTS, RACE_TRACKS, buildTrackGeometry, clamp, resolveLoserContenders } = Shared;
 const { hitRacer, triggerRaceItem, triggerKartSkill, stepRaceEntities } = require('./raceItemsAndSkills');
 const { computeBotInput, stepRacerPhysics, clampRacerToTrack } = require('./racePhysics');
 const { initTrackEvent, stepTrackEvent, getClientTrackEvent } = require('./raceEventsEngine');
@@ -66,7 +66,7 @@ class RaceEngine {
         airTimer: 0, hopTimer: 0, offroadImmuneTimer: 0, offroad: false, portalCd: 0,
         slipstream: false, slipTimer: 0,
         skillCd: 3.5, item: null,
-        lap: 1, sector: 7, maxIdx: backIdx, progress: 0, place: i + 1,
+        lap: 1, sector: 7, maxIdx: backIdx, hasStarted: false, cpMask: 0, progress: -40, place: i + 1,
         finished: false, finishOrder: 0, finishTime: 0,
         aiSeed: Math.random() * 10
       };
@@ -153,19 +153,22 @@ class RaceEngine {
   }
 
   updateStandings() {
+    const contenders = resolveLoserContenders(this.racers, true);
+    const cIds = new Set(contenders.map(r => r.id));
     const sorted = [...this.racers].sort((a, b) => b.progress - a.progress);
     sorted.forEach((r, idx) => { r.place = idx + 1; });
+    const loserObj = contenders.length ? [...contenders].sort((a, b) => a.progress - b.progress)[0] : sorted[sorted.length - 1];
+    const loserId = loserObj ? loserObj.id : null;
     this.standings = sorted.map((r, idx) => ({
       rank: idx + 1, id: r.id, name: r.name, color: r.color, kartId: r.kartId,
-      kartIcon: r.kart.icon, kartName: r.kart.name, isBot: r.isBot,
+      kartIcon: r.kart.icon, kartName: r.kart.name, isBot: r.isBot, inContention: cIds.has(r.id),
       lap: Math.min(r.lap, this.lapsTotal), finished: r.finished,
       finishTime: r.finishTime ? Number(r.finishTime.toFixed(1)) : null,
-      isLoser: idx === sorted.length - 1
+      isLoser: r.id === loserId
     }));
-    const last = sorted[sorted.length - 1];
-    this.loser = last ? {
-      id: last.id, name: last.name, color: last.color, kartId: last.kartId,
-      kartIcon: last.kart.icon, kartName: last.kart.name, isBot: last.isBot
+    this.loser = loserObj ? {
+      id: loserObj.id, name: loserObj.name, color: loserObj.color, kartId: loserObj.kartId,
+      kartIcon: loserObj.kart.icon, kartName: loserObj.kart.name, isBot: loserObj.isBot
     } : null;
   }
 

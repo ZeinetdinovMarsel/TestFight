@@ -54,6 +54,7 @@
     const inp = $('scamChatInput');
     if (inp) {
       inp.addEventListener('keydown', e => {
+        e.stopPropagation();
         if (e.key === 'Enter' && inp.value.trim()) { sendChatMsg(inp.value); inp.value = ''; e.preventDefault(); }
       });
     }
@@ -70,7 +71,11 @@
     if (!box) return;
     const show = Boolean(snap && snap.phase === 'CHAT_PICK' && snap.myPair && !state.isSpectator);
     box.style.display = show ? 'flex' : 'none';
-    if (!show) return;
+    if (!show) {
+      const inp = $('scamChatInput');
+      if (inp && inp.value) inp.value = '';
+      return;
+    }
     const msgs = (snap.myPair && snap.myPair.chat) || [];
     const sig = msgs.map(m => m.id).join(',');
     if (sig !== lastChatSig) {
@@ -79,7 +84,8 @@
       if (log) {
         log.innerHTML = msgs.map(m => {
           const mine = m.senderId === state.myId;
-          return `<div style="background:${mine ? '#e0f2fe' : '#fffdf4'};border:1.5px solid ${escapeHtml(m.col || '#cbd5e1')};border-radius:7px;padding:4px 7px;align-self:${mine ? 'flex-end' : 'flex-start'};max-width:92%;"><b style="color:${escapeHtml(m.col || '#261e30')};">${escapeHtml(m.senderName)}:</b> ${escapeHtml(m.text)}</div>`;
+          const cStr = App.safeColor ? App.safeColor(m.col, '#cbd5e1') : escapeHtml(m.col || '#cbd5e1');
+          return `<div style="background:${mine ? '#e0f2fe' : '#fffdf4'};border:1.5px solid ${cStr};border-radius:7px;padding:4px 7px;align-self:${mine ? 'flex-end' : 'flex-start'};max-width:92%;"><b style="color:${cStr};">${escapeHtml(m.senderName)}:</b> ${escapeHtml(m.text)}</div>`;
         }).join('');
         log.scrollTop = log.scrollHeight;
       }
@@ -115,8 +121,9 @@
       badge.classList.remove('hidden');
     }
     const canPick = snap.phase === 'CHAT_PICK' && Boolean(mp) && !mp.myLocked && !state.isSpectator;
-    if ($('scBtnGreen')) $('scBtnGreen').disabled = !canPick;
-    if ($('scBtnRed')) $('scBtnRed').disabled = !canPick;
+    const mult = (snap.mod && snap.mod.mult) || 1;
+    if ($('scBtnGreen')) { $('scBtnGreen').disabled = !canPick; $('scBtnGreen').textContent = `[1] ЗЕЛЁНАЯ (+${mult} / -${mult})`; }
+    if ($('scBtnRed')) { $('scBtnRed').disabled = !canPick; $('scBtnRed').textContent = `[2] КРАСНАЯ (+${3 * mult} / -${2 * mult})`; }
     if ($('scBtnLock')) {
       $('scBtnLock').disabled = !canPick;
       $('scBtnLock').textContent = mp && mp.myLocked ? 'Зафиксировано!' : '[Пробел] Зафиксировать';
@@ -129,16 +136,16 @@
     const rows = (res.standings || []).map(s => `
       <tr class="${s.isLoser ? 'row-loser' : ''}">
         <td>${s.rank === 1 ? '[1]' : s.isLoser ? '[Заказ]' : s.rank}</td>
-        <td><span class="roster-dot" style="display:inline-block;width:9px;height:9px;background:${escapeHtml(s.color)};margin-right:5px;"></span>${escapeHtml(s.name)}</td>
+        <td><span class="roster-dot" style="display:inline-block;width:9px;height:9px;background:${App.safeColor ? App.safeColor(s.color) : escapeHtml(s.color)};margin-right:5px;"></span>${escapeHtml(s.name)}</td>
         <td><b>${s.score}</b></td>
-        <td>${s.scams}</td>
+        <td>${s.scams} / ${s.trusts || 0}</td>
         <td>${s.isLoser ? 'ЗАКАЗЫВАЕТ' : (s.rank === 1 ? 'Король Линии!' : 'Спасён')}</td>
       </tr>`).join('');
     return renderVerdictShell({
       stamp: `SCAM LINE · ЧЕМПИОН: [1] ${escapeHtml(champ.name || '—')}`,
       subtitle: 'Попался на скаме и набрал меньше всех очков — оплачивает заказ:',
       loserIcon: '[Заказ]', loserName: loser.name || '—', loserColor: loser.color || '#dc2626',
-      tableHtml: buildStandingsTable(['#', 'Игрок', 'Очки', 'Скамы', 'Итог'], rows),
+      tableHtml: buildStandingsTable(['#', 'Игрок', 'Очки', 'Скамы/Союз', 'Итог'], rows),
       orderSuggestion: res.orderSuggestion
     });
   }
@@ -148,6 +155,7 @@
     sendInput() {},
     drawScene(dt, nowSec, snap) { if (App.drawScamScene) App.drawScamScene(snap, nowSec, dt); },
     onCanvasClick(mx, my) {
+      if (typeof document !== 'undefined' && document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return false;
       const snap = state.latestSnap;
       if (!snap || state.isSpectator) return;
       if (snap.phase === 'PICK_PARTNER' && App.getScamRoomRects) {
@@ -160,6 +168,7 @@
       }
     },
     onKeyDown(e) {
+      if (typeof document !== 'undefined' && document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return false;
       const snap = state.latestSnap;
       if (!snap || snap.phase !== 'CHAT_PICK' || !snap.myPair || snap.myPair.myLocked) return false;
       if (e.code === 'Digit1') { sendPick('green', false); return true; }

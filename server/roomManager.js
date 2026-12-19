@@ -102,7 +102,6 @@ function createRoomManager(broadcast) {
     if (room.countdownTimer) { clearInterval(room.countdownTimer); room.countdownTimer = null; }
     if (room.intermissionTimer) { clearInterval(room.intermissionTimer); room.intermissionTimer = null; }
     if (room.tickTimer) { clearInterval(room.tickTimer); room.tickTimer = null; }
-    if (room.autoEngine) { room.autoEngine.dispose(); }
   }
 
   function checkAutoStart() {
@@ -143,9 +142,17 @@ function createRoomManager(broadcast) {
     room.raceTrackPayload = null;
     room.fallEngine = null;
     room.fallCoursePayload = null;
+    room.fallActiveIds = [];
+    room.fallCourseOrder = [];
+    room.fallTotalRounds = 1;
     room.fallBracket = [];
     room.rouletteEngine = null;
+    room.autoActiveIds = [];
+    room.autoTotalRounds = 1;
     room.autoBracket = [];
+    room.participants = [];
+    if (room.seriesStats && room.seriesStats.clear) room.seriesStats.clear();
+    room.currentRound = 1;
     room.modeState = {};
     room.lastResult = null;
     room.lastIntermission = null;
@@ -159,8 +166,9 @@ function createRoomManager(broadcast) {
   }
 
   function handleDisconnect(player) {
+    if (!player || !room.players.has(player.id)) return;
     room.players.delete(player.id);
-    if (room.status === 'PLAYING' || room.status === 'COUNTDOWN') {
+    if (room.status === 'PLAYING' || room.status === 'COUNTDOWN' || room.status === 'INTERMISSION') {
       const adapter = getServerMode(room.gameMode);
       if (adapter && adapter.onDisconnect) adapter.onDisconnect(room, player.id);
     }

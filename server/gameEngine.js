@@ -88,10 +88,12 @@ class GameEngine {
     f.input.moveY = clamp(Number(input.moveY) || 0, -1, 1);
     if (Number.isFinite(input.aimAngle)) f.input.aimAngle = input.aimAngle;
     if (Number.isFinite(input.aimDist)) f.input.aimDist = clamp(input.aimDist, 40, 600);
-    f.input.shoot = Boolean(input.shoot);
-    if (input.dash) f.input.dash = true;
-    if (input.special) f.input.special = true;
-    if (input.reflect) f.input.reflect = true;
+    if (input.shoot && f.alive) f.input.shoot = true; else if (!input.shoot) f.input.shoot = false;
+    if (f.alive) {
+      if (input.dash) f.input.dash = true;
+      if (input.special) f.input.special = true;
+      if (input.reflect) f.input.reflect = true;
+    }
   }
 
   applyUpgrade(id, upgradeId) {
@@ -179,6 +181,13 @@ class GameEngine {
         f.x = sp.x; f.y = sp.y; f.vx = 0; f.vy = 0; f.kbVx = 0; f.kbVy = 0;
         f.alive = true; f.maxHp = 65; f.hp = 65; f.shieldHp = 0;
         f.spawnShieldTimer = 1.0; f.fireCd = 0.25; f.activeOrbId = null; f.burnTimer = 0;
+        f.stunTimer = 0; f.slowTimer = 0; f.jumpFlyTimer = 0; f.onLandAction = null;
+        f.dashTimer = 0; f.dashIFrameTimer = 0; f.portalCd = 0; f.padCooldown = 0; f.boostPadCd = 0;
+        f.inkDiveTimer = 0; f.orbitalTimer = 0; f.brawlerChargeTimer = 0; f.flameTrailTimer = 0;
+        f.overdriveTimer = 0; f.iceBoostTimer = 0; f.rushBoostTimer = 0; f.coffeeTimer = 0; f.sharpenTimer = 0;
+        if (Array.isArray(f.chronoHistory)) f.chronoHistory = [];
+        if (f.orbitalHitCd && f.orbitalHitCd.clear) f.orbitalHitCd.clear();
+        f.input.dash = false; f.input.special = false; f.input.reflect = false; f.input.shoot = false;
         f.dashCharges = maxDashCharges(f.upgrades.spd); f.dashCd = 0; f.specialCd = 0; f.reflectCd = 0;
       } else f.alive = false;
     }

@@ -88,7 +88,7 @@ class BoardEngine {
 
   _allHumansReady() {
     const active = this.players.filter(p => !p.isBot && !p.disconnected);
-    return active.length > 0 && active.every(p => p.locked && (!p.item || p.useItemQueued));
+    return active.length > 0 && active.every(p => p.locked);
   }
 
   _beginHopPhase() {
@@ -120,12 +120,12 @@ class BoardEngine {
         const r2 = rollDieForPlayer(this, p, topHalfIds.has(p.id), mult);
         const best = r1.steps >= r2.steps ? r1 : r2;
         if (best.extra === 'storm_all') stormShift = true;
-        p.pos = clamp(p.pos + best.steps, 0, 35);
+        p.pos = clamp(p.pos + best.steps, 0, BOARD_CFG.CELLS - 1);
         p.lastRollLabel = `[2x d6] ${best.label}`;
       } else {
         const roll = rollDieForPlayer(this, p, topHalfIds.has(p.id), mult);
         if (roll.extra === 'storm_all') stormShift = true;
-        p.pos = clamp(p.pos + roll.steps + itemSteps, 0, 35);
+        p.pos = clamp(p.pos + roll.steps + itemSteps, 0, BOARD_CFG.CELLS - 1);
         p.lastRollLabel = roll.label;
       }
       p.useItemQueued = false;
@@ -133,7 +133,7 @@ class BoardEngine {
 
     if (stormShift) {
       const half = Math.floor(sorted.length / 2);
-      sorted.forEach((p, idx) => { p.pos = clamp(p.pos + (idx < half ? -2 : 2), 0, 35); });
+      sorted.forEach((p, idx) => { p.pos = clamp(p.pos + (idx < half ? -2 : 2), 0, BOARD_CFG.CELLS - 1); });
     }
     this.events.push({ type: 'dice_roll' });
     this.bannerText = ' Кубики брошены — фишки прыгают!';

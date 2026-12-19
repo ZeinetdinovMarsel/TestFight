@@ -179,7 +179,9 @@ function triggerKartSkill(eng, r) {
       r.item = rollItemForRank(r.place, eng.racers.length);
       eng.effects.push({ id: eng.nextId++, kind: 'text', x: r.x, y: r.y - 24, color: '#16a34a', text: ' ПРЕДМЕТ!', t: 0.7, maxT: 0.7 });
     } else {
+      const savedItem = r.item;
       r.item = 'shell'; triggerRaceItem(eng, r);
+      r.item = savedItem;
       r.boostTimer = Math.max(r.boostTimer, 0.9);
     }
   } else if (kid === 'oka_mini' || kid === 'drift_silvia') {
@@ -243,7 +245,7 @@ function stepRaceEntities(eng, dt) {
       const tgt = eng.racers.find(x => x.id === p.targetId && !x.finished);
       if (tgt) {
         const want = Math.atan2(tgt.y - p.y, tgt.x - p.x);
-        let diff = ((want - Math.atan2(p.vy, p.vx) + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+        let diff = Math.atan2(Math.sin(want - Math.atan2(p.vy, p.vx)), Math.cos(want - Math.atan2(p.vy, p.vx)));
         const curA = Math.atan2(p.vy, p.vx) + clamp(diff, -5.2 * dt, 5.2 * dt);
         p.vx = Math.cos(curA) * p.speed; p.vy = Math.sin(curA) * p.speed;
       }

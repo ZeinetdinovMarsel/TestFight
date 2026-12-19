@@ -132,20 +132,18 @@ class FootballEngine {
   }
 
   _useEgo(p) {
-    p.egoCd = FB_CONST.EGO_CD;
-    this.events.push({ type: 'special', playerId: p.id });
     if (p.egoId === 'meteor') {
-      p.meteorArmed = true;
+      p.egoCd = FB_CONST.EGO_CD; p.meteorArmed = true;
       this.popups.push({ x: p.x, y: p.y - 28, text: 'МЕТЕОР ГОТОВ!', col: '#f97316', ttl: 0.9 });
     } else if (p.egoId === 'phantom') {
-      p.ghostT = 1.25;
+      p.egoCd = FB_CONST.EGO_CD; p.ghostT = 1.25;
       this.popups.push({ x: p.x, y: p.y - 28, text: 'ПРИЗРАК!', col: '#8b5cf6', ttl: 0.9 });
     } else {
-      if (Math.hypot(this.ball.x - p.x, this.ball.y - p.y) < 220 && !this.ball.ownerId) {
-        this.ball.ownerId = p.id;
-        this.popups.push({ x: p.x, y: p.y - 28, text: 'МАГНИТ!', col: '#0284c7', ttl: 0.9 });
-      }
+      if (Math.hypot(this.ball.x - p.x, this.ball.y - p.y) >= 220 || this.ball.ownerId) return;
+      p.egoCd = FB_CONST.EGO_CD; this.ball.ownerId = p.id;
+      this.popups.push({ x: p.x, y: p.y - 28, text: 'МАГНИТ!', col: '#0284c7', ttl: 0.9 });
     }
+    this.events.push({ type: 'special', playerId: p.id });
   }
 
   step(dt) {
@@ -155,6 +153,7 @@ class FootballEngine {
     if (this.phase === 'FINISHED') return;
     if (this.goalPauseT > 0) {
       this.goalPauseT -= dt;
+      for (const p of this.players) { p.input.kick = false; p.input.knife = false; p.input.gun = false; p.input.ego = false; }
       if (this.goalPauseT <= 0) {
         if (this.scoreBlue >= FB_CONST.MAX_GOALS || this.scoreRed >= FB_CONST.MAX_GOALS) { this.phase = 'FINISHED'; return; }
         this.resetKickoff();
@@ -191,7 +190,7 @@ class FootballEngine {
           this.events.push({ type: 'shove', playerId: p.id, x: p.x, y: p.y });
         }
       } else { p.vx *= 0.85; p.vy *= 0.85; }
-      p.x = clamp(p.x + p.vx * dt, FB_CONST.X0 - 8, FB_CONST.X1 + 8);
+      p.x = clamp(p.x + p.vx * dt, FB_CONST.X0 + 18, FB_CONST.X1 - 18);
       p.y = clamp(p.y + p.vy * dt, FB_CONST.Y0 + 8, FB_CONST.Y1 - 8);
       p.input.kick = false; p.input.knife = false; p.input.gun = false; p.input.ego = false;
     }
@@ -202,7 +201,7 @@ class FootballEngine {
         if (fo.team === bl.team || fo.ghostT > 0) continue;
         if (Math.hypot(fo.x - bl.x, fo.y - bl.y) < 22) {
           fo.stunT = 0.85;
-          if (this.ball.ownerId === fo.id) { this.ball.ownerId = null; this.ball.vx = bl.vx * 0.45; this.ball.vy = bl.vy * 0.45; }
+          if (this.ball.ownerId === fo.id) { this.ball.ownerId = null; this.ball.pickupLockT = 0.22; this.ball.lastShooterId = null; this.ball.vx = bl.vx * 0.45; this.ball.vy = bl.vy * 0.45; }
           const ow = this.players.find(u => u.id === bl.ownerId);
           if (ow) ow.score += 12;
           this.events.push({ type: 'hit', targetId: fo.id, attackerId: bl.ownerId, x: fo.x, y: fo.y });
@@ -216,7 +215,11 @@ class FootballEngine {
     if (this.ball.ownerId) {
       const own = this.players.find(u => u.id === this.ball.ownerId);
       if (!own || own.stunT > 0) this.ball.ownerId = null;
-      else { this.ball.x = own.x + Math.cos(own.aimAngle) * 24; this.ball.y = own.y + Math.sin(own.aimAngle) * 24; this.ball.vx = 0; this.ball.vy = 0; }
+      else {
+        this.ball.x = clamp(own.x + Math.cos(own.aimAngle) * 24, FB_CONST.X0 + FB_CONST.BALL_R + 2, FB_CONST.X1 - FB_CONST.BALL_R - 2);
+        this.ball.y = clamp(own.y + Math.sin(own.aimAngle) * 24, FB_CONST.Y0 + FB_CONST.BALL_R, FB_CONST.Y1 - FB_CONST.BALL_R);
+        this.ball.vx = 0; this.ball.vy = 0;
+      }
     } else {
       this.ball.x += this.ball.vx * dt; this.ball.y += this.ball.vy * dt;
       this.ball.spin = ((this.ball.spin || 0) + Math.hypot(this.ball.vx, this.ball.vy) * dt * 0.045) % 6.283;
@@ -264,7 +267,7 @@ class FootballEngine {
 
   getRankedStandings() {
     const winTeam = this.scoreBlue > this.scoreRed ? 'BLUE' : (this.scoreRed > this.scoreBlue ? 'RED' : null);
-    return sortRankedContenders(this.players, p => (winTeam && p.team === winTeam ? 200 : 0) + p.score, null);
+    return sortRankedContenders(this.players, p => (winTeam && p.team === winTeam ? 10000 : 0) + p.score, null);
   }
 
   getSnapshot() {

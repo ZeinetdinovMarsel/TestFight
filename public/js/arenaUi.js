@@ -33,7 +33,7 @@
     return (standings || []).map(s => `
       <tr class="${s.isLoser ? 'row-loser' : ''}">
         <td>${s.rank === 1 ? '[1]' : s.isLoser ? '[Заказ]' : s.rank}</td>
-        <td><span class="roster-dot" style="display:inline-block; width:9px; height:9px; background:${s.color}; margin-right:5px;"></span>${escapeHtml(s.name)}</td>
+        <td><span class="roster-dot" style="display:inline-block; width:9px; height:9px; background:${App.safeColor ? App.safeColor(s.color) : escapeHtml(s.color)}; margin-right:5px;"></span>${escapeHtml(s.name)}</td>
         <td>${s.weaponIcon}</td><td><b>${s.score} зв.</b></td><td>${s.kills} / ${s.deaths}</td>
       </tr>`).join('');
   }

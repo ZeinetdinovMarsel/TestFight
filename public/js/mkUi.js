@@ -75,21 +75,24 @@
       }
     }
     const bar = $('modeHudBar');
-    if (bar && typeof document !== 'undefined' && snap.arenas && snap.arenas.length > 1) {
+    if (bar && typeof document !== 'undefined') {
       let wrap = $('mkArenaTabs');
-      if (!wrap) {
-        wrap = document.createElement('div');
-        wrap.id = 'mkArenaTabs';
-        wrap.style.cssText = 'display:flex;gap:4px;align-items:center;';
-        bar.appendChild(wrap);
-      }
-      const sig = snap.arenas.map(a => `${a.idx}:${a.phase}:${a.idx === snap.arenaIdx}`).join('|');
-      if (wrap.dataset.sig !== sig) {
-        wrap.dataset.sig = sig;
-        wrap.innerHTML = snap.arenas.map(a => `<button type="button" class="button ${a.idx === snap.arenaIdx ? '' : 'secondary'}" data-arena="${a.idx}" style="padding:5px 8px;font-size:11px;">#${a.idx + 1} ${escapeHtml(a.aName.slice(0, 5))}v${escapeHtml(a.bName.slice(0, 5))}</button>`).join('');
-        wrap.querySelectorAll('button[data-arena]').forEach(btn => {
-          btn.onclick = () => { App.send({ type: 'mode_action', action: 'watch_arena', idx: Number(btn.dataset.arena) || 0 }); btn.blur(); };
-        });
+      if (!snap.arenas || snap.arenas.length <= 1) { if (wrap && wrap.parentNode) wrap.parentNode.removeChild(wrap); }
+      else {
+        if (!wrap) {
+          wrap = document.createElement('div');
+          wrap.id = 'mkArenaTabs';
+          wrap.style.cssText = 'display:flex;gap:4px;align-items:center;';
+          bar.appendChild(wrap);
+        }
+        const sig = snap.arenas.map(a => `${a.idx}:${a.phase}:${a.idx === snap.arenaIdx}`).join('|');
+        if (wrap.dataset.sig !== sig) {
+          wrap.dataset.sig = sig;
+          wrap.innerHTML = snap.arenas.map(a => `<button type="button" class="button ${a.idx === snap.arenaIdx ? '' : 'secondary'}" data-arena="${a.idx}" style="padding:5px 8px;font-size:11px;">#${a.idx + 1} ${escapeHtml(a.aName.slice(0, 5))}v${escapeHtml(a.bName.slice(0, 5))}</button>`).join('');
+          wrap.querySelectorAll('button[data-arena]').forEach(btn => {
+            btn.onclick = () => { App.send({ type: 'mode_action', action: 'watch_arena', idx: Number(btn.dataset.arena) || 0 }); btn.blur(); };
+          });
+        }
       }
     }
   }
@@ -99,7 +102,7 @@
     const nxt = d.nextMatch || b.currentTag || '';
     const wList = (d.waveResults && d.waveResults.length)
       ? d.waveResults.map(r => `<div>[${escapeHtml(r.tag)}] <b>${escapeHtml(r.winnerName)}</b> победил ${escapeHtml(r.loserName)}</div>`).join('')
-      : (b.history || []).map(h => `<div>[${h.tag}] <b>${escapeHtml(h.winnerName)}</b> победил ${escapeHtml(h.loserName)}</div>`).join('');
+      : (b.history || []).map(h => `<div>[${escapeHtml(h.tag)}] <b>${escapeHtml(h.winnerName)}</b> победил ${escapeHtml(h.loserName)}</div>`).join('');
     return `
       <div style="text-align:center;">
         <div class="winner-stamp" style="background:#f59e0b;color:#fff;padding:8px 18px;border-radius:8px;display:inline-block;margin-bottom:10px;">
@@ -117,7 +120,7 @@
       <tr class="${s.isLoser ? 'row-loser' : ''}">
         <td>${s.rank === 1 ? '[1]' : s.isLoser ? '[Заказ]' : s.rank}</td>
         <td><span class="roster-dot" style="display:inline-block;width:9px;height:9px;background:${escapeHtml(s.color)};margin-right:5px;"></span>${escapeHtml(s.name)}</td>
-        <td><b>${s.wins}П / ${s.losses}П</b></td>
+        <td><b>${s.wins}В / ${s.losses}П</b></td>
         <td>${s.isLoser ? 'ЗАКАЗЫВАЕТ' : (s.rank === 1 ? 'Чемпион Сетки!' : 'Спасён')}</td>
       </tr>`).join('');
     return renderVerdictShell({

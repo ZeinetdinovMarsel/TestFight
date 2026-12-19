@@ -83,12 +83,13 @@ function runMarbleTests() {
   for (let i = 0; i < 4 && !cg.opened; i++) eng.step(0.033);
   assert.strictEqual(cg.opened, true, 'Owner marble hitting color_gate must shatter it open');
 
-  // Verify Sabotage flips a fork gate
+  // Verify Sabotage flips a nearby fork gate and respects range cap
   const fg = eng.course.flipGates[0];
   const dirBefore = fg.dir;
+  m1.x = fg.x; m1.y = fg.y - 120;
   m1.energy = 100; m1.skillCds.sabotage = 0;
   eng.setInput('m1', { skill: 'sabotage', tx: fg.x, ty: fg.y });
-  assert.strictEqual(fg.dir, -dirBefore, 'Sabotage skill must flip nearest fork gate');
+  assert.strictEqual(fg.dir, -dirBefore, 'Sabotage skill must flip nearest fork gate in range');
 
   // Verify No-Skills mode blocks active skills and grants 0 starting shields/energy, plus anti-stuck noProgT rescue
   const noSkEng = new MarbleRaceEngine({ seed: 4409, duration: 150, skillsEnabled: false });

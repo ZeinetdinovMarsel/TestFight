@@ -88,10 +88,15 @@ function hit(eng, a, b, rawDamage, knock = 100, isUlt = false, triggerUltFn) {
     }
   }
 
-  if (b.weapon.kind === 'saw' && !isUlt) {
+  if (b.weapon.kind === 'saw' && !isUlt && a.alive) {
     const refl = dmg * 0.22;
     a.hp = Math.max(0, a.hp - refl);
     eng.effects.push({ x: a.x, y: a.y, t: 0.35, max: 0.35, text: '−' + Math.round(refl), color: '#4b8b42' });
+    if (a.hp <= 0) {
+      a.alive = false;
+      b.kills = (b.kills || 0) + 1;
+      if (eng.fallenPlayerIds && a.socketId && !eng.fallenPlayerIds.includes(a.socketId)) eng.fallenPlayerIds.push(a.socketId);
+    }
   }
   if (b.weapon.kind === 'sword' && !b.shieldUsed && b.hp > 0 && b.hp < b.maxHp * 0.35) {
     b.shieldUsed = true;

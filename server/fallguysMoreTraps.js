@@ -52,8 +52,8 @@ function stepMoreCourseTraps(eng, dt) {
     rh.timer -= dt;
     if (rh.state === 'patrol') {
       rh.x += Math.cos(rh.aimAngle) * 55 * dt; rh.y += Math.sin(rh.aimAngle) * 55 * dt;
-      if (rh.x <= rh.minX || rh.x >= rh.maxX) rh.aimAngle = Math.PI - rh.aimAngle;
-      if (rh.y <= rh.minY || rh.y >= rh.maxY) rh.aimAngle = -rh.aimAngle;
+      if (rh.x <= rh.minX || rh.x >= rh.maxX) { rh.x = clamp(rh.x, rh.minX, rh.maxX); rh.aimAngle = Math.PI - rh.aimAngle; }
+      if (rh.y <= rh.minY || rh.y >= rh.maxY) { rh.y = clamp(rh.y, rh.minY, rh.maxY); rh.aimAngle = -rh.aimAngle; }
       const target = eng.runners.find(r => !r.finished && r.airRespawn <= 0 && r.x >= rh.minX - 60 && r.x <= rh.maxX + 60);
       if (rh.timer <= 0 && target) {
         rh.state = 'aim'; rh.timer = 0.85; rh.aimAngle = Math.atan2(target.y - rh.y, target.x - rh.x);

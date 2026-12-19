@@ -105,6 +105,7 @@ function tickFighterTimers(eng, f, dt) {
 
 function stepFighter(eng, f, dt) {
   if (!f.alive) {
+    f.input.dash = false; f.input.special = false; f.input.reflect = false; f.input.shoot = false;
     if (eng.phase === 'OVERTIME') return;
     f.respawnTimer -= dt;
     if (f.respawnTimer <= 0) respawnFighter(eng, f);

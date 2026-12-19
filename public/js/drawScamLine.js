@@ -19,11 +19,14 @@
   }
 
   function getScamRoomRects(players) {
-    const cols = 4, w = 232, h = 158, gx = 20, gy = 22;
+    const list = (players || []).slice(0, 12);
+    const rows = Math.ceil(list.length / 4);
+    const cols = 4, w = 232, h = rows > 2 ? 124 : 158, gx = 20, gy = rows > 2 ? 16 : 22;
     const totalW = cols * w + (cols - 1) * gx;
     const sx = 560 - totalW * 0.5 + w * 0.5;
-    return (players || []).slice(0, 8).map((p, idx) => ({
-      id: p.id, x: sx + (idx % cols) * (w + gx), y: 205 + Math.floor(idx / cols) * (h + gy), w, h, p
+    const sy = rows > 2 ? 186 : 205;
+    return list.map((p, idx) => ({
+      id: p.id, x: sx + (idx % cols) * (w + gx), y: sy + Math.floor(idx / cols) * (h + gy), w, h, p
     }));
   }
 

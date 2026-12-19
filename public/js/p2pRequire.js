@@ -13,8 +13,12 @@
       if (destroyed) return;
       meta.forEach((m, id) => {
         if (m.kind === 'i') {
-          const h = setInterval(() => { const fn = cbs.get(id); if (fn) fn(); }, m.ms);
+          const h = setInterval(() => { const fn = cbs.get(id); if (fn) { try { fn(); } catch {} } }, m.ms);
           nativeInt.add(h); m.nativeHandle = h;
+        } else if (m.kind === 't') {
+          const left = Math.max(0, (m.dueAt || Date.now()) - Date.now());
+          const h = setTimeout(() => { nativeTo.delete(h); const fn = cbs.get(id); cbs.delete(id); meta.delete(id); if (fn) { try { fn(); } catch {} } }, left);
+          nativeTo.add(h); m.nativeHandle = h;
         }
       });
     };
@@ -24,7 +28,7 @@
         const wCode = 'const m=new Map();self.onmessage=e=>{const d=e.data;if(d.op==="si"){m.set(d.id,setInterval(()=>postMessage(d.id),d.ms));}else if(d.op==="ci"){clearInterval(m.get(d.id));m.delete(d.id);}else if(d.op==="st"){m.set(d.id,setTimeout(()=>{m.delete(d.id);postMessage(d.id);},d.ms));}else if(d.op==="ct"){clearTimeout(m.get(d.id));m.delete(d.id);}};';
         blobUrl = URL.createObjectURL(new Blob([wCode], { type: 'application/javascript' }));
         worker = new Worker(blobUrl);
-        worker.onmessage = e => { const fn = cbs.get(e.data); if (fn) fn(); };
+        worker.onmessage = e => { const fn = cbs.get(e.data); if (fn) { try { fn(); } catch {} } };
         worker.onerror = () => fallbackToNative();
       } catch {
         worker = null;
@@ -50,6 +54,7 @@
         if (destroyed) return 0;
         const id = nextId++, delay = Math.max(0, Number(ms) || 0);
         if (worker) {
+          meta.set(id, { kind: 't', dueAt: Date.now() + delay });
           cbs.set(id, () => { cbs.delete(id); meta.delete(id); fn(); });
           worker.postMessage({ op: 'st', id, ms: delay });
           return id;

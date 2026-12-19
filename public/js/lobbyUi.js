@@ -166,7 +166,8 @@
         : w.icon;
       const chip = document.createElement('div');
       chip.className = 'roster-chip' + (p.ready ? ' is-ready' : '');
-      chip.innerHTML = `<span class="roster-dot" style="background:${p.color};"></span><span>${p.isAdmin ? ' ' : ''}<b>${escapeHtml(p.name || 'Без имени')}</b> ${p.id === state.myId ? '(Вы)' : ''}</span><span style="color:#666;">${p.isSpectator ? '' : roleIcon} ${p.isSpectator ? ' Смотрит' : p.ready ? '[OK] Готов' : ''}</span>`;
+      const safeCol = App.safeColor ? App.safeColor(p.color) : escapeHtml(p.color);
+      chip.innerHTML = `<span class="roster-dot" style="background:${safeCol};"></span><span>${p.isAdmin ? '[А] ' : ''}<b>${escapeHtml(p.name || 'Без имени')}</b> ${p.id === state.myId ? '(Вы)' : ''}</span><span style="color:#666;">${p.isSpectator ? '' : roleIcon} ${p.isSpectator ? ' Смотрит' : p.ready ? '[OK] Готов' : ''}</span>`;
       list.appendChild(chip);
     });
   }

@@ -25,13 +25,21 @@
     return enc ? enc.encode(str).length : str.length * 3;
   }
 
+  function validateIceItem(it) {
+    if (!it || typeof it !== 'object' || !it.urls) return false;
+    const arr = Array.isArray(it.urls) ? it.urls : [it.urls];
+    return arr.length > 0 && arr.every(u => typeof u === 'string' && /^(stun|turn|turns):/i.test(u.trim()));
+  }
+
   function getIceServers() {
     try {
       const raw = typeof localStorage !== 'undefined' && localStorage.getItem('pencil_ice_config');
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length) return [...DEFAULT_ICE_SERVERS, ...parsed];
-        if (parsed && typeof parsed === 'object' && parsed.urls) return [...DEFAULT_ICE_SERVERS, parsed];
+        if (Array.isArray(parsed)) {
+          const ok = parsed.filter(validateIceItem);
+          if (ok.length) return [...DEFAULT_ICE_SERVERS, ...ok];
+        } else if (validateIceItem(parsed)) return [...DEFAULT_ICE_SERVERS, parsed];
       }
     } catch {}
     return DEFAULT_ICE_SERVERS;
@@ -80,6 +88,7 @@
     if (dc.bufferedAmount > 262144 && isDroppableTick(raw)) return false;
     if (utf8Len(raw) <= MAX_FRAME_UTF8) return safeSend(dc, raw);
     const slices = splitSurrogateSafe(raw, MAX_FRAME_UTF8);
+    if (slices.length > 64) return false;
     const id = nextMsgIdFn ? nextMsgIdFn() : Math.floor(Math.random() * 1e6);
     for (let i = 0; i < slices.length; i++) {
       if (!safeSend(dc, `${CHUNK_PREFIX}${id}:${i}:${slices.length}:${slices[i]}`)) return false;
@@ -91,6 +100,7 @@
     if (typeof raw !== 'string') return [];
     if (utf8Len(raw) <= MAX_RELAY_CHUNK) return [raw];
     const slices = splitSurrogateSafe(raw, MAX_RELAY_CHUNK);
+    if (slices.length > 64) return [];
     const id = nextMsgIdFn ? nextMsgIdFn() : Math.floor(Math.random() * 1e6);
     return slices.map((s, i) => `${CHUNK_PREFIX}${id}:${i}:${slices.length}:${s}`);
   }
@@ -98,6 +108,13 @@
   function createChunkAssembler() {
     const partial = new Map();
     const order = [];
+    let totalBytes = 0;
+    const dropEntry = id => {
+      const e = partial.get(id);
+      if (e) { totalBytes = Math.max(0, totalBytes - e.bytes); partial.delete(id); }
+      const oi = order.indexOf(id);
+      if (oi >= 0) order.splice(oi, 1);
+    };
     return {
       onRaw(raw, deliver) {
         if (typeof raw !== 'string') return;
@@ -113,18 +130,26 @@
         if (!Number.isInteger(idx) || !Number.isInteger(total) || total < 2 || total > 64 || idx < 0 || idx >= total) return;
         let entry = partial.get(id);
         if (!entry) {
-          entry = { parts: new Array(total), got: 0, total };
+          entry = { parts: new Array(total), got: 0, total, bytes: 0 };
           partial.set(id, entry);
           order.push(id);
-          while (order.length > 4) partial.delete(order.shift());
+          while (order.length > 4) dropEntry(order[0]);
+        } else if (entry.total !== total) {
+          dropEntry(id);
+          return;
         }
-        if (entry.parts[idx] === undefined) { entry.parts[idx] = body; entry.got++; }
+        if (entry.parts[idx] === undefined) {
+          const bLen = utf8Len(body);
+          if (entry.bytes + bLen > 524288 || totalBytes + bLen > 786432) { dropEntry(id); return; }
+          entry.parts[idx] = body; entry.got++; entry.bytes += bLen; totalBytes += bLen;
+        }
         if (entry.got === entry.total) {
-          partial.delete(id);
-          deliver(entry.parts.join(''));
+          const joined = entry.parts.join('');
+          dropEntry(id);
+          deliver(joined);
         }
       },
-      clear() { partial.clear(); order.length = 0; }
+      clear() { partial.clear(); order.length = 0; totalBytes = 0; }
     };
   }
 

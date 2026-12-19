@@ -147,23 +147,17 @@
     lastBoost = false;
     lastSpinning = false;
     if (!graph) return;
+    const g = graph;
+    graph = null;
     try {
-      const t = graph.c.currentTime;
-      graph.engGain.gain.setTargetAtTime(0, t, 0.03);
-      graph.tireGain.gain.setTargetAtTime(0, t, 0.03);
-      graph.windGain.gain.setTargetAtTime(0, t, 0.03);
+      const t = g.c.currentTime;
+      g.engGain.gain.setTargetAtTime(0, t, 0.03);
+      g.tireGain.gain.setTargetAtTime(0, t, 0.03);
+      g.windGain.gain.setTargetAtTime(0, t, 0.03);
       setTimeout(() => {
-        if (!graph) return;
-        try {
-          graph.engOsc.stop();
-          graph.harmOsc.stop();
-          graph.noiseSrc.stop();
-        } catch {}
-        graph = null;
+        try { g.engOsc.stop(); g.harmOsc.stop(); g.noiseSrc.stop(); } catch {}
       }, 60);
-    } catch {
-      graph = null;
-    }
+    } catch {}
   };
 
   if (typeof window !== 'undefined' && window.addEventListener) {

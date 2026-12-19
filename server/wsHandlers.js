@@ -6,10 +6,7 @@ const {
   WEAPONS, UPGRADES, GAME_MODES_BY_ID, FPS_SUBMODES_BY_ID, FPS_WEAPON_SKINS, clamp, normalizeHexColor
 } = Shared;
 const { getServerMode } = require('./modeRegistry');
-
-const ADMIN_USER = 'sas';
-const ADMIN_PASS = 'tat';
-const MAX_PLAYERS = 15;
+const { MAX_PLAYERS, ownProp, dedupName, createAuthAndRateGuard } = require('./wsSecurity');
 
 function findFreeAutoRoleId(players) {
   const used = new Set(Array.from(players.values()).filter(p => !p.isSpectator && p.autoRoleId !== null).map(p => p.autoRoleId));
@@ -19,26 +16,19 @@ function findFreeAutoRoleId(players) {
 
 function attachWebSocketHandlers({ wss, roomMgr, sendTo }) {
   const { room, broadcastLobby, checkAutoStart, startMatch, resetToLobby, handleDisconnect } = roomMgr;
+  const guard = createAuthAndRateGuard();
   let nextSocketSeq = 1;
 
   function handleMessage(player, msg) {
     if (!msg || typeof msg.type !== 'string') return;
+    if (!guard.allowMsg(player)) return;
 
     switch (msg.type) {
       case 'set_profile': {
         if (room.status !== 'LOBBY') return;
         if (typeof msg.name === 'string') {
-          const clean = msg.name.trim().slice(0, 18);
-          if (clean) {
-            for (const [otherId, other] of room.players.entries()) {
-              if (otherId !== player.id && other.name && other.name.toLowerCase() === clean.toLowerCase()) {
-                sendTo(other.ws, { type: 'kicked', reason: 'Вы зашли с другого устройства под тем же именем' });
-                other.ws.close();
-                room.players.delete(otherId);
-              }
-            }
-            player.name = clean;
-          }
+          const clean = dedupName(room.players, player.id, msg.name);
+          if (clean) player.name = clean;
         }
         if (typeof msg.weaponId === 'string' && WEAPONS.some(w => w.id === msg.weaponId)) player.weaponId = msg.weaponId;
         if (typeof msg.kartId === 'string' && RACE_KARTS.some(k => k.id === msg.kartId)) player.kartId = msg.kartId;
@@ -46,14 +36,15 @@ function attachWebSocketHandlers({ wss, roomMgr, sendTo }) {
         if (typeof msg.fpsSkinId === 'string' && FPS_WEAPON_SKINS && FPS_WEAPON_SKINS.some(s => s.id === msg.fpsSkinId)) player.fpsSkinId = msg.fpsSkinId;
         const cleanColor = normalizeHexColor(msg.color);
         if (cleanColor) player.color = cleanColor;
-        if (!player.isSpectator && typeof msg.autoRoleId === 'number' && AUTOBATTLE_ROLES.some(r => r.id === msg.autoRoleId)) {
+        if (!player.isSpectator && typeof msg.autoRoleId === 'number' && Number.isFinite(msg.autoRoleId) && AUTOBATTLE_ROLES.some(r => r.id === msg.autoRoleId)) {
           const taken = Array.from(room.players.values()).some(p => p.id !== player.id && !p.isSpectator && p.autoRoleId === msg.autoRoleId);
           if (!taken) player.autoRoleId = msg.autoRoleId;
         }
         if (msg.stats && typeof msg.stats === 'object') {
-          const str = clamp(Math.floor(Number(msg.stats.str) || 0), 0, 10);
-          const agi = clamp(Math.floor(Number(msg.stats.agi) || 0), 0, 10);
-          const int = clamp(Math.floor(Number(msg.stats.int) || 0), 0, 10);
+          const numOr0 = v => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+          const str = clamp(Math.floor(numOr0(msg.stats.str)), 0, 10);
+          const agi = clamp(Math.floor(numOr0(msg.stats.agi)), 0, 10);
+          const int = clamp(Math.floor(numOr0(msg.stats.int)), 0, 10);
           if (str + agi + int <= 12) player.stats = { str, agi, int };
         }
         broadcastLobby();
@@ -62,13 +53,13 @@ function attachWebSocketHandlers({ wss, roomMgr, sendTo }) {
 
       case 'set_game_mode': {
         if (!player.isAdmin || room.status !== 'LOBBY') return;
-        const meta = GAME_MODES_BY_ID && GAME_MODES_BY_ID[msg.mode];
+        const meta = ownProp(GAME_MODES_BY_ID, msg.mode) ? GAME_MODES_BY_ID[msg.mode] : null;
         if (!meta) return;
-        if (FPS_SUBMODES_BY_ID && FPS_SUBMODES_BY_ID[meta.id]) {
+        if (ownProp(FPS_SUBMODES_BY_ID, meta.id)) {
           if (meta.id !== 'fps' || String(room.gameMode || '').startsWith('fps')) room.fpsSubMode = meta.id;
         } else if (meta.id === room.gameMode) return;
         room.gameMode = meta.id;
-        const effMeta = (meta.id === 'fps' && FPS_SUBMODES_BY_ID && FPS_SUBMODES_BY_ID[room.fpsSubMode]) || meta;
+        const effMeta = (meta.id === 'fps' && ownProp(FPS_SUBMODES_BY_ID, room.fpsSubMode) && FPS_SUBMODES_BY_ID[room.fpsSubMode]) || meta;
         room.duration = effMeta.defaultDuration;
         if (effMeta.defaultRounds !== null && effMeta.defaultRounds !== undefined) room.roundsTotal = effMeta.defaultRounds;
         else if (effMeta.roundsRange) room.roundsTotal = clamp(room.roundsTotal, effMeta.roundsRange[0], effMeta.roundsRange[1]);
@@ -82,7 +73,7 @@ function attachWebSocketHandlers({ wss, roomMgr, sendTo }) {
 
       case 'set_fps_submode': {
         if (!player.isAdmin || room.status !== 'LOBBY') return;
-        const sub = FPS_SUBMODES_BY_ID && FPS_SUBMODES_BY_ID[msg.subMode];
+        const sub = ownProp(FPS_SUBMODES_BY_ID, msg.subMode) ? FPS_SUBMODES_BY_ID[msg.subMode] : null;
         if (!sub) return;
         room.gameMode = 'fps'; room.fpsSubMode = sub.id;
         room.duration = sub.defaultDuration; room.roundsTotal = sub.defaultRounds || 1;
@@ -93,10 +84,10 @@ function attachWebSocketHandlers({ wss, roomMgr, sendTo }) {
       case 'set_rounds': {
         if (!player.isAdmin || room.status !== 'LOBBY') return;
         const effId = room.gameMode === 'fps' ? (room.fpsSubMode || 'fps') : room.gameMode;
-        const meta = GAME_MODES_BY_ID && GAME_MODES_BY_ID[effId];
+        const meta = ownProp(GAME_MODES_BY_ID, effId) ? GAME_MODES_BY_ID[effId] : null;
         const rng = (meta && meta.roundsRange) ? meta.roundsRange : null;
-        if (!rng) return;
-        room.roundsTotal = clamp(Math.floor(Number(msg.rounds) || rng[0]), rng[0], rng[1]);
+        if (!rng || typeof msg.rounds !== 'number' || !Number.isFinite(msg.rounds)) return;
+        room.roundsTotal = clamp(Math.floor(msg.rounds), rng[0], rng[1]);
         broadcastLobby();
         break;
       }
@@ -158,7 +149,8 @@ function attachWebSocketHandlers({ wss, roomMgr, sendTo }) {
 
       case 'mode_action':
       case 'upgrade': {
-        if (room.status !== 'PLAYING' || (player.isSpectator && msg.action !== 'watch_arena')) return;
+        const specWatch = msg.type === 'mode_action' && msg.action === 'watch_arena';
+        if (room.status !== 'PLAYING' || (player.isSpectator && !specWatch)) return;
         const adapter = getServerMode(room.gameMode);
         if (adapter && adapter.handleAction) adapter.handleAction(room, player, msg);
         break;
@@ -166,7 +158,8 @@ function attachWebSocketHandlers({ wss, roomMgr, sendTo }) {
 
       case 'fps_ping': {
         const srvTs = room.activeEngine ? Math.round(room.activeEngine.elapsedMs || 0) : 0;
-        sendTo(player.ws, { type: 'fps_pong', cTs: Number(msg.cTs) || 0, sTs: srvTs });
+        const cTs = typeof msg.cTs === 'number' && Number.isFinite(msg.cTs) ? msg.cTs : 0;
+        sendTo(player.ws, { type: 'fps_pong', cTs, sTs: srvTs });
         break;
       }
 
@@ -177,17 +170,18 @@ function attachWebSocketHandlers({ wss, roomMgr, sendTo }) {
       }
 
       case 'return_to_lobby': {
-        if (room.status === 'GAME_OVER' || player.isAdmin) resetToLobby();
+        if (player.isAdmin || (room.status === 'GAME_OVER' && !player.isSpectator)) resetToLobby();
         break;
       }
 
       case 'admin_login': {
-        if (msg.user === ADMIN_USER && msg.pass === ADMIN_PASS) {
+        const res = guard.checkAdminLogin(player.ip || 'local', msg.user, msg.pass);
+        if (res.ok) {
           player.isAdmin = true;
           sendTo(player.ws, { type: 'admin_ok' });
           broadcastLobby();
         } else {
-          sendTo(player.ws, { type: 'admin_fail' });
+          sendTo(player.ws, { type: 'admin_fail', locked: res.locked });
         }
         break;
       }
@@ -221,11 +215,12 @@ function attachWebSocketHandlers({ wss, roomMgr, sendTo }) {
 
       case 'admin_settings': {
         if (!player.isAdmin) return;
-        const meta = GAME_MODES_BY_ID && GAME_MODES_BY_ID[room.gameMode];
+        const effId = room.gameMode === 'fps' ? (room.fpsSubMode || 'fps') : room.gameMode;
+        const meta = ownProp(GAME_MODES_BY_ID, effId) ? GAME_MODES_BY_ID[effId] : null;
         const rng = (meta && meta.roundsRange) ? meta.roundsRange : null;
-        if (msg.duration !== undefined) room.duration = clamp(Number(msg.duration) || ARENA.DEFAULT_DURATION, 30, 120);
-        if (msg.roundsTotal !== undefined && rng) room.roundsTotal = clamp(Math.floor(Number(msg.roundsTotal) || rng[0]), rng[0], rng[1]);
-        if (msg.botCount !== undefined) room.botCount = clamp(Math.floor(Number(msg.botCount) || 0), 0, 4);
+        if (typeof msg.duration === 'number' && Number.isFinite(msg.duration)) room.duration = clamp(msg.duration, 30, 120);
+        if (typeof msg.roundsTotal === 'number' && Number.isFinite(msg.roundsTotal) && rng) room.roundsTotal = clamp(Math.floor(msg.roundsTotal), rng[0], rng[1]);
+        if (typeof msg.botCount === 'number' && Number.isFinite(msg.botCount)) room.botCount = clamp(Math.floor(msg.botCount), 0, 4);
         checkAutoStart();
         broadcastLobby();
         break;
@@ -233,19 +228,22 @@ function attachWebSocketHandlers({ wss, roomMgr, sendTo }) {
     }
   }
 
-  wss.on('connection', ws => {
-    if (room.players.size >= MAX_PLAYERS) {
+  wss.on('connection', (ws, req) => {
+    const ip = (req && req.socket && req.socket.remoteAddress) || 'local';
+    if (room.players.size >= MAX_PLAYERS || !guard.trackConn(ip)) {
       sendTo(ws, { type: 'room_full' });
-      ws.close();
+      try { ws.close(); } catch {}
       return;
     }
+    ws.isAlive = true;
+    ws.on('pong', () => { ws.isAlive = true; });
 
     const id = `p_${nextSocketSeq++}`;
     const defaultColor = PLAYER_COLORS[(nextSocketSeq - 2) % PLAYER_COLORS.length];
     const autoRoleId = findFreeAutoRoleId(room.players);
     const defaultKartId = RACE_KARTS[(nextSocketSeq - 2) % RACE_KARTS.length].id;
     const player = {
-      id, ws, name: '', color: defaultColor, weaponId: WEAPONS[0].id, kartId: defaultKartId, mkFighterId: (MK_FIGHTERS && MK_FIGHTERS[0] && MK_FIGHTERS[0].id) || 'scorpion', fpsSkinId: 'asiimov',
+      id, ws, ip, name: '', color: defaultColor, weaponId: WEAPONS[0].id, kartId: defaultKartId, mkFighterId: (MK_FIGHTERS && MK_FIGHTERS[0] && MK_FIGHTERS[0].id) || 'scorpion', fpsSkinId: 'asiimov',
       autoRoleId, stats: { str: 4, agi: 4, int: 4 },
       ready: false, isAdmin: false, isSpectator: room.status !== 'LOBBY'
     };
@@ -272,13 +270,20 @@ function attachWebSocketHandlers({ wss, roomMgr, sendTo }) {
 
     broadcastLobby();
 
+    let closed = false;
+    const cleanup = () => {
+      if (closed) return;
+      closed = true;
+      guard.releaseConn(ip);
+      handleDisconnect(player);
+    };
     ws.on('message', raw => {
       let msg;
       try { msg = JSON.parse(raw); } catch { return; }
-      handleMessage(player, msg);
+      try { handleMessage(player, msg); } catch (err) { console.error('[ws handler error]', err && err.message); }
     });
-
-    ws.on('close', () => handleDisconnect(player));
+    ws.on('error', cleanup);
+    ws.on('close', cleanup);
   });
 }
 

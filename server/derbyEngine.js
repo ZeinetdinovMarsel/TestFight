@@ -248,7 +248,7 @@ class DerbyEngine {
         bubble: r.bubbleT > 0 ? r.bubble : '', finished: r.finished
       })),
       boxes: (hideBets ? this.boxes.filter(b => b.ownerId === viewerId) : this.boxes).map(b => ({
-        lane: b.lane, atX: b.atX, opened: b.opened, ownerId: b.ownerId, tokenId: b.opened ? b.tokenId : null
+        lane: b.lane, atX: b.atX, opened: b.opened, ownerId: b.opened || b.ownerId === viewerId ? b.ownerId : null, tokenId: b.opened ? b.tokenId : null
       })),
       players: this.players.map(p => {
         const isSelf = p.id === viewerId;

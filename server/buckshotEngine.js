@@ -98,6 +98,10 @@ class BuckshotEngine {
     const p = this.players.find(x => x.id === playerId);
     if (!p) return;
     if (input.action === 'bluff' && (input.claim === 'live' || input.claim === 'blank' || input.claim === null)) {
+      if (p.ko || p.disconnected) return;
+      const now = Date.now();
+      if (now - (p._lastBluffAt || 0) < 400) return;
+      p._lastBluffAt = now;
       p.bluffClaim = input.claim;
       return;
     }

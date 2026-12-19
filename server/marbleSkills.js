@@ -4,7 +4,7 @@ const Shared = require('../shared/constants');
 const { MARBLE_CFG, MARBLE_SKILLS, clamp } = Shared;
 
 function tryUseSkill(eng, b, skillId, tx, ty) {
-  if (!eng.skillsEnabled) return false;
+  if (!eng.skillsEnabled || typeof skillId !== 'string' || !Object.prototype.hasOwnProperty.call(MARBLE_SKILLS, skillId)) return false;
   const sk = MARBLE_SKILLS[skillId];
   if (!sk || b.finished || eng.phase !== 'RACE') return false;
   if (b.energy < sk.cost || (b.skillCds[skillId] || 0) > 0) return false;
@@ -16,7 +16,7 @@ function tryUseSkill(eng, b, skillId, tx, ty) {
     const dx = Number.isFinite(tx) ? clamp(tx - b.x, -260, 260) : 0;
     const dirX = Math.abs(dx) > 12 ? Math.sign(dx) : (b.vx >= 0 ? 1 : -1);
     b.vx += dirX * 235 * mult;
-    b.vy = Math.min(340, b.vy + 145 * mult);
+    b.vy = Math.max(b.vy, Math.min(340, b.vy + 145 * mult));
     b.turboT = Math.max(b.turboT, 0.8 + 0.65 * mult);
     eng.fx.push({ id: eng.nextId++, kind: 'ring', x: b.x, y: b.y, r: Math.round(42 * mult), col: '#0284c7', t: 0.45, maxT: 0.45 });
     eng.fx.push({ id: eng.nextId++, kind: 'text', x: b.x, y: b.y - 22, col: '#0284c7', text: `РЫВОК x${mult.toFixed(2)}`, t: 0.9, maxT: 0.9 });
@@ -25,8 +25,10 @@ function tryUseSkill(eng, b, skillId, tx, ty) {
   }
 
   if (skillId === 'blast') {
-    const cx = Number.isFinite(tx) ? clamp(tx, 30, MARBLE_CFG.TRACK_W - 30) : b.x;
-    const cy = Number.isFinite(ty) ? clamp(ty, 40, MARBLE_CFG.TRACK_H - 40) : (b.y + 70);
+    const rawCx = Number.isFinite(tx) ? tx : b.x, rawCy = Number.isFinite(ty) ? ty : (b.y + 70);
+    const cdx = rawCx - b.x, cdy = rawCy - b.y, cd = Math.hypot(cdx, cdy), maxRange = 280;
+    const cx = clamp(cd > maxRange ? b.x + (cdx / cd) * maxRange : rawCx, 30, MARBLE_CFG.TRACK_W - 30);
+    const cy = clamp(cd > maxRange ? b.y + (cdy / cd) * maxRange : rawCy, 40, MARBLE_CFG.TRACK_H - 40);
     const R = 68 * mult;
     const force = 375 * mult;
     for (const o of eng.marbles) {
@@ -69,8 +71,10 @@ function tryUseSkill(eng, b, skillId, tx, ty) {
   }
 
   if (skillId === 'sabotage') {
-    const cx = Number.isFinite(tx) ? tx : b.x;
-    const cy = Number.isFinite(ty) ? ty : (b.y + 120);
+    const rawCx = Number.isFinite(tx) ? tx : b.x, rawCy = Number.isFinite(ty) ? ty : (b.y + 120);
+    const sdx = rawCx - b.x, sdy = rawCy - b.y, sd = Math.hypot(sdx, sdy), maxRange = 360;
+    const cx = sd > maxRange ? b.x + (sdx / sd) * maxRange : rawCx;
+    const cy = sd > maxRange ? b.y + (sdy / sd) * maxRange : rawCy;
     const dur = 2.0 * mult;
     let bestFg = null, bestFgD = 9999;
     for (const fg of eng.course.flipGates) {
@@ -89,7 +93,7 @@ function tryUseSkill(eng, b, skillId, tx, ty) {
     }
     let gx = cx, gy = cy;
     if (bestMv && bestMvD < bestFgD && bestMvD < bestFnD) {
-      bestMv.phase += Math.PI; gx = bestMv.curX || bestMv.x; gy = bestMv.y;
+      bestMv.revDir = (bestMv.revDir || 1) * -1; gx = bestMv.curX || bestMv.x; gy = bestMv.y;
     } else if (bestFg && (!bestFn || bestFgD <= bestFnD + 160)) {
       bestFg.dir = -bestFg.dir; bestFg.manualT = Math.max(bestFg.manualT, dur);
       gx = bestFg.x; gy = bestFg.y;

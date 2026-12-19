@@ -28,9 +28,11 @@
         if (useRelay) {
           if (typeof raw !== 'string') return false;
           if (relayOut.length > 40 && isDroppableTick(raw)) return false;
+          if (relayOut.length > 140) return false;
           const frames = encodeRelayChunks(raw, () => ++sock._seq);
+          if (!frames.length) return false;
           for (const f of frames) relayOut.push(f);
-          if (!relayTimer) relayTimer = setTimeout(flushRelay, 45);
+          if (!relayTimer && !relayInFlight) relayTimer = setTimeout(flushRelay, 45);
           return true;
         }
         return sendDataChannelMsg(dc, raw, () => ++sock._seq);
@@ -41,7 +43,7 @@
 
     let guestId = '', guestToken = '', pollTimer = null, joinTimer = null, discTimer = null, iceTimer = null;
     let relayTimer = null, relayFallbackTimer = null, sawRelayCand = false;
-    let closed = false, opened = false, useRelay = false, switching = false;
+    let closed = false, opened = false, useRelay = false, switching = false, relayInFlight = false;
     const iceOut = [], remoteIceQ = [], relayOut = [];
 
     function fail(reason) {
@@ -62,7 +64,7 @@
       if (relayFallbackTimer) clearTimeout(relayFallbackTimer);
       asm.clear();
       if (typeof window !== 'undefined' && window.removeEventListener) window.removeEventListener('pagehide', onPageHide);
-      if (guestId && guestToken && (!opened || useRelay)) {
+      if (guestId && guestToken) {
         try { postSignal('leave', { code, role: 'guest', guestId, token: guestToken }, 1500).catch(() => {}); } catch {}
       }
       try { dc.close(); } catch {}
@@ -88,13 +90,18 @@
 
     async function flushRelay() {
       relayTimer = null;
-      if (closed || !useRelay || !guestId || !relayOut.length) return;
+      if (closed || !useRelay || !guestId || relayInFlight || !relayOut.length) return;
+      relayInFlight = true;
       const msgs = relayOut.splice(0, 32);
       try {
         const { status, data } = await postSignal('relay_push', { code, role: 'guest', guestId, token: guestToken, msgs });
         if (status === 404 || status === 403) { fail(mapSignalError(status, data && data.error)); return; }
-      } catch {}
-      if (!closed && useRelay && relayOut.length && !relayTimer) relayTimer = setTimeout(flushRelay, 45);
+      } catch {
+        relayOut.unshift(...msgs.slice(0, Math.max(0, 140 - relayOut.length)));
+      } finally {
+        relayInFlight = false;
+      }
+      if (!closed && useRelay && relayOut.length && !relayTimer) relayTimer = setTimeout(flushRelay, 65);
     }
 
     async function switchToRelay() {
@@ -177,12 +184,12 @@
             } else if (ev.type === 'ice' && Array.isArray(ev.candidates)) {
               for (const c of ev.candidates) {
                 if (pc.currentRemoteDescription) try { await pc.addIceCandidate(c); } catch {}
-                else remoteIceQ.push(c);
+                else if (remoteIceQ.length < 32) remoteIceQ.push(c);
               }
             }
           }
         }
-        if (data && data.ok && useRelay && Array.isArray(data.relayMsgs)) {
+        if (mySeq === pollSeq && data && data.ok && useRelay && Array.isArray(data.relayMsgs)) {
           for (const raw of data.relayMsgs) {
             if (!closed) asm.onRaw(raw, full => { if (!closed && sock.onmessage) sock.onmessage({ data: full }); });
           }
@@ -192,7 +199,7 @@
     }
 
     (async () => {
-      joinTimer = setTimeout(() => { if (!useRelay && !opened && guestId) switchToRelay(); else fail('timeout'); }, 16000);
+      joinTimer = setTimeout(() => { if (switching || closed) return; if (!useRelay && !opened && guestId) switchToRelay(); else fail('timeout'); }, 16000);
       try {
         const offer = await pc.createOffer();
         await pc.setLocalDescription(offer);

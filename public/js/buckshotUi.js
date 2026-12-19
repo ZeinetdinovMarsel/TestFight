@@ -78,7 +78,10 @@
     if ($('bsDangerPill') && cont[0]) {
       $('bsDangerPill').textContent = `[Заказ] Крайний: ${cont[0].name} (${cont[0].stars} зв.)`;
     }
+    const canBluff = !state.isSpectator && me && !me.ko && snap.phase !== 'FINISHED';
     if ($('bsBtnSelf')) $('bsBtnSelf').disabled = !isMyTurn;
+    if ($('bsBluffLive')) $('bsBluffLive').disabled = !canBluff;
+    if ($('bsBluffBlank')) $('bsBluffBlank').disabled = !canBluff;
     for (let i = 0; i < 3; i++) {
       const btn = $(`bsBtnItem${i}`);
       if (!btn) continue;
@@ -116,16 +119,18 @@
       if (App.drawEffectsAndParticles) App.drawEffectsAndParticles(dt || 0.016);
     },
     onKeyDown(e) {
-      if (e.code === 'KeyS') { sendShot(state.myId); return true; }
-      if (e.code === 'Digit1') { sendUseItem(0); return true; }
-      if (e.code === 'Digit2') { sendUseItem(1); return true; }
-      if (e.code === 'Digit3') { sendUseItem(2); return true; }
+      const snap = state.latestSnap;
+      const isTurn = Boolean(snap && snap.phase === 'TURN_DECIDE' && snap.activeId === state.myId);
+      if (e.code === 'KeyS') { if (isTurn) { sendShot(state.myId); return true; } return false; }
+      if (e.code === 'Digit1') { if (isTurn) { sendUseItem(0); return true; } return false; }
+      if (e.code === 'Digit2') { if (isTurn) { sendUseItem(1); return true; } return false; }
+      if (e.code === 'Digit3') { if (isTurn) { sendUseItem(2); return true; } return false; }
       if (e.code === 'KeyQ') { sendBluff('live'); return true; }
       if (e.code === 'KeyE') { sendBluff('blank'); return true; }
-      if (e.code === 'Space' && state.latestSnap) {
+      if (e.code === 'Space' && isTurn) {
         e.preventDefault();
-        const hov = App.buckshotHitTestSeat ? App.buckshotHitTestSeat(mouse.x, mouse.y, state.latestSnap) : null;
-        sendShot(hov ? hov.id : pickDefaultTarget(state.latestSnap));
+        const hov = App.buckshotHitTestSeat ? App.buckshotHitTestSeat(mouse.x, mouse.y, snap) : null;
+        sendShot(hov ? hov.id : pickDefaultTarget(snap));
         return true;
       }
       return false;
@@ -140,7 +145,11 @@
       }
     },
     getRoundBadge(snap) { return snap ? `Камера ${snap.round}/${snap.roundsTotal}` : ''; },
-    formatHudTimer(snap) { return `${Math.max(0, Math.ceil((snap && snap.phaseTimer) || 0))}с`; },
+    formatHudTimer(snap) {
+      const v = snap && snap.phaseTimer;
+      return `${Number.isFinite(v) ? Math.max(0, Math.ceil(v)) : 0}с`;
+    },
+    isHudTimerHot(snap) { return Boolean(snap && Number.isFinite(snap.phaseTimer) && snap.phaseTimer <= 3); },
     mountHud: mountBuckshotHud,
     updateHud: updateBuckshotHud,
     renderGameOverHtml: renderBuckshotGameOverHtml

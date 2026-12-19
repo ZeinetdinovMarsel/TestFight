@@ -39,11 +39,12 @@ function finishMatch({ room, broadcast, result }) {
   broadcast({ type: 'game_over', result: room.lastResult });
 }
 
-function sendScoped(room, broadcast, payloadFn) {
+function sendScoped(room, broadcast, payloadFn, isPureTick = false) {
   let sentCount = 0;
   for (const p of room.players.values()) {
     if (p.ws && p.ws.readyState === 1) {
-      p.ws.send(JSON.stringify(payloadFn(p.id)));
+      if (isPureTick && p.ws.bufferedAmount > 131072) { sentCount++; continue; }
+      try { p.ws.send(JSON.stringify(payloadFn(p.id))); } catch { try { p.ws.terminate(); } catch {} }
       sentCount++;
     }
   }
@@ -78,29 +79,42 @@ function runCountdownAndLoop({
   });
 
   function beginLoop() {
+    room.lastIntermission = null;
     room.status = 'PLAYING';
     room.lastTickAt = Date.now();
     const emitSnap = (type, viewerId) => ({
       type, mode, round, roundsTotal, map, ...extraPayload,
       snapshot: getSnapshotFor ? getSnapshotFor(viewerId) : getSnapshot()
     });
-    if (getSnapshotFor) sendScoped(room, broadcast, vid => emitSnap('match_started', vid));
+    if (getSnapshotFor) sendScoped(room, broadcast, vid => emitSnap('match_started', vid), false);
     else broadcast(emitSnap('match_started', null));
 
     room.tickTimer = setInterval(() => {
-      const now = Date.now();
-      const dt = Math.min(0.05, (now - room.lastTickAt) / 1000);
-      room.lastTickAt = now;
-      const alive = onStep(dt);
-      if (getSnapshotFor) {
-        sendScoped(room, broadcast, vid => ({ type: 'tick', mode, snapshot: getSnapshotFor(vid) }));
-      } else {
-        broadcast({ type: 'tick', mode, snapshot: getSnapshot() });
-      }
-      if (!alive && onFinished) {
-        clearInterval(room.tickTimer);
-        room.tickTimer = null;
-        onFinished(getSnapshot());
+      try {
+        const now = Date.now();
+        const dt = Math.max(0, Math.min(0.05, (now - room.lastTickAt) / 1000));
+        room.lastTickAt = now;
+        const alive = onStep(dt);
+        if (room.status !== 'PLAYING') {
+          if (room.tickTimer) { clearInterval(room.tickTimer); room.tickTimer = null; }
+          return;
+        }
+        if (getSnapshotFor) {
+          sendScoped(room, broadcast, vid => {
+            const snap = getSnapshotFor(vid);
+            return { type: 'tick', mode, snapshot: snap };
+          }, true);
+        } else {
+          broadcast({ type: 'tick', mode, snapshot: getSnapshot() });
+        }
+        if (!alive && onFinished) {
+          clearInterval(room.tickTimer);
+          room.tickTimer = null;
+          onFinished(getSnapshot());
+        }
+      } catch (err) {
+        if (room.tickTimer) { clearInterval(room.tickTimer); room.tickTimer = null; }
+        console.error('[modeRunner tick error]', mode, err && err.message);
       }
     }, tickMs);
   }
@@ -118,6 +132,7 @@ function runCountdownAndLoop({
 }
 
 function runIntermission({ room, broadcast, payload, sec, onComplete }) {
+  if (room.intermissionTimer) { clearInterval(room.intermissionTimer); room.intermissionTimer = null; }
   const intMs = (room.timing && room.timing.intermissionMs) || 1000;
   room.status = 'INTERMISSION';
   room.intermissionSec = sec;
@@ -129,6 +144,7 @@ function runIntermission({ room, broadcast, payload, sec, onComplete }) {
     if (room.intermissionSec <= 0) {
       clearInterval(room.intermissionTimer);
       room.intermissionTimer = null;
+      room.lastIntermission = null;
       onComplete();
     } else {
       broadcast({ type: 'intermission_tick', left: room.intermissionSec });

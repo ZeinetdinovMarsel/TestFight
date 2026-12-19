@@ -57,7 +57,8 @@
     const badge = $('hudPhaseBadge');
     if (badge) {
       const ev = snap.activeEvent;
-      badge.textContent = snap.phase === 'PICK' ? `Жми на плитку! (${snap.phaseLeft}с)` : snap.phase === 'SPIN' ? 'Колесо крутится...' : ev ? ev.name : 'Колесо';
+      const pLeft = Number.isFinite(snap.phaseLeft) ? Math.max(0, Math.ceil(snap.phaseLeft)) : 0;
+      badge.textContent = snap.phase === 'PICK' ? `Жми на плитку! (${pLeft}с)` : snap.phase === 'SPIN' ? 'Колесо крутится...' : ev ? ev.name : 'Колесо';
       badge.classList.remove('hidden');
     }
     if ($('rHudStars')) $('rHudStars').textContent = me ? `${me.stars} зв. · Место #${rank}/${sorted.length}${me.shielded ? ' · [Щит]' : ''}` : 'Зритель';
@@ -67,16 +68,17 @@
         : `Сейчас заказывает: ${bottom.name} (${bottom.stars} зв.)`;
     }
     const btn = $('rHudCardBtn');
-    if (btn && me) {
-      btn.disabled = !me.card || snap.phase !== 'PICK';
-      btn.title = me.card ? (me.card.desc || '') : '';
-      btn.textContent = me.card ? `[Пробел] ${me.card.name} — ${me.card.desc}` : 'Карты пока нет';
+    if (btn) {
+      btn.disabled = !me || !me.card || snap.phase !== 'PICK';
+      btn.title = me && me.card ? (me.card.desc || '') : '';
+      btn.textContent = me && me.card ? `[Пробел] ${me.card.name} — ${me.card.desc}` : 'Карты пока нет';
     }
   }
 
   registerMode('roulette', {
     onReset() { state.rouletteHoverTile = -1; state.rouletteClickTile = null; state.rouletteUseCard = false; },
     sendInput(now, mx, my) {
+      if (state.isSpectator || !state.latestSnap || state.latestSnap.phase !== 'PICK') return;
       const clickTile = typeof state.rouletteClickTile === 'number' ? state.rouletteClickTile : null;
       const useCard = Boolean(state.rouletteUseCard);
       const sig = `q:${mx.toFixed(2)}:${my.toFixed(2)}`;

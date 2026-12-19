@@ -47,7 +47,7 @@ function bindCourseBarriersToPlayers(course, marbles) {
   }
 }
 
-function stepDynamicObstacles(eng, dt) {
+function stepDynamicObstacles(eng, dt, simT) {
   const c = eng.course;
   for (const sp of c.spinners) sp.angle = (sp.angle || 0) + sp.speed * dt;
   for (const pd of c.pendulums) {
@@ -71,7 +71,9 @@ function stepDynamicObstacles(eng, dt) {
   }
   for (const mv of (c.movers || [])) {
     const prevX = Number.isFinite(mv.curX) ? mv.curX : mv.x;
-    mv.curX = mv.x + Math.sin(eng.elapsed * mv.speed + mv.phase) * mv.amp;
+    const tVal = Number.isFinite(simT) ? simT : eng.elapsed;
+    const dir = mv.revDir || 1;
+    mv.curX = mv.x + Math.sin(tVal * mv.speed * dir + mv.phase) * mv.amp;
     mv.vx = dt > 0.0001 ? (mv.curX - prevX) / dt : 0;
   }
 
@@ -140,16 +142,16 @@ function resolveBallMoversAndBarriers(eng, b, rad) {
     const qx = clamp(b.x, x0, x1), qy = clamp(b.y, y0, y1);
     const dx = b.x - qx, dy = b.y - qy, d = Math.hypot(dx, dy);
     if (d < rad) {
-      const nx = d > 0.001 ? dx / d : 0;
-      const ny = d > 0.001 ? dy / d : -1;
-      b.x = qx + nx * (rad + 0.4);
-      b.y = qy + ny * (rad + 0.4);
-      const rvx = b.vx - mv.vx;
-      const vn = rvx * nx + b.vy * ny;
-      if (vn < 0) {
-        b.vx -= 1.58 * vn * nx - mv.vx * 0.25;
-        b.vy -= 1.58 * vn * ny;
-        b.spin += mv.vx * 0.008;
+      if (d > 0.001) {
+        const nx = dx / d, ny = dy / d;
+        b.x = qx + nx * (rad + 0.4);
+        b.y = qy + ny * (rad + 0.4);
+        const rvx = b.vx - mv.vx, vn = rvx * nx + b.vy * ny;
+        if (vn < 0) { b.vx -= 1.58 * vn * nx - mv.vx * 0.25; b.vy -= 1.58 * vn * ny; b.spin += mv.vx * 0.008; }
+      } else {
+        const goUp = Math.abs(b.y - y0) <= Math.abs(y1 - b.y);
+        b.y = goUp ? y0 - rad - 0.5 : y1 + rad + 0.5;
+        b.vy = goUp ? Math.min(b.vy, -80) : Math.max(b.vy, 80);
       }
     }
   }
@@ -193,7 +195,7 @@ function resolveBallMoversAndBarriers(eng, b, rad) {
         eng.fx.push({ id: eng.nextId++, kind: 'text', x: cx, y: cy - 18, col: '#0284c7', text: 'ПРОБИТ С РАЗГОНУ!', t: 1.1, maxT: 1.1 });
         eng.events.push({ kind: 'boom', x: cx, y: cy });
       } else {
-        br.curVal++;
+        if (b.clackCd <= 0) { b.clackCd = 0.22; br.curVal++; }
         b.vy = Math.min(b.vy, -175);
         b.vx += (b.x < cx ? -1 : 1) * 145;
         eng.fx.push({ id: eng.nextId++, kind: 'spark', x: b.x, y: b.y, r: 20, col: '#0284c7', t: 0.24, maxT: 0.24 });

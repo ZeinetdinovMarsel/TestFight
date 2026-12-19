@@ -102,12 +102,14 @@ function handleRoundCompletion({ room, broadcast, startRoundNumber, beginLiveSim
     room.lastIntermission = payload;
     broadcast({ type: 'round_intermission', ...payload });
 
+    if (room.intermissionTimer) { clearInterval(room.intermissionTimer); room.intermissionTimer = null; }
     const intMs = (room.timing && room.timing.intermissionMs) || 1000;
     room.intermissionTimer = setInterval(() => {
       room.intermissionSec--;
       if (room.intermissionSec <= 0) {
         clearInterval(room.intermissionTimer);
         room.intermissionTimer = null;
+        room.lastIntermission = null;
         startRoundNumber(room.currentRound + 1);
       } else {
         broadcast({ type: 'intermission_tick', left: room.intermissionSec });

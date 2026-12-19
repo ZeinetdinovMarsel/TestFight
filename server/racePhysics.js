@@ -15,7 +15,7 @@ function computeBotInput(eng, r) {
   else if (coin && r.coins < 10) { tx = look.x * 0.55 + coin.x * 0.45; ty = look.y * 0.55 + coin.y * 0.45; }
 
   const wantA = Math.atan2(ty - r.y, tx - r.x);
-  const diff = ((wantA - r.angle + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+  const diff = Math.atan2(Math.sin(wantA - r.angle), Math.cos(wantA - r.angle));
   const steer = clamp(diff * 2.0, -1, 1);
   const sharp = Math.abs(diff) > 0.48;
   const wantRelease = r.driftDir !== 0 && !sharp && r.driftCharge >= 0.68;
@@ -132,7 +132,7 @@ function clampRacerToTrack(track, r, dt = 0.033) {
     r.y = after.sample.y + ny * lim;
     const outVel = r.vx * nx + r.vy * ny;
     if (outVel > 0) { r.vx -= outVel * nx * 1.15; r.vy -= outVel * ny * 1.15; r.vx *= 0.94; r.vy *= 0.94; }
-    const tangDiff = ((after.sample.angle - r.angle + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+    const tangDiff = Math.atan2(Math.sin(after.sample.angle - r.angle), Math.cos(after.sample.angle - r.angle));
     if (Math.abs(tangDiff) < 1.35) r.angle += tangDiff * Math.min(1, dt * 5.5);
   }
   return after;
@@ -201,6 +201,8 @@ function stepTrackInteractions(eng, r, after) {
       r.vy = Math.sin(pt.outAngle) * Math.max(240, r.speed);
       r.boostTimer = Math.max(r.boostTimer, 1.15);
       r.sector = pt.exitSec;
+      r.hasStarted = true;
+      for (let s = 2; s <= pt.exitSec; s += 2) r.cpMask = (r.cpMask || 0) | (1 << ((s / 2) - 1));
       eng.effects.push({ id: eng.nextId++, kind: 'ring', x: pt.outX, y: pt.outY, radius: 44, color: '#8b5cf6', t: 0.4, maxT: 0.4 });
       eng.effects.push({ id: eng.nextId++, kind: 'text', x: pt.outX, y: pt.outY - 26, color: '#7c3aed', text: ' СРЕЗКА!', t: 0.75, maxT: 0.75 });
       eng.events.push({ kind: 'blink', playerId: r.id, x: pt.outX, y: pt.outY });
@@ -212,24 +214,36 @@ function stepTrackInteractions(eng, r, after) {
     }
   }
 
+  r.maxIdx = after.idx;
   const sec = Math.floor((after.idx / eng.track.samples.length) * 8) % 8;
   const stepDiff = (sec - r.sector + 8) % 8;
   if (stepDiff > 0 && stepDiff <= 2) {
-    if (r.sector >= 6 && sec <= 1 && eng.elapsed > 3) {
-      r.lap++;
-      if (r.lap > eng.lapsTotal) {
-        r.finished = true;
-        r.finishOrder = ++eng.finishCounter;
-        r.finishTime = eng.elapsed;
-        if (eng.finishCountdown === null && eng.racers.filter(x => !x.finished).length > 1) eng.finishCountdown = 20;
-        eng.effects.push({ id: eng.nextId++, kind: 'text', x: r.x, y: r.y - 28, color: '#16a34a', text: ` ФИНИШ #${r.finishOrder}!`, t: 1.4, maxT: 1.4 });
-      } else {
-        eng.effects.push({ id: eng.nextId++, kind: 'text', x: r.x, y: r.y - 26, color: '#2563eb', text: ` КРУГ ${r.lap}/${eng.lapsTotal}`, t: 1.0, maxT: 1.0 });
+    if (sec === 2) r.cpMask = (r.cpMask || 0) | 1;
+    else if (sec === 4) r.cpMask = (r.cpMask || 0) | 2;
+    else if (sec === 6) r.cpMask = (r.cpMask || 0) | 4;
+    if (r.sector >= 6 && sec <= 1) {
+      if (!r.hasStarted) {
+        r.hasStarted = true;
+        r.cpMask = 0;
+      } else if ((r.cpMask & 7) === 7) {
+        r.cpMask = 0;
+        r.lap++;
+        if (r.lap > eng.lapsTotal) {
+          r.finished = true;
+          r.finishOrder = ++eng.finishCounter;
+          r.finishTime = eng.elapsed;
+          if (eng.finishCountdown === null && eng.racers.filter(x => !x.finished).length > 1) eng.finishCountdown = 20;
+          eng.effects.push({ id: eng.nextId++, kind: 'text', x: r.x, y: r.y - 28, color: '#16a34a', text: ` ФИНИШ #${r.finishOrder}!`, t: 1.4, maxT: 1.4 });
+        } else {
+          eng.effects.push({ id: eng.nextId++, kind: 'text', x: r.x, y: r.y - 26, color: '#2563eb', text: ` КРУГ ${r.lap}/${eng.lapsTotal}`, t: 1.0, maxT: 1.0 });
+        }
       }
     }
     r.sector = sec;
   }
-  r.progress = r.finished ? 1e6 - r.finishOrder * 100 : (r.lap - 1) * 1000 + r.sector * 100 + (after.idx / eng.track.samples.length) * 80;
+  r.progress = r.finished
+    ? 1e6 - r.finishOrder * 100
+    : (!r.hasStarted ? -120 + (after.idx / eng.track.samples.length) * 80 : (r.lap - 1) * 1000 + r.sector * 100 + (after.idx / eng.track.samples.length) * 80);
 }
 
 module.exports = { computeBotInput, stepRacerPhysics, clampRacerToTrack };

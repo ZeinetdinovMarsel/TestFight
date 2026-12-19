@@ -118,8 +118,12 @@ class LiarsBarEngine {
 
     const othersWithCards = this.players.filter(p => !p.ko && p.id !== actor.id && p.hand.length > 0);
     if (!othersWithCards.length) {
-      const next = this.players[(this.turnIdx + 1) % this.players.length];
-      this._handleCallLiar(next && next.id !== actor.id ? next : actor, true);
+      let next = null;
+      for (let off = 1; off < this.players.length; off++) {
+        const c = this.players[(this.turnIdx + off) % this.players.length];
+        if (c && !c.ko && c.id !== actor.id) { next = c; break; }
+      }
+      this._handleCallLiar(next || actor, true);
       return;
     }
     this.turnIdx = this._nextTurnHolder(this.turnIdx);
@@ -223,8 +227,9 @@ class LiarsBarEngine {
         }
       }
       if (this.phase === 'TURN' && this.phaseTimer <= 0 && cur) {
-        if (this.lastPlay && Math.random() < 0.4) this._handleCallLiar(cur);
-        else this._handlePlayCards(cur, cur.hand.length ? [0] : []);
+        if (this.lastPlay && (cur.hand.length === 0 || Math.random() < 0.4)) this._handleCallLiar(cur);
+        else if (cur.hand.length > 0) this._handlePlayCards(cur, [0]);
+        else { this.turnIdx = this._nextTurnHolder(this.turnIdx); this.phaseTimer = LIARS_CFG.TURN_SEC; this._scheduleBot(); }
       }
       return;
     }

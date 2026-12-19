@@ -89,6 +89,9 @@
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
       }[ch]));
     },
+    safeColor(c, fb = '#64748b') {
+      return (Shared.normalizeHexColor && Shared.normalizeHexColor(c)) || fb;
+    },
     formatTime(sec) {
       const s = Math.max(0, Math.ceil(sec));
       return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;

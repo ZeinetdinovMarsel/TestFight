@@ -57,10 +57,27 @@ class MindLuckEngine {
   }
 
   setInput(id, inp) {
-    if (this.phase !== 'PICK' || !inp) return;
+    if (this.phase !== 'PICK' || !inp || typeof inp !== 'object') return;
     const p = this.players.find(x => x.id === id);
     if (!p) return;
-    p.choice = inp;
+    if (this.roundType === 'beauty') {
+      const raw = inp.val;
+      const val = (raw !== null && raw !== '' && typeof raw !== 'boolean' && Number.isFinite(Number(raw)))
+        ? clamp(Math.round(Number(raw)), 0, 100) : 35;
+      p.choice = { val, mode: inp.mode === 'lucky' ? 'lucky' : 'calc' };
+    } else if (this.roundType === 'heist') {
+      if (!['split', 'steal', 'lucky'].includes(inp.act)) return;
+      p.choice = { act: inp.act };
+    } else {
+      if (inp.bet === 'exact') {
+        const ex = Number(inp.exact);
+        const rem = FULL_DECK.filter(c => !this.openCards.includes(c));
+        if (!Number.isInteger(ex) || !rem.includes(ex)) return;
+        p.choice = { bet: 'exact', exact: ex };
+      } else if (inp.bet === 'low' || inp.bet === 'high') {
+        p.choice = { bet: inp.bet };
+      } else return;
+    }
     p.locked = Boolean(inp.lock !== false);
   }
 
@@ -94,7 +111,7 @@ class MindLuckEngine {
     const mult = this.round === this.totalRounds ? 2 : 1;
 
     if (this.roundType === 'beauty') {
-      const vals = this.players.map(p => clamp(Math.round(p.choice && Number.isFinite(Number(p.choice.val)) ? Number(p.choice.val) : 35), 0, 100));
+      const vals = this.players.map(p => clamp(Math.round(p.choice && p.choice.val !== null && p.choice.val !== '' && typeof p.choice.val !== 'boolean' && Number.isFinite(Number(p.choice.val)) ? Number(p.choice.val) : 35), 0, 100));
       const avg = vals.reduce((s, v) => s + v, 0) / Math.max(1, vals.length);
       const target = Number((avg * 0.8).toFixed(1));
       this.secretTarget = target;
@@ -143,7 +160,7 @@ class MindLuckEngine {
       this.players.forEach(p => {
         const ch = p.choice || {};
         let gain = 0;
-        if (ch.bet === 'exact') {
+        if (ch.bet === 'exact' && FULL_DECK.includes(Number(ch.exact)) && !this.openCards.includes(Number(ch.exact))) {
           gain = Number(ch.exact) === card ? 13 : (Math.abs(Number(ch.exact) - card) === 1 ? 2 : -2);
           p.lastLabel = `Точно ${ch.exact}: ${gain >= 0 ? '+' : ''}${gain * mult}`;
         } else {

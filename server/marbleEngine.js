@@ -115,7 +115,7 @@ class MarbleRaceEngine {
     const subDt = dt / SUBSTEPS;
     const rad = MARBLE_CFG.BALL_R;
     for (let s = 0; s < SUBSTEPS; s++) {
-      stepDynamicObstacles(this, subDt);
+      stepDynamicObstacles(this, subDt, this.elapsed - dt + (s + 1) * subDt);
       for (const b of this.marbles) {
         if (!b.finished) stepBallEnvironment(this, b, subDt, rad);
       }
@@ -149,7 +149,7 @@ class MarbleRaceEngine {
     return {
       marbleTrack: {
         seed: c.seed, w: c.w, h: c.h, finishY: c.finishY, skillsEnabled: this.skillsEnabled,
-        rule: { ...this.rule, target: this.profitTarget },
+        rule: this.phase === 'ROLL' ? null : { ...this.rule, target: this.profitTarget },
         segments: c.segments, pegs: c.pegs, bumpers: c.bumpers, boosts: c.boosts,
         fans: c.fans.map(f => ({ id: f.id, x: f.x, y: f.y, r: f.r, fx: f.fx, fy: f.fy })),
         tubes: c.tubes, slimes: c.slimes, ices: c.ices, blackholes: c.blackholes, coins: c.coins, forks: c.forks,
@@ -163,7 +163,7 @@ class MarbleRaceEngine {
           maxHp: br.maxHp, reqCount: br.reqCount, speedReq: br.speedReq, ownerIdx: br.ownerIdx, linkId: br.linkId
         })),
         switches: (c.switches || []).map(sw => ({ id: sw.id, x: sw.x, y: sw.y, r: sw.r, linkId: sw.linkId })),
-        racers: this.marbles.map(m => ({ id: m.id, name: m.name, color: m.color, roll: m.roll, profitRank: m.profitRank, skillMult: m.skillMult, speedBonus: m.speedBonus, startShields: m.shields }))
+        racers: this.marbles.map(m => ({ id: m.id, name: m.name, color: m.color, roll: m.roll, ...(this.phase === 'ROLL' ? {} : { profitRank: m.profitRank, skillMult: m.skillMult, speedBonus: m.speedBonus, startShields: m.shields }) }))
       }
     };
   }
@@ -177,6 +177,7 @@ class MarbleRaceEngine {
       phaseLeft: Math.max(0, Number(this.phaseTimer.toFixed(1))),
       elapsed: Number(this.elapsed.toFixed(1)),
       rule: hideMeta ? null : { id: this.rule.id, name: this.rule.name, short: this.rule.short, target: this.profitTarget },
+      racerMeta: hideMeta ? null : this.marbles.map(m => [m.idx, m.profitRank, m.skillMult, m.speedBonus, m.shields]),
       m: this.marbles.map(b => [
         b.idx, Math.round(b.x), Math.round(b.y), Math.round(b.vx), Math.round(b.vy),
         Number(b.spin.toFixed(2)), clamp(Math.round((b.y / this.course.finishY) * 100), 0, 100),

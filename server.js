@@ -57,29 +57,53 @@ function configureHttpApp(targetApp, opts = {}) {
     };
     targetApp.get('/audio/cs/manifest.json', (_req, res) => serveAudioManifest('cs', res));
     targetApp.get('/audio/modes/manifest.json', (_req, res) => serveAudioManifest('modes', res));
+    targetApp.use((req, res, next) => {
+      const reqPath = (req.path || '').toLowerCase();
+      if (reqPath.endsWith('.php') || reqPath.includes('/signal_data')) return res.status(404).end();
+      next();
+    });
     targetApp.use(express.static(path.join(__dirname, 'public')));
     targetApp.use('/shared', express.static(path.join(__dirname, 'shared')));
   }
 }
 
+const { isOriginAllowed } = require('./server/wsSecurity');
 const app = express();
 const server = http.createServer(app);
-const wss = new WebSocketServer({ server, maxPayload: 65536 });
+const wss = new WebSocketServer({
+  server,
+  maxPayload: 65536,
+  verifyClient: info => isOriginAllowed(info.origin)
+});
 
 configureHttpApp(app, { backendOnly: BACKEND_ONLY, frontendUrl: FRONTEND_URL });
 
 function sendTo(ws, msg) {
-  if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg));
+  if (!ws || ws.readyState !== 1) return;
+  try { ws.send(JSON.stringify(msg)); } catch { try { ws.terminate(); } catch {} }
 }
 
 function broadcast(msg) {
-  const raw = JSON.stringify(msg);
+  let raw;
+  try { raw = JSON.stringify(msg); } catch { return; }
   const s = msg && msg.snapshot;
   const isPureTick = msg && msg.type === 'tick' && !(s && ((s.ev && s.ev.length) || (s.events && s.events.length) || (s.kfEv && s.kfEv.length) || (s.g && s.g.length) || s.kf === 1));
   wss.clients.forEach(c => {
-    if (c.readyState === 1 && (!isPureTick || c.bufferedAmount <= 131072)) c.send(raw);
+    if (c.readyState === 1 && (!isPureTick || c.bufferedAmount <= 131072)) {
+      try { c.send(raw); } catch { try { c.terminate(); } catch {} }
+    }
   });
 }
+
+const heartbeat = setInterval(() => {
+  wss.clients.forEach(c => {
+    if (c.isAlive === false) { try { c.terminate(); } catch {} return; }
+    c.isAlive = false;
+    try { c.ping(); } catch {}
+  });
+}, 30000);
+if (heartbeat.unref) heartbeat.unref();
+wss.on('close', () => clearInterval(heartbeat));
 
 const roomMgr = createRoomManager(broadcast);
 attachWebSocketHandlers({ wss, roomMgr, sendTo });

@@ -181,10 +181,10 @@
       ctx.fillText(`${p.name.slice(0, 11)}${isMe ? '*' : ''}`, p.x + sx - 53, p.y + sy - 14);
       for (let h = 0; h < (p.maxHp || LIARS_CFG.MAX_HP); h++) {
         ctx.fillStyle = h < p.hp ? '#dc2626' : '#cbd5e1';
-        ctx.beginPath(); ctx.arc(p.x + sx - 76 + h * 17, p.y + sy + 12, 6.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(p.x + sx - 78 + h * 14, p.y + sy + 12, 5.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       }
-      ctx.font = 'bold 11px "Comic Sans MS", cursive'; ctx.fillStyle = '#475569';
-      ctx.fillText(`Бар: ${p.chamberSlot}/6 · Карт: ${p.cardsCount}`, p.x + sx - 22, p.y + sy + 16);
+      ctx.font = 'bold 10.5px "Comic Sans MS", cursive'; ctx.fillStyle = '#475569'; ctx.textAlign = 'right';
+      ctx.fillText(`Бар:${p.chamberSlot}/6 · Карт:${p.cardsCount}`, p.x + sx + 88, p.y + sy + 16);
       ctx.textAlign = 'center';
       if (p.ko) { ctx.fillStyle = '#dc2626'; ctx.fillText('ВЫБЫЛ (ЗАКАЗ!)', p.x + sx, p.y + sy + 35); }
       else if (p.lastSpeech) { ctx.fillStyle = isLast ? '#dc2626' : '#b45309'; ctx.fillText(p.lastSpeech.slice(0, 26), p.x + sx, p.y + sy + 35); }

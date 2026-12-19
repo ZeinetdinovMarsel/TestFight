@@ -61,7 +61,7 @@
         <td>${s.rank === 1 ? '[1]' : s.isLoser ? '[Заказ]' : s.rank}</td>
         <td><span class="roster-dot" style="display:inline-block;width:9px;height:9px;background:${escapeHtml(s.color)};margin-right:5px;"></span>${escapeHtml(s.name)}</td>
         <td><b>${s.goals}</b> г. / <b>${s.score}</b> оч.</td>
-        <td>${s.isLoser ? 'ЗАКАЗЫВАЕТ' : (s.rank === 1 ? 'MVP Мачта!' : 'Спасён')}</td>
+        <td>${s.isLoser ? 'ЗАКАЗЫВАЕТ' : (s.rank === 1 ? 'MVP Матча!' : 'Спасён')}</td>
       </tr>`).join('');
     return renderVerdictShell({
       stamp: `АНИМЕ-ФУТБОЛ · MVP: [1] ${escapeHtml(champ.name || '—')}`,

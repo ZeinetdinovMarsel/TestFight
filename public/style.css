@@ -514,6 +514,7 @@ button {
 /* ================= ARENA VIEW ================= */
 body.in-arena {
   overflow: hidden;
+  overscroll-behavior: none;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -1610,6 +1611,7 @@ body.p2p-unconnected .roster-card {
 }
 
 @media (max-width: 820px) and (orientation: portrait) {
+  :root { --arena-chrome: 260px; }
   .arena-stage {
     flex-direction: column;
     justify-content: flex-start;

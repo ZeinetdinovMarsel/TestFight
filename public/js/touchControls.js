@@ -34,6 +34,7 @@
       if (isAim && d > 6) {
         vec.angle = ang;
         vec.dist = 140 + (clamped / maxR) * 240;
+        vec.distMoved = Math.max(vec.distMoved || 0, d);
         touchState.fbLastAngle = ang;
       }
     };
@@ -49,9 +50,10 @@
     };
     zone.addEventListener('touchstart', e => {
       e.preventDefault(); SoundFX.unlock();
+      if (vec.active) return;
       const t = e.changedTouches[0];
       if (!t) return;
-      vec.tid = t.identifier; vec.active = true;
+      vec.tid = t.identifier; vec.active = true; vec.distMoved = 0;
       if (isAim) touchState.aimDownAt = performance.now();
       updateStick(t);
     }, { passive: false });
@@ -68,6 +70,7 @@
     let lookTid = null, prevX = 0, prevY = 0;
     zone.addEventListener('touchstart', e => {
       e.preventDefault(); SoundFX.unlock();
+      if (lookTid !== null) return;
       const t = e.changedTouches[0];
       if (!t) return;
       lookTid = t.identifier; prevX = t.clientX; prevY = t.clientY;
@@ -168,7 +171,7 @@
 
     bindVirtualStick($('touchMoveZone'), $('moveKnob'), touchState.moveVec, false);
     bindVirtualStick($('touchAimZone'), $('aimKnob'), touchState.aimVec, true, () => {
-      if (state.gameMode === 'football') {
+      if (state.gameMode === 'football' && (touchState.aimVec.distMoved || 0) > 6) {
         const heldMs = performance.now() - (touchState.aimDownAt || performance.now());
         touchState.fbKickFrac = Math.min(1, Math.max(0.15, heldMs / 480));
         touchState.fbKick = true;
@@ -203,9 +206,15 @@
     bindHold('btnFpsReload', () => { if (App.fpsNet) App.fpsNet.latched.reload = true; });
     bindHold('btnFpsZoom', () => { if (App.fpsNet) App.fpsNet.scoped = !App.fpsNet.scoped; });
     bindHold('btnFpsSwap', cycleFpsSlot);
+    let lastNadeSlot = 0;
     bindHold('btnFpsNade', () => {
       const n = App.fpsNet;
-      if (n) n.latched.nade = n.nades[0] > 0 ? 1 : (n.nades[1] > 0 ? 2 : (n.nades[2] > 0 ? 3 : 0));
+      if (!n) return;
+      const held = [1, 2, 3].filter(s => (n.nades[s - 1] || 0) > 0);
+      if (!held.length) return;
+      const nxt = held.find(s => s > lastNadeSlot) || held[0];
+      lastNadeSlot = nxt;
+      n.latched.nade = nxt;
     });
     bindHold('btnFpsBuy', () => { if (App.toggleFpsBuyMenu) App.toggleFpsBuyMenu(); });
 

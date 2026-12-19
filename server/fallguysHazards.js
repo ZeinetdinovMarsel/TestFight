@@ -92,7 +92,7 @@ function stepCourseHazards(eng, dt) {
     const b = eng.balls[i]; b.x += b.vx * dt; b.y += b.vy * dt;
     if (b.x < 40 || b.y < 30 || b.y > c.h - 30) { eng.balls.splice(i, 1); continue; }
     for (const r of eng.runners) {
-      if (r.finished || r.airRespawn > 0 || r.jumpTimer > 0.34) continue;
+      if (r.finished || r.airRespawn > 0 || r.z > 28) continue;
       const dx = r.x - b.x, dy = r.y - b.y, d = Math.hypot(dx, dy) || 1;
       if (d <= b.r + 16) {
         r.kbVx = clamp(r.kbVx + (dx / d) * 350 - 100, -480, 480); r.kbVy = clamp(r.kbVy + (dy / d) * 350, -440, 440);
@@ -115,7 +115,7 @@ function stepRunnerHazards(eng, r, dt) {
     const y0 = f.vy > 0 ? f.y : f.y - 390, y1 = f.vy > 0 ? f.y + 390 : f.y + f.h;
     if (r.x >= f.x && r.x <= f.x + f.w && r.y >= y0 && r.y <= y1) { r.x += f.vx * dt * 0.95; r.y += f.vy * dt * 0.95; }
   }
-  for (const cv of c.conveyors) if (r.jumpTimer <= 0.1 && inRect(r.x, r.y, cv)) { r.x += cv.vx * dt; r.y += cv.vy * dt; }
+  for (const cv of c.conveyors) if (r.z <= (r.groundZ || 0) + 8 && inRect(r.x, r.y, cv)) { r.x += cv.vx * dt; r.y += cv.vy * dt; }
 
   for (const hp of c.hoops) {
     if (r.hoopCd <= 0 && Math.hypot(r.x - hp.x, r.y - hp.y) <= hp.r + 14) {
@@ -126,8 +126,8 @@ function stepRunnerHazards(eng, r, dt) {
   }
 
   for (const fl of c.flippers) {
-    if (r.jumpTimer <= 0.08 && Math.hypot(r.x - fl.x, r.y - fl.y) <= fl.r + 12) {
-      fl.snapT = 0.28; r.jumpTimer = 0.72; r.diveTimer = 0.5;
+    if (r.z <= (r.groundZ || 0) + 14 && r.vz <= 60 && Math.hypot(r.x - fl.x, r.y - fl.y) <= fl.r + 12) {
+      fl.snapT = 0.28; r.jumpTimer = 0.72; r.diveTimer = 0.5; r.vz = Math.max(r.vz, 340);
       r.kbVx = fl.fx; r.kbVy = fl.fy;
       eng.events.push({ kind: 'spring', playerId: r.id, x: fl.x, y: fl.y });
     }
@@ -135,10 +135,10 @@ function stepRunnerHazards(eng, r, dt) {
 
   let onSupport = false;
   for (const pl of c.platforms) {
-    if (r.jumpTimer <= 0.14 && inRect(r.x, r.y, pl, 4)) { onSupport = true; r.x += pl.vx * dt; r.y += pl.vy * dt; }
+    if (r.z <= (r.groundZ || 0) + 10 && inRect(r.x, r.y, pl, 4)) { onSupport = true; r.x += pl.vx * dt; r.y += pl.vy * dt; }
   }
   for (const sw of c.seesaws) {
-    if (r.jumpTimer <= 0.14 && inRect(r.x, r.y, sw, 4)) {
+    if (r.z <= (r.groundZ || 0) + 12 && inRect(r.x, r.y, sw, 4)) {
       onSupport = true;
       r.y += sw.tilt * 145 * dt;
     }
@@ -146,15 +146,15 @@ function stepRunnerHazards(eng, r, dt) {
   for (const l of c.lilies) {
     if (Math.hypot(r.x - l.x, r.y - l.y) <= l.r + 9) {
       onSupport = true;
-      if (r.jumpTimer <= 0.08) {
-        r.jumpTimer = 0.72; r.diveTimer = 0.55; l.bounceT = 0.28; r.vx = Math.max(r.vx, 255); r.kbVx = Math.max(r.kbVx, 75);
+      if (r.z <= (r.groundZ || 0) + 12 && r.vz <= 40) {
+        r.jumpTimer = 0.72; r.diveTimer = 0.55; r.vz = Math.max(r.vz, 310); l.bounceT = 0.28; r.vx = Math.max(r.vx, 255); r.kbVx = Math.max(r.kbVx, 75);
         eng.events.push({ kind: 'spring', playerId: r.id, x: l.x, y: l.y });
       }
     }
   }
-  if (r.jumpTimer <= 0.06) {
+  if (r.z <= (r.groundZ || 0) + 12 && r.vz <= 40) {
     for (const pad of c.pads) if (Math.hypot(r.x - pad.x, r.y - pad.y) <= pad.r + 12) {
-      r.jumpTimer = 0.66; r.diveTimer = 0.48; r.vx = Math.max(r.vx, pad.boostVx);
+      r.jumpTimer = 0.66; r.diveTimer = 0.48; r.vz = Math.max(r.vz, 300); r.vx = Math.max(r.vx, pad.boostVx);
       eng.events.push({ kind: 'spring', playerId: r.id, x: r.x, y: r.y });
     }
   }
@@ -162,7 +162,7 @@ function stepRunnerHazards(eng, r, dt) {
   for (const pd of c.pendulums) {
     if (!Number.isFinite(pd.bx) || !Number.isFinite(pd.by)) continue;
     const dx = r.x - pd.bx, dy = r.y - pd.by, d = Math.hypot(dx, dy);
-    if (Number.isFinite(d) && d > 0 && d < pd.r + rad && r.jumpTimer <= 0.35) {
+    if (Number.isFinite(d) && d > 0 && d < pd.r + rad && r.z <= 34) {
       r.x = pd.bx + (dx / d) * (pd.r + rad + 2); r.y = pd.by + (dy / d) * (pd.r + rad + 2);
       r.kbVx = (dx / d) * 340 - 90; r.kbVy = (dy / d) * 340;
       r.stunTimer = Math.max(r.stunTimer, 0.28);
@@ -170,7 +170,7 @@ function stepRunnerHazards(eng, r, dt) {
     }
   }
   for (const ls of c.lasers) {
-    if (ls.active && r.jumpTimer <= 0.16 && Math.abs(r.x - ls.x) < 16 && r.y >= ls.y1 && r.y <= ls.y2) {
+    if (ls.active && r.z <= 24 && Math.abs(r.x - ls.x) < 16 && r.y >= ls.y1 && r.y <= ls.y2) {
       r.x = Math.min(r.x, ls.x - 18); r.kbVx = -310; r.stunTimer = Math.max(r.stunTimer, 0.25); r.flashTimer = 0.2;
       eng.events.push({ kind: 'shove', targetId: r.id, x: ls.x, y: r.y });
     }
@@ -191,7 +191,7 @@ function stepRunnerHazards(eng, r, dt) {
     }
   }
   for (const rl of c.rollers) {
-    if (r.jumpTimer > 0.16) continue;
+    if (r.z > 22) continue;
     const hit = pointSegDist(r.x, r.y, rl.x, rl.y1, rl.x, rl.y2);
     if (hit.dist < rad + 12) {
       const sgn = r.x >= hit.cx ? 1 : -1;
@@ -200,7 +200,7 @@ function stepRunnerHazards(eng, r, dt) {
     }
   }
   for (const sp of c.spinners) {
-    if (r.jumpTimer > 0.22) continue;
+    if (r.z > 26) continue;
     const dx = Math.cos(sp.angle) * sp.arm, dy = Math.sin(sp.angle) * sp.arm;
     const hit = pointSegDist(r.x, r.y, sp.x - dx, sp.y - dy, sp.x + dx, sp.y + dy);
     if (hit.dist < rad + 9) {
@@ -225,7 +225,7 @@ function stepRunnerHazards(eng, r, dt) {
   for (const tl of c.tiles) {
     if (tl.state !== 'gone' && inRect(r.x, r.y, tl, 4)) {
       onSupport = true;
-      if (r.jumpTimer <= 0.1 && tl.state === 'solid') {
+      if (r.z <= (r.groundZ || 0) + 10 && tl.state === 'solid') {
         if (tl.tiptoe && !tl.fake) tl.state = 'revealed';
         else { tl.state = 'warn'; tl.timer = tl.tiptoe ? 0.24 : 0.52; }
       }

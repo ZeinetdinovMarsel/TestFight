@@ -83,6 +83,7 @@ function detonateGrenade(engine, g) {
         dropOnDeath(engine, tgt);
         if (tgt.hasC4) { tgt.hasC4 = false; engine.c4.state = 'dropped'; engine.c4.carrierIdx = -1; engine.c4.x = tgt.x; engine.c4.y = tgt.y; }
         if (owner && tgt.id !== owner.id) { owner.kills++; owner.score += 110; owner.money = Math.min(FPS_CONST.MAX_MONEY, (owner.money || 0) + 300); engine.onPlayerKill(owner, tgt, 8); }
+        else if (engine.isInfect) engine.onPlayerKill(null, tgt, 8);
         engine.tickKills.push([owner ? owner.idx : g.ownerIdx, tgt.idx, 8, 0]);
       }
     }

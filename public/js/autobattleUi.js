@@ -4,14 +4,16 @@
   const App = window.PencilApp;
   const { $, state, escapeHtml, SoundFX, emitParticles, registerMode, renderVerdictShell } = App;
   const lastAutoHp = new Map();
+  let lastAutoRound = 0;
 
   registerMode('autobattle', {
-    onReset() { lastAutoHp.clear(); },
+    onReset() { lastAutoHp.clear(); lastAutoRound = 0; },
     sendInput() {},
     drawScene(dt, nowSec) {
       if (App.drawAutobattleScene) App.drawAutobattleScene(dt, nowSec);
     },
     onTickSnap(snap) {
+      if (snap.round && snap.round !== lastAutoRound) { lastAutoRound = snap.round; lastAutoHp.clear(); }
       (snap.fighters || []).forEach(f => {
         const prev = lastAutoHp.get(f.id);
         if (prev !== undefined && f.hp < prev) {

@@ -144,7 +144,7 @@ function stepProjectiles(eng, dt) {
     if (p.crushZones) {
       for (let zIdx = eng.zones.length - 1; zIdx >= 0; zIdx--) {
         const z = eng.zones[zIdx];
-        if (z.ownerId !== p.ownerId && (z.kind === 'mine' || z.kind === 'tack') && Math.hypot(z.x - p.x, z.y - p.y) <= p.radius + z.r) {
+        if (z.ownerId !== p.ownerId && (z.kind === 'mine' || z.kind === 'tack') && Math.hypot(z.x - p.x, z.y - p.y) <= p.radius + (z.radius || z.r || 0)) {
           eng.effects.push({ id: eng.nextEntityId++, kind: 'spark', x: z.x, y: z.y, color: '#92400e', t: 0.25, maxT: 0.25 });
           eng.zones.splice(zIdx, 1);
         }

@@ -78,10 +78,11 @@ class DiceDropEngine {
   setInput(playerId, input) {
     const p = this.players.find(x => x.id === playerId);
     if (!p || !input) return;
+    const prev = p.input || {};
     p.input = {
       moveX: clamp(Number(input.moveX) || 0, -1, 1),
       moveY: clamp(Number(input.moveY) || 0, -1, 1),
-      dash: Boolean(input.dash)
+      dash: Boolean(prev.dash || input.dash)
     };
   }
 
@@ -159,6 +160,7 @@ class DiceDropEngine {
       const inHole = this.holes.some(h => h.warnT <= 0 && Math.floor(p.gx) === h.gx && Math.floor(p.gy) === h.gy);
       if (inHole && this.hurtPlayer(p, 2, 0, 0, 0.5)) {
         p.gx = DICE_DROP_CFG.COLS * 0.5; p.gy = DICE_DROP_CFG.ROWS * 0.5;
+        p.vx = 0; p.vy = 0;
         this.events.push({ type: 'snake', playerId: p.id, x: 560, y: 360 });
       }
     });

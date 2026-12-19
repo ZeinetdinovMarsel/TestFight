@@ -28,9 +28,17 @@ function refillChamber(eng) {
 }
 
 function applyItemAction(eng, actor, slotIdx, targetId) {
-  const idx = clamp(Number(slotIdx) || 0, 0, Math.max(0, actor.items.length - 1));
+  const idx = Number(slotIdx);
+  if (!Number.isInteger(idx) || idx < 0 || idx >= actor.items.length) return false;
   const itemId = actor.items[idx];
   if (!itemId) return false;
+  if (itemId === 'tea' && actor.hp >= actor.maxHp) return false;
+  if (itemId === 'saw' && eng.sawed) return false;
+  if (itemId === 'cuffs') {
+    const opp = eng.alivePlayers().find(o => o.id === targetId && o.id !== actor.id)
+      || eng.alivePlayers().find(o => o.id !== actor.id);
+    if (!opp || opp.cuffed) return false;
+  }
   actor.items.splice(idx, 1);
   eng.events.push({ type: 'item_use', playerId: actor.id, x: actor.x, y: actor.y });
 

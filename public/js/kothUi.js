@@ -103,7 +103,7 @@
       return `
         <div style="font-size:16px;font-weight:bold;color:#b45309;margin-bottom:4px;">ЦАРЬ ГОРЫ 3D</div>
         <div style="font-size:56px;font-weight:bold;color:#dc2626;line-height:1;">${left > 0 ? left : 'НА ГОРУ!'}</div>
-        <p style="margin:8px 0 0;color:#555;">Стой в золотом круге на вершине! На 35с край острова обрушится!<br><b>WASD</b> — бег · <b>Пробел</b> — прыжок · <b>ЛКМ/E</b> — таран · <b>ПКМ/Q</b> — отброс волной</p>
+        <p style="margin:8px 0 0;color:#555;">Стой в золотом круге на вершине! На 35с край острова обрушится!<br><b>WASD</b> — бег · <b>Пробел</b> — прыжок · <b>ЛКМ/F</b> — удар · <b>E</b> — таран · <b>ПКМ/Q</b> — отброс волной</p>
       `;
     },
     renderGameOverHtml(res) {

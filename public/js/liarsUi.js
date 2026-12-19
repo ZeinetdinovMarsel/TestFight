@@ -58,7 +58,8 @@
     }
     const badge = $('hudPhaseBadge');
     if (badge) {
-      badge.textContent = isMyTurn ? 'ТВОЙ ХОД!' : (snap.phase === 'REVEAL' ? 'ВСКРЫТИЕ!' : (snap.phase === 'ROULETTE' ? 'РЕВОЛЬВЕР!' : `Раунд ${snap.round}`));
+      const left = Number.isFinite(snap.phaseLeft) ? Math.max(0, Math.ceil(snap.phaseLeft)) : 0;
+      badge.textContent = isMyTurn ? `ТВОЙ ХОД! (${left}с)` : (snap.phase === 'REVEAL' ? 'ВСКРЫТИЕ!' : (snap.phase === 'ROULETTE' ? 'РЕВОЛЬВЕР!' : `Раунд ${snap.round}`));
       badge.classList.remove('hidden');
     }
     if ($('lbBtnPlay')) {
@@ -104,7 +105,7 @@
       const snap = state.latestSnap;
       if (!snap || snap.phase !== 'TURN' || snap.activeId !== state.myId) return false;
       if (/^Digit[1-5]$/.test(e.code)) { toggleCard(Number(e.code.slice(-1)) - 1, snap.myHand || []); return true; }
-      if (e.code === 'Space') { sendPlay(); return true; }
+      if (e.code === 'Space') { e.preventDefault(); sendPlay(); return true; }
       if (e.code === 'KeyE') { sendCallLiar(); return true; }
       return false;
     },

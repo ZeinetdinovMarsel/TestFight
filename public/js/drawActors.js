@@ -261,7 +261,7 @@
       }
 
       if (isMe) {
-        const label = ` зв. ВЫ · ${f.name}`;
+        const label = `> ВЫ · ${f.name}`;
         ctx.font = 'bold 11.5px "Comic Sans MS", cursive';
         const tw = Math.max(54, ctx.measureText(label).width + 12);
         ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.roundRect(-tw / 2, -40, tw, 15, 5); ctx.fill();

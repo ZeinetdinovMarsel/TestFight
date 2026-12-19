@@ -72,10 +72,10 @@ class MkEngine {
     if (f) f.disconnected = true;
   }
 
-  _dealDamage(atk, def, dmg, kx, ky, stunSec, freezeSec = 0, label = '') {
+  _dealDamage(atk, def, dmg, kx, ky, stunSec, freezeSec = 0, label = '', canParryStun = true) {
     const blocking = def.input.block && def.hitstunT <= 0 && def.frozenT <= 0 && def.atkT <= 0 && def.grabbedT <= 0;
     if (blocking && def.parryT > 0) {
-      atk.hitstunT = 0.55; atk.vx = -atk.dir * 260;
+      if (canParryStun) { atk.hitstunT = 0.55; atk.vx = -atk.dir * 260; }
       this.events.push({ type: 'hit_block', x: def.x, y: def.y - 60 });
       this.fx.push({ kind: 'text', x: def.x, y: def.y - 125, text: 'ПАРИРОВАНИЕ!', col: '#38bdf8', ttl: 0.9 });
       return false;
@@ -106,13 +106,13 @@ class MkEngine {
     } else if (sp.kind === 'sky_bolt') {
       const targetX = clamp(f.x + f.dir * Math.min(240, Math.abs(fo.x - f.x)), MK_CONST.LEFT_X, MK_CONST.RIGHT_X);
       this.fx.push({ kind: 'bolt', x: targetX, y: MK_CONST.FLOOR_Y, col: '#fde047', ttl: 0.48 });
-      if (Math.abs(fo.x - targetX) <= 85) this._dealDamage(f, fo, 14, f.dir * 170, -280, 0.35, 0, 'МОЛНИЯ!');
+      if (Math.abs(fo.x - targetX) <= 85) this._dealDamage(f, fo, 14, f.dir * 170, -280, 0.35, 0, 'МОЛНИЯ!', false);
     } else if (sp.kind === 'quake') {
       this.fx.push({ kind: 'wave', x: f.x, y: MK_CONST.FLOOR_Y - 12, r: 320, col: '#dc2626', ttl: 0.45 });
-      if (fo.y >= MK_CONST.FLOOR_Y - 22 && Math.abs(fo.x - f.x) <= 320) this._dealDamage(f, fo, 16, Math.sign(fo.x - f.x || f.dir) * 300, -320, 0.42, 0, 'СОТРЯС!');
+      if (fo.y >= MK_CONST.FLOOR_Y - 22 && Math.abs(fo.x - f.x) <= 320) this._dealDamage(f, fo, 16, Math.sign(fo.x - f.x || f.dir) * 300, -320, 0.42, 0, 'СОТРЯС!', false);
     } else if (sp.kind === 'teleport') {
       this.fx.push({ kind: 'wave', x: f.x, y: f.y - 50, r: 75, col: f.spec.color, ttl: 0.28 });
-      f.x = clamp(fo.x + fo.dir * 64, MK_CONST.LEFT_X, MK_CONST.RIGHT_X);
+      f.x = clamp(fo.x - fo.dir * 64, MK_CONST.LEFT_X, MK_CONST.RIGHT_X);
       f.dir = fo.x > f.x ? 1 : -1;
       this.fx.push({ kind: 'spark', x: f.x, y: f.y - 52, col: '#fde047', dir: f.dir, ttl: 0.32 });
     } else if (sp.kind === 'slide' || sp.kind === 'rush' || sp.kind === 'air_kick') {
@@ -178,7 +178,7 @@ class MkEngine {
       f.sp1Cd = Math.max(0, f.sp1Cd - dt); f.sp2Cd = Math.max(0, f.sp2Cd - dt); f.grabCd = Math.max(0, f.grabCd - dt);
       f.hitstunT = Math.max(0, f.hitstunT - dt); f.frozenT = Math.max(0, f.frozenT - dt);
       f.grabbedT = Math.max(0, f.grabbedT - dt); f.knockdownT = Math.max(0, f.knockdownT - dt);
-      f.parryT = Math.max(0, f.parryT - dt); f.comboShowT = Math.max(0, f.comboShowT - dt);
+      f.parryT = Math.max(0, f.parryT - dt); f.parryCd = Math.max(0, (f.parryCd || 0) - dt); f.comboShowT = Math.max(0, f.comboShowT - dt);
       if (f.atkT > 0) f.atkT = Math.max(0, f.atkT - dt);
       if (f.comboShowT <= 0 && fo.hitstunT <= 0 && fo.y >= MK_CONST.FLOOR_Y - 2) f.comboHits = 0;
       if (f.isBot || f.disconnected) this._stepBot(f, fo, dt);
@@ -187,7 +187,7 @@ class MkEngine {
       if (!busy) {
         if (f.atkT <= 0) f.dir = fo.x >= f.x ? 1 : -1;
         if (f.atkT <= 0 && f.input.block) {
-          if (f.blockT <= 0) f.parryT = 0.18;
+          if (f.blockT <= 0 && f.parryCd <= 0) { f.parryT = 0.18; f.parryCd = 0.45; }
           f.blockT += dt; f.vx *= 0.8;
         } else {
           if (f.atkT <= 0) {
@@ -199,10 +199,11 @@ class MkEngine {
           }
           handleFighterAttacks(this, f, fo, (a, b, slot) => this._triggerSkill(a, b, slot));
         }
+        stepFighterAtkHitbox(this, f, fo, (a, b, d, kx, ky, st, fr, lb) => this._dealDamage(a, b, d, kx, ky, st, fr, lb));
       } else {
+        f.atkT = 0; f.atkKind = '';
         f.vx *= Math.pow(0.08, dt);
       }
-      stepFighterAtkHitbox(this, f, fo, (a, b, d, kx, ky, st, fr, lb) => this._dealDamage(a, b, d, kx, ky, st, fr, lb));
       if (f.grabbedT <= 0) f.vy += MK_CONST.GRAVITY * dt;
       f.x = clamp(f.x + f.vx * dt, MK_CONST.LEFT_X, MK_CONST.RIGHT_X);
       f.y += f.vy * dt;
@@ -215,10 +216,10 @@ class MkEngine {
       const fo = this.fighters.find(f => f.id !== pr.ownerId);
       const ow = this.fighters.find(f => f.id === pr.ownerId);
       if (fo && ow && Math.abs(fo.x - pr.x) < 42 && Math.abs(fo.y - 55 - pr.y) < 62) {
-        if (pr.kind === 'pull') { fo.x = clamp(ow.x + ow.dir * 86, MK_CONST.LEFT_X, MK_CONST.RIGHT_X); this._dealDamage(ow, fo, 10, 0, 0, 0.55, 0, 'СЮДА!'); }
-        else if (pr.kind === 'freeze') this._dealDamage(ow, fo, 8, ow.dir * 90, 0, 0.85, 0.9, 'ЛЁД!');
-        else if (pr.kind === 'lifesteal') { ow.hp = Math.min(ow.maxHp, ow.hp + 6); this._dealDamage(ow, fo, 11, ow.dir * 160, -140, 0.3, 0, '+6 HP!'); }
-        else this._dealDamage(ow, fo, 12, ow.dir * 220, -150, 0.28, 0, 'ВЕЕР!');
+        if (pr.kind === 'pull') { fo.x = clamp(ow.x + ow.dir * 86, MK_CONST.LEFT_X, MK_CONST.RIGHT_X); this._dealDamage(ow, fo, 10, 0, 0, 0.55, 0, 'СЮДА!', false); }
+        else if (pr.kind === 'freeze') this._dealDamage(ow, fo, 8, ow.dir * 90, 0, 0.85, 0.9, 'ЛЁД!', false);
+        else if (pr.kind === 'lifesteal') { if (this._dealDamage(ow, fo, 11, ow.dir * 160, -140, 0.3, 0, '+6 HP!', false)) ow.hp = Math.min(ow.maxHp, ow.hp + 6); }
+        else this._dealDamage(ow, fo, 12, ow.dir * 220, -150, 0.28, 0, 'ВЕЕР!', false);
         return false;
       }
       return pr.ttl > 0 && pr.x > MK_CONST.LEFT_X - 40 && pr.x < MK_CONST.RIGHT_X + 40;

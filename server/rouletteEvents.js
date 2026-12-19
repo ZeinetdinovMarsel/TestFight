@@ -125,8 +125,8 @@ function resolveRouletteEvent(eng, ev, mult) {
     const rich = sorted[0], poor = sorted[sorted.length - 1];
     if (rich && poor && rich.id !== poor.id) {
       const loot = Math.min(rich.stars, d(2));
-      addDelta(eng, rich, -loot, ' НАЛОГ');
-      addDelta(eng, poor, loot + d(1), ' ПОДАРОК');
+      const paid = Math.abs(addDelta(eng, rich, -loot, ' НАЛОГ') || 0);
+      addDelta(eng, poor, (paid > 0 ? paid : 0) + d(1), ' ПОДАРОК');
       if (!poor.card) grantRandomCard(eng, poor);
       tiles[rich.tileIdx].state = 'blast';
       tiles[poor.tileIdx].state = 'gold';

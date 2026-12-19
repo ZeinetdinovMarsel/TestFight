@@ -73,6 +73,7 @@ function runMindLuckTests() {
   const els = {
     modeHudBar: bar, hudMyStats: { textContent: '' },
     hudPhaseBadge: { textContent: '', classList: { remove: noop } },
+    mlCustomVal: { value: '32' }, mlCustomSend: {},
     mlLuckyBtn: {}, mlSplit: {}, mlSteal: {}, mlSafe: {}, mlLow: {}, mlHigh: {}, mlExact: {}
   };
   const sbx = {

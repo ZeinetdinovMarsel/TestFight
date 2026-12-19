@@ -10,16 +10,22 @@
     App.updateRoundHudBadge();
     const modeId = snap.mode || state.gameMode;
     const isAuto = modeId === 'autobattle';
-    const timedVal = typeof snap.phaseLeft === 'number' ? snap.phaseLeft : (typeof snap.phaseTimer === 'number' ? snap.phaseTimer : null);
-    const isTimedPhase = timedVal !== null && !Number.isFinite(snap.timeLeft);
+    const timedVal = (typeof snap.phaseLeft === 'number' && Number.isFinite(snap.phaseLeft))
+      ? snap.phaseLeft
+      : ((typeof snap.phaseTimer === 'number' && Number.isFinite(snap.phaseTimer)) ? snap.phaseTimer : null);
+    const isTimedPhase = timedVal !== null && !(typeof snap.timeLeft === 'number' && Number.isFinite(snap.timeLeft) && snap.timeLeft > 0);
     const driver = App.getModeDriver && App.getModeDriver(modeId);
     const timerEl = $('hudTimer');
     if (timerEl) {
-      if (driver && driver.formatHudTimer) timerEl.textContent = driver.formatHudTimer(snap);
-      else {
-        const rawSec = isAuto ? (snap.roundTimeLeft || 0) : (snap.timeLeft || 0);
-        timerEl.textContent = isTimedPhase ? `${Math.max(0, Math.ceil(timedVal))}с` : formatTime(rawSec);
-        timerEl.classList.toggle('hot', Boolean((isTimedPhase && timedVal <= 1.6) || (!isAuto && !isTimedPhase && (snap.hotTime || snap.phase === 'OVERTIME'))));
+      if (driver && driver.formatHudTimer) {
+        timerEl.textContent = driver.formatHudTimer(snap);
+        const hVal = driver.isHudTimerHot ? driver.isHudTimerHot(snap) : (timedVal !== null ? timedVal <= 3 : (snap.timeLeft || 0) <= 5);
+        timerEl.classList.toggle('hot', Boolean(hVal));
+      } else {
+        const rawVal = isAuto ? (snap.roundTimeLeft || 0) : (snap.timeLeft || 0);
+        const safeRaw = Number.isFinite(rawVal) ? Math.max(0, rawVal) : 0;
+        timerEl.textContent = isTimedPhase ? `${Math.max(0, Math.ceil(timedVal))}с` : formatTime(safeRaw);
+        timerEl.classList.toggle('hot', Boolean((isTimedPhase && timedVal <= 3) || (!isAuto && !isTimedPhase && (snap.hotTime || snap.phase === 'OVERTIME' || safeRaw <= 5))));
       }
     }
     if (driver && driver.updateHud) driver.updateHud(snap, $('modeHudBar'));
@@ -63,6 +69,13 @@
       $('overlayBox').innerHTML = driver.renderGameOverHtml(result);
       $('overlay').classList.remove('hidden');
       if ($('btnPlayAgain')) $('btnPlayAgain').onclick = () => App.send({ type: 'return_to_lobby' });
+      const cp = $('btnCopyVerdict');
+      if (cp) cp.onclick = () => {
+        const txt = cp.dataset.copy || '';
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).then(() => { cp.textContent = 'Скопировано!'; }).catch(() => {});
+        }
+      };
     }
   }
 

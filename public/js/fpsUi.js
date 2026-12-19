@@ -18,9 +18,6 @@
 
   function mountFpsHud(modeId, bar) {
     const isFfa = modeId !== 'fps', isGg = modeId === 'fps_gg', canShop = modeId === 'fps' || modeId === 'fps_dm';
-    if ($('btnTouchSpecial')) $('btnTouchSpecial').textContent = 'ОГОНЬ';
-    if ($('btnTouchDash')) $('btnTouchDash').textContent = modeId === 'fps' ? 'C4' : (modeId === 'fps_dm' ? 'ГРАН' : (isGg ? 'НОЖ' : 'ВЗЯТЬ'));
-    if ($('btnTouchReflect')) $('btnTouchReflect').textContent = 'ПРЫГ';
     if (!bar) return;
     bar.innerHTML = `
       <div style="display:flex;gap:3px;align-items:center;flex-wrap:wrap;">
@@ -75,8 +72,9 @@
     }
     const timerEl = $('hudTimer');
     if (timerEl) {
-      const sec = modeId === 'fps' && net.c4.state === 'planted' ? net.c4.bombLeft : net.roundInfo.left;
-      timerEl.textContent = modeId === 'fps' && net.c4.state === 'planted' ? `C4 ${Math.ceil(sec)}с` : `${Math.ceil(sec)}с`;
+      const rawSec = modeId === 'fps' && net.c4.state === 'planted' ? net.c4.bombLeft : net.roundInfo.left;
+      const sec = Number.isFinite(rawSec) ? Math.max(0, Math.ceil(rawSec)) : 0;
+      timerEl.textContent = modeId === 'fps' && net.c4.state === 'planted' ? `C4 ${sec}с` : `${sec}с`;
       timerEl.classList.toggle('hot', (modeId === 'fps' && net.c4.state === 'planted') || sec <= 5);
     }
     const badge = $('hudPhaseBadge');
@@ -133,9 +131,6 @@
       onReset() {
         if (App.fpsNet) App.fpsNet.resetNet();
         dragPrev = null; unlockedDragged = false; canvasMouseDown = false; hadLockOnDown = false; state.modeState.fpsInteract = false;
-        if ($('btnTouchSpecial')) $('btnTouchSpecial').textContent = 'E';
-        if ($('btnTouchDash')) $('btnTouchDash').textContent = 'РЫВОК';
-        if ($('btnTouchReflect')) $('btnTouchReflect').textContent = 'Q';
         if (typeof document !== 'undefined' && document.pointerLockElement && document.exitPointerLock) document.exitPointerLock();
       },
       onTickSnap(snap) { if (App.fpsNet) App.fpsNet.onSnapshot(snap, performance.now()); },
@@ -148,13 +143,14 @@
         net.pitch = Math.max(-maxP, Math.min(maxP, net.pitch - (Number(dy) || 0) * sens));
       },
       onMouseBtn(btn, isDown) {
-        const net = App.fpsNet;
+        const net = App.fpsNet, auth = net && net.lastAuthByIdx.get(net.myIdx);
+        const canAct = Boolean(net && state.roomStatus === 'PLAYING' && !state.isSpectator && auth && auth.alive);
         if (btn === 2 && net) {
           const w = FPS_WEAPONS[net.wIdx], wasSc = net.scoped;
-          net.scoped = Boolean(isDown && !net.buyOpen && w && (w.zoom || 1) > 1 && net.meHud.reloadLeft <= 0 && net.meHud.drawCd <= 0);
+          net.scoped = Boolean(canAct && isDown && !net.buyOpen && w && (w.zoom || 1) > 1 && net.meHud.reloadLeft <= 0 && net.meHud.drawCd <= 0);
           if (net.scoped !== wasSc && App.fpsAudio && App.fpsAudio.playZoom) App.fpsAudio.playZoom(net.scoped, net.wIdx);
         }
-        if (btn === 0 && isDown && net && !net.buyOpen && state.roomStatus === 'PLAYING' && !state.isSpectator) {
+        if (btn === 0 && isDown && canAct && !net.buyOpen) {
           hadLockOnDown = document.pointerLockElement === $('canvas');
           if (hadLockOnDown) net.latched.fire = true;
         }
@@ -190,12 +186,16 @@
         const net = App.fpsNet;
         if (!net) return false;
         if (e.code === 'KeyB' && App.toggleFpsBuyMenu) { App.toggleFpsBuyMenu(); return true; }
+        if (e.code === 'BracketLeft' || e.code === 'Minus') { adjustSens(-0.1); return true; }
+        if (e.code === 'BracketRight' || e.code === 'Equal') { adjustSens(0.1); return true; }
         if (net.buyOpen) {
           if (e.code === 'Escape') { App.toggleFpsBuyMenu(false); return true; }
           const n = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4, Digit6: 5, Digit7: 6, Digit8: 7, Digit9: 8, Digit0: 9, KeyZ: 10, KeyX: 11 }[e.code];
           if (n !== undefined && App.buyFpsShopIndex) { App.buyFpsShopIndex(n); return true; }
           return false;
         }
+        const auth = net.lastAuthByIdx.get(net.myIdx);
+        if (!auth || !auth.alive) return false;
         if (e.code === 'Digit1') { net.selectSlot('primary'); return true; }
         if (e.code === 'Digit2') { net.selectSlot('secondary'); return true; }
         if (e.code === 'Digit3') { net.selectSlot('melee'); return true; }
@@ -206,15 +206,14 @@
         if (e.code === 'KeyG') { net.latched.nade = net.nades[0] > 0 ? 1 : (net.nades[1] > 0 ? 2 : (net.nades[2] > 0 ? 3 : 0)); return true; }
         if (e.code === 'KeyT') { net.inspectT = 1.6; App.fpsAudio && App.fpsAudio.playInspect && App.fpsAudio.playInspect(net.wIdx); return true; }
         if (e.code === 'KeyR') { net.latched.reload = true; return true; }
-        if (e.code === 'BracketLeft' || e.code === 'Minus') { adjustSens(-0.1); return true; }
-        if (e.code === 'BracketRight' || e.code === 'Equal') { adjustSens(0.1); return true; }
         return false;
       },
       formatHudTimer() {
         const net = App.fpsNet;
         if (!net) return '0с';
-        const sec = modeId === 'fps' && net.c4.state === 'planted' ? net.c4.bombLeft : net.roundInfo.left;
-        return modeId === 'fps' && net.c4.state === 'planted' ? `C4 ${Math.ceil(sec)}с` : `${Math.ceil(sec)}с`;
+        const rawSec = modeId === 'fps' && net.c4.state === 'planted' ? net.c4.bombLeft : net.roundInfo.left;
+        const sec = Number.isFinite(rawSec) ? Math.max(0, Math.ceil(rawSec)) : 0;
+        return modeId === 'fps' && net.c4.state === 'planted' ? `C4 ${sec}с` : `${sec}с`;
       },
       sendInput(now, _mx, _my, io) {
         const net = App.fpsNet;

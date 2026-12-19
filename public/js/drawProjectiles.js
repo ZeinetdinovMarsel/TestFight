@@ -19,8 +19,11 @@
       const ang = Math.atan2(p.vy, p.vx);
 
       if (p.crit) {
-        ctx.shadowColor = '#facc15';
-        ctx.shadowBlur = 8;
+        ctx.save();
+        ctx.globalAlpha = 0.35;
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath(); ctx.arc(0, 0, (p.radius || 6) + 5, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
       }
 
       if (p.kind === 'sniper') {

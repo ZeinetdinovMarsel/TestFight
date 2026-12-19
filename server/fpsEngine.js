@@ -114,7 +114,7 @@ class FpsEngine {
           seq, fwd: c.fwd ? 1 : 0, back: c.back ? 1 : 0, left: c.left ? 1 : 0, right: c.right ? 1 : 0,
           jump: Boolean(c.jump), crouch: Boolean(c.crouch), scoped: Boolean(c.scoped),
           yaw: wy !== null ? quantizeAngle(wy) : p.yaw,
-          pitch: Number.isFinite(c.pitch) ? quantizeAngle(c.pitch) : p.pitch,
+          pitch: Number.isFinite(c.pitch) ? Math.max(-FPS_CONST.PITCH_LIMIT, Math.min(FPS_CONST.PITCH_LIMIT, quantizeAngle(c.pitch))) : p.pitch,
           wIdx: Number.isInteger(c.wIdx) ? Math.max(0, Math.min(10, c.wIdx)) : p.wIdx,
           nade: Number.isInteger(c.nade) ? Math.max(0, Math.min(3, c.nade)) : 0,
           fire: Boolean(c.fire), reload: Boolean(c.reload), interact: Boolean(c.interact), drop: Boolean(c.drop)
@@ -142,7 +142,7 @@ class FpsEngine {
         if (p.isBot) { botAutoBuy(this, p); continue; }
         while (p.cmdQueue.length) {
           const c = p.cmdQueue.shift();
-          p.yaw = c.yaw; p.pitch = c.pitch;
+          p.yaw = c.yaw; p.pitch = Math.max(-FPS_CONST.PITCH_LIMIT, Math.min(FPS_CONST.PITCH_LIMIT, c.pitch));
           if (c.drop || c.wIdx !== undefined) applyWeaponAction(this, p, { drop: c.drop, wIdx: c.wIdx, prepOnly: true });
           p.lastAckSeq = Math.max(p.lastAckSeq, c.seq);
         }

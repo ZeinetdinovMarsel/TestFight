@@ -69,7 +69,7 @@ function stepExtraRunnerTraps(eng, r, dt, rad, onSupport) {
   for (const tb of c.tubes || []) {
     if (r.tubeCd <= 0 && Math.hypot(r.x - tb.x1, r.y - tb.y1) <= tb.r + 12) {
       r.x = tb.x2; r.y = tb.y2; r.tubeCd = 2.2;
-      r.jumpTimer = Math.max(r.jumpTimer, 0.54); r.diveTimer = 0.45;
+      r.jumpTimer = Math.max(r.jumpTimer, 0.54); r.diveTimer = 0.45; r.vz = Math.max(r.vz, 250);
       r.kbVx = tb.boostVx; r.kbVy = tb.boostVy || 0;
       eng.effects.push({ id: eng.nextId++, kind: 'ring', x: tb.x2, y: tb.y2, radius: 46, color: '#06b6d4', t: 0.35, maxT: 0.35 });
       eng.effects.push({ id: eng.nextId++, kind: 'text', x: tb.x2, y: tb.y2 - 26, color: '#0891b2', text: ' ТРУБА!', t: 0.65, maxT: 0.65 });
@@ -81,13 +81,13 @@ function stepExtraRunnerTraps(eng, r, dt, rad, onSupport) {
     const dx = r.x - tb.x, dy = r.y - tb.y;
     if (Math.hypot(dx, dy) <= tb.r + 4) {
       onSupport = true;
-      if (r.jumpTimer <= 0.14) { r.x += -tb.speed * dy * dt * 0.92; r.y += tb.speed * dx * dt * 0.92; }
+      if (r.z <= (r.groundZ || 0) + 10) { r.x += -tb.speed * dy * dt * 0.92; r.y += tb.speed * dx * dt * 0.92; }
     }
   }
 
   for (const gs of c.geysers || []) {
-    if (gs.active && Math.hypot(r.x - gs.x, r.y - gs.y) <= gs.r + 10 && r.jumpTimer <= 0.2) {
-      r.jumpTimer = 0.74; r.diveTimer = 0.52;
+    if (gs.active && Math.hypot(r.x - gs.x, r.y - gs.y) <= gs.r + 10 && r.z <= (r.groundZ || 0) + 22 && r.vz <= 60) {
+      r.jumpTimer = 0.74; r.diveTimer = 0.52; r.vz = Math.max(r.vz, 345);
       r.kbVx = gs.fx; r.kbVy = gs.fy;
       eng.effects.push({ id: eng.nextId++, kind: 'text', x: gs.x, y: gs.y - 24, color: '#db2777', text: ' ГЕЙЗЕР!', t: 0.65, maxT: 0.65 });
       eng.events.push({ kind: 'spring', playerId: r.id, x: gs.x, y: gs.y });
@@ -102,13 +102,15 @@ function stepExtraRunnerTraps(eng, r, dt, rad, onSupport) {
     const hitT = pushRect(r, topJaw, rad, cr.closed ? 260 : 120);
     const hitB = pushRect(r, botJaw, rad, cr.closed ? 260 : 120);
     if ((hitT || hitB) && cr.closed) {
+      const ejDir = r.x >= cr.x ? 1 : -1;
+      r.kbVx = ejDir * 240;
       r.stunTimer = Math.max(r.stunTimer, 0.24); r.flashTimer = 0.18;
       eng.events.push({ kind: 'shove', targetId: r.id, x: cr.x, y: r.y });
     }
   }
 
   for (const ts of c.turnstiles || []) {
-    if (r.jumpTimer > 0.22) continue;
+    if (r.z > 24) continue;
     for (const off of [0, Math.PI * 0.5]) {
       const a = ts.angle + off, dx = Math.cos(a) * ts.arm, dy = Math.sin(a) * ts.arm;
       const hit = pointSeg(r.x, r.y, ts.x - dx, ts.y - dy, ts.x + dx, ts.y + dy);
@@ -122,13 +124,13 @@ function stepExtraRunnerTraps(eng, r, dt, rad, onSupport) {
   }
 
   for (const yt of c.yeetuses || []) {
-    if (r.jumpTimer > 0.28) continue;
+    if (r.z > 30) continue;
     const dx = Math.cos(yt.angle) * yt.arm, dy = Math.sin(yt.angle) * yt.arm;
     const hit = pointSeg(r.x, r.y, yt.x - dx, yt.y - dy, yt.x + dx, yt.y + dy);
     if (hit.dist < rad + 15) {
       const nx = (r.x - hit.cx) / (hit.dist || 1), ny = (r.y - hit.cy) / (hit.dist || 1);
       r.x = hit.cx + nx * (rad + 16); r.y = hit.cy + ny * (rad + 16);
-      r.jumpTimer = 0.78; r.diveTimer = 0.55;
+      r.jumpTimer = 0.78; r.diveTimer = 0.55; r.vz = Math.max(r.vz, 330);
       r.kbVx = clamp(nx * 260 + 250, -480, 480); r.kbVy = clamp(ny * 360, -440, 440);
       eng.effects.push({ id: eng.nextId++, kind: 'text', x: r.x, y: r.y - 26, color: '#ec4899', text: ' YEET!', t: 0.7, maxT: 0.7 });
       eng.events.push({ kind: 'boom', x: r.x, y: r.y });
@@ -136,7 +138,7 @@ function stepExtraRunnerTraps(eng, r, dt, rad, onSupport) {
   }
 
   for (const rb of c.rollBoulders || []) {
-    if (r.jumpTimer > 0.26) continue;
+    if (r.z > 28) continue;
     const dx = r.x - rb.x, dy = r.y - rb.y, d = Math.hypot(dx, dy) || 1;
     if (d < rb.r + rad) {
       r.x = rb.x + (dx / d) * (rb.r + rad + 2); r.y = rb.y + (dy / d) * (rb.r + rad + 2);
@@ -147,7 +149,7 @@ function stepExtraRunnerTraps(eng, r, dt, rad, onSupport) {
   }
 
   for (const sw of c.shockwaves || []) {
-    if (!sw.active || r.jumpTimer > 0.14) continue;
+    if (!sw.active || r.z > 20) continue;
     const dx = r.x - sw.x, dy = r.y - sw.y, d = Math.hypot(dx, dy);
     if (d > 16 && Math.abs(d - sw.ringR) < 16) {
       r.kbVx = (dx / d) * 320; r.kbVy = (dy / d) * 320;

@@ -41,22 +41,41 @@
     });
   }
 
-  function pickFinalChampionAndLoser(players, ranked, tieLoserId) {
+  function defaultScoreOf(r) {
+    if (!r) return 0;
+    if (Number.isFinite(r.stars)) return r.stars;
+    if (Number.isFinite(r.score)) return r.score;
+    if (Number.isFinite(r.wins)) return r.wins;
+    if (Number.isFinite(r.pos)) return r.pos;
+    if (Number.isFinite(r.hp)) return r.hp;
+    return 0;
+  }
+
+  function pickFinalChampionAndLoser(players, ranked, tieLoserId, scoreFn = null) {
     const contenders = resolveLoserContenders(players, true);
     const cIds = new Set(contenders.map(p => p.id));
     const contenderRanked = ranked.filter(p => cIds.has(p.id));
-    let champion = contenderRanked[0] || ranked[0];
-    if (contenderRanked.length > 1) {
-      const scoreOf = r => (r.stars !== undefined ? r.stars : (r.pos !== undefined ? r.pos : 0));
-      const topScore = scoreOf(contenderRanked[0]);
-      const tiedTop = contenderRanked.filter(r => scoreOf(r) === topScore && r.id !== tieLoserId);
-      if (tiedTop.length > 1) champion = tiedTop[Math.floor(Math.random() * tiedTop.length)];
-    }
     const loser = (tieLoserId && contenderRanked.find(p => p.id === tieLoserId))
       || contenderRanked[contenderRanked.length - 1]
       || ranked[ranked.length - 1]
-      || champion;
-    return { champion, loser, contenderIds: cIds };
+      || null;
+    const loserId = loser ? loser.id : null;
+    const champPool = contenderRanked.length > 1
+      ? contenderRanked.filter(p => p.id !== loserId)
+      : contenderRanked;
+    let champion = champPool[0] || contenderRanked[0] || ranked[0];
+    if (champPool.length > 1 && scoreFn) {
+      const topScore = scoreFn(champPool[0]);
+      const tiedTop = champPool.filter(r => scoreFn(r) === topScore);
+      if (tiedTop.length > 1) champion = tiedTop[Math.floor(Math.random() * tiedTop.length)];
+    } else if (champPool.length > 1 && champPool[0]) {
+      const topScore = defaultScoreOf(champPool[0]);
+      const tiedTop = champPool.filter(r => defaultScoreOf(r) === topScore);
+      if (tiedTop.length > 1 && (champPool[0].stars !== undefined || champPool[0].score !== undefined || champPool[0].pos !== undefined)) {
+        champion = tiedTop[Math.floor(Math.random() * tiedTop.length)];
+      }
+    }
+    return { champion, loser: loser || champion, contenderIds: cIds };
   }
 
   return { shuffleArray, pickUniqueDrawPool, resolveLoserContenders, sortRankedContenders, pickFinalChampionAndLoser };

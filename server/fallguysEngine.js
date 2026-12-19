@@ -107,6 +107,8 @@ class FallGuysEngine {
       r.diveTimer = Math.max(0, r.diveTimer - dt);
 
       if (r.airRespawn > 0) {
+        const deadInp = !r.isBot && this.inputs.get(r.id);
+        if (deadInp) { deadInp.jump = false; deadInp.shove = false; }
         r.airRespawn -= dt;
         r.z = Math.max(-78, r.z - 220 * dt);
         if (r.airRespawn <= 0) {

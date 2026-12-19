@@ -4,6 +4,7 @@
   const App = window.PencilApp;
   const { $, keys, state, touchState, escapeHtml, registerMode, renderVerdictShell, buildStandingsTable } = App;
 
+  let ddLastSent = 0, ddPrevSig = '';
   function sendDiceDropInput() {
     if (state.gameMode !== 'dice_drop' || state.roomStatus !== 'PLAYING' || state.isSpectator) return;
     let mx = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
@@ -13,6 +14,9 @@
       my = touchState.moveVec.y;
     }
     const dash = Boolean(state.pendingDash);
+    const sig = `${mx.toFixed(2)}:${my.toFixed(2)}`, now = performance.now();
+    if (!dash && sig === ddPrevSig && now - ddLastSent < 33) return;
+    ddLastSent = now; ddPrevSig = sig;
     state.pendingDash = false;
     App.send({ type: 'input', moveX: mx, moveY: my, dash });
   }

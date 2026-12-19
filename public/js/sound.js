@@ -66,6 +66,7 @@
   }
 
   function tone(freq, freqEnd, dur, type = 'sine', vol = 0.08) {
+    if (activeVoices >= 18) return;
     const c = ensureCtx();
     if (!c) return;
     const now = c.currentTime, osc = c.createOscillator(), g = c.createGain();
@@ -75,6 +76,8 @@
     g.gain.setValueAtTime(vol, now);
     g.gain.exponentialRampToValueAtTime(0.001, now + dur);
     osc.connect(g); g.connect(outNode(c));
+    activeVoices++;
+    osc.onended = () => { activeVoices = Math.max(0, activeVoices - 1); };
     osc.start(now); osc.stop(now + dur);
   }
 
@@ -88,6 +91,7 @@
   }
 
   function noiseBurst(dur, cutoff, vol, pan = 0, q = 0.9) {
+    if (activeVoices >= 18) return;
     const c = ensureCtx();
     if (!c) return;
     const now = c.currentTime, src = c.createBufferSource(), flt = c.createBiquadFilter(), g = c.createGain();
@@ -99,10 +103,13 @@
       const p = c.createStereoPanner(); p.pan.setValueAtTime(Math.max(-1, Math.min(1, pan)), now);
       flt.connect(g); g.connect(p); p.connect(outNode(c));
     } else { flt.connect(g); g.connect(outNode(c)); }
+    activeVoices++;
+    src.onended = () => { activeVoices = Math.max(0, activeVoices - 1); };
     src.start(now); src.stop(now + dur);
   }
 
   function noiseSweep(dur, f0, f1, vol, q = 1.1) {
+    if (activeVoices >= 18) return;
     const c = ensureCtx();
     if (!c) return;
     const now = c.currentTime, src = c.createBufferSource(), flt = c.createBiquadFilter(), g = c.createGain();
@@ -111,6 +118,8 @@
     flt.Q.setValueAtTime(q, now);
     g.gain.setValueAtTime(vol, now); g.gain.exponentialRampToValueAtTime(0.001, now + dur);
     src.connect(flt); flt.connect(g); g.connect(outNode(c));
+    activeVoices++;
+    src.onended = () => { activeVoices = Math.max(0, activeVoices - 1); };
     src.start(now); src.stop(now + dur);
   }
 
@@ -121,7 +130,7 @@
 
   function chord(freqs, dur, type = 'triangle', vol = 0.075, stepMs = 0) {
     freqs.forEach((f, idx) => {
-      if (stepMs > 0 && idx > 0) setTimeout(() => tone(f, f * 1.01, dur, type, vol), idx * stepMs);
+      if (stepMs > 0 && idx > 0) setTimeout(() => { if (!muted) tone(f, f * 1.01, dur, type, vol); }, idx * stepMs);
       else tone(f, f * 1.01, dur, type, vol);
     });
   }
@@ -152,8 +161,12 @@
     isMuted: () => muted, getCtx: ensureCtx, getOutNode: outNode, playBuffer,
     getVolume: () => masterVol,
     setVolume(v) {
-      masterVol = Math.max(0.05, Math.min(1, Number(v) || 0.48));
+      const nv = Number(v);
+      masterVol = Number.isFinite(nv) ? Math.max(0, Math.min(1, nv)) : 0.48;
+      if (masterVol <= 0.001) { muted = true; if (App.stopRaceAudio) App.stopRaceAudio(); }
+      else if (muted) muted = false;
       localStorage.setItem('pencil_vol', String(masterVol));
+      localStorage.setItem('pencil_muted', muted ? '1' : '0');
       if (masterOut && ctx) masterOut.gain.setTargetAtTime(masterVol, ctx.currentTime, 0.02);
       updateSoundButton();
       return masterVol;

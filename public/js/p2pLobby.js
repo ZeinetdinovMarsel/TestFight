@@ -8,6 +8,7 @@
   let lastCode = '';
   let intentionalLeave = false;
   let visListenerAdded = false;
+  let isBusy = false;
 
   const ERROR_LABELS = {
     room_not_found: 'Комната не найдена или хост уже вышел.',
@@ -30,8 +31,9 @@
   }
 
   function setBusy(busy) {
-    if ($('btnP2pCreate')) $('btnP2pCreate').disabled = busy;
-    if ($('btnP2pJoin')) $('btnP2pJoin').disabled = busy;
+    isBusy = Boolean(busy);
+    if ($('btnP2pCreate')) $('btnP2pCreate').disabled = isBusy;
+    if ($('btnP2pJoin')) $('btnP2pJoin').disabled = isBusy;
   }
 
   function syncUnconnectedUi(connected) {
@@ -91,6 +93,7 @@
   }
 
   async function createRoom() {
+    if (isBusy) return;
     if (state.ws || curMode !== 'none') leaveRoom('');
     setBusy(true);
     state.isKicked = false;
@@ -116,6 +119,7 @@
   }
 
   function joinRoom(rawCode) {
+    if (isBusy) return;
     const code = String(rawCode || ($('p2pRoomInput') ? $('p2pRoomInput').value : '')).trim().toUpperCase().replace(/[^2-9A-HJ-NP-Z]/g, '');
     if (code.length !== 4) { setStatus('Введите 4-значный код комнаты (например K7M2).', true); return; }
     if (state.ws || curMode !== 'none') leaveRoom('');
@@ -158,7 +162,8 @@
     else setStatus('', false);
   }
 
-  function onDisconnect(ev) {
+  function onDisconnect(ev, sock) {
+    if (sock && state.ws && sock !== state.ws) return;
     setBusy(false);
     if (intentionalLeave) { intentionalLeave = false; return; }
     const reason = (ev && ev.reason) || 'channel_closed';
@@ -188,8 +193,16 @@
       }
       return;
     }
-    if (trimmed) localStorage.setItem('pencil_server_url', trimmed);
-    else localStorage.removeItem('pencil_server_url');
+    if (trimmed) {
+      try {
+        const u = new URL(trimmed.replace(/^http:/i, 'ws:').replace(/^https:/i, 'wss:'));
+        if (u.protocol !== 'ws:' && u.protocol !== 'wss:') throw new Error('bad');
+        localStorage.setItem('pencil_server_url', trimmed);
+      } catch {
+        alert('Некорректный URL (ожидается ws:// или wss://).');
+        return;
+      }
+    } else localStorage.removeItem('pencil_server_url');
     window.location.reload();
   }
 

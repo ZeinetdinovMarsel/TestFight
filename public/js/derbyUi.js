@@ -43,8 +43,9 @@
     if ($('hudMyStats')) $('hudMyStats').textContent = me ? `${me.stars} зв. · #${rank}/${sorted.length}` : 'Зритель';
     const badge = $('hudPhaseBadge');
     if (badge) {
-      const phLbl = { BET_PICK: ` Ставки (${snap.phaseLeft}с)`, RACE: ' Забег!', PAYOUT: ' Награды!', TIEBREAKER: ' Ничья!', FINISHED: ' Финиш!' };
-      badge.textContent = phLbl[snap.phase] || ' Скачки';
+      const pLeft = Number.isFinite(snap.phaseLeft) ? Math.max(0, Math.ceil(snap.phaseLeft)) : 0;
+      const phLbl = { BET_PICK: `Ставки (${pLeft}с)`, RACE: 'Забег!', PAYOUT: 'Награды!', TIEBREAKER: 'Ничья!', FINISHED: 'Финиш!' };
+      badge.textContent = phLbl[snap.phase] || 'Скачки';
       badge.classList.remove('hidden');
     }
     if ($('dDangerPill') && bottom) $('dDangerPill').textContent = `[Заказ] Сейчас на дне: ${bottom.name} (${bottom.stars} зв.)`;
@@ -54,7 +55,7 @@
       $('dMyTokLbl').title = `${me.tokenInfo.name}: ${me.tokenInfo.desc}`;
     }
     if (bar) {
-      const can = snap.phase === 'BET_PICK';
+      const can = Boolean(me) && snap.phase === 'BET_PICK';
       const maxPer = snap.maxPerLane || 2;
       const counts = snap.laneBoxCounts || [0, 0, 0, 0, 0];
       bar.querySelectorAll('.d-bet-btn').forEach(b => {
@@ -76,6 +77,7 @@
     sendInput() {},
     drawScene(dt, nowSec, snap) { if (App.drawDerbyScene) App.drawDerbyScene(snap); },
     onKeyDown(e) {
+      if (state.isSpectator) return false;
       const n = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4 }[e.code];
       if (n !== undefined) { sendDerbyBet(n); return true; }
       return false;

@@ -36,7 +36,8 @@ function triggerDieSlamEvent(eng) {
   } else if (d.face === 2) {
     for (let i = 0; i < 6; i++) {
       const hx = randInt(DICE_DROP_CFG.COLS), hy = randInt(DICE_DROP_CFG.ROWS);
-      if (Math.hypot(hx + 0.5 - cx, hy + 0.5 - cy) > 1.0 && !eng.holes.some(h => h.gx === hx && h.gy === hy)) {
+      const isCenter = hx === Math.floor(DICE_DROP_CFG.COLS * 0.5) && hy === Math.floor(DICE_DROP_CFG.ROWS * 0.5);
+      if (!isCenter && Math.hypot(hx + 0.5 - cx, hy + 0.5 - cy) > 1.0 && !eng.holes.some(h => h.gx === hx && h.gy === hy)) {
         eng.holes.push({ gx: hx, gy: hy, warnT: 0.65, life: 6.2 });
       }
     }

@@ -31,6 +31,10 @@
     }
 
     function handleGuestFrame(ctx, guestWs, raw) {
+      if (typeof raw !== 'string' || raw.length > 65536) return;
+      const now = Date.now();
+      if (!guestWs._rateAt || now - guestWs._rateAt > 1000) { guestWs._rateAt = now; guestWs._rateCnt = 1; }
+      else if (++guestWs._rateCnt > 140) return;
       let msg;
       try { msg = JSON.parse(raw); } catch { return; }
       if (!msg || typeof msg.type !== 'string') return;
@@ -66,23 +70,29 @@
         for (let i = q.length - 1; i >= 0; i--) { if (q[i].drop) q.splice(i, 1); }
       }
       if (q.length > 56 && isDroppableTick(raw)) return false;
+      if (q.length > 180) return false;
       const frames = encodeRelayChunks(raw, () => ++ctx.chunkSeq);
+      if (!frames.length) return false;
       const drop = frames.length === 1 && isDroppableTick(raw);
       for (const f of frames) q.push({ f, drop });
-      if (!ctx.relayFlushTimer) ctx.relayFlushTimer = setTimeout(() => flushRelayOut(ctx), 65);
+      if (!ctx.relayFlushTimer && !ctx.relayInFlight) ctx.relayFlushTimer = setTimeout(() => flushRelayOut(ctx), 65);
       return true;
     }
 
     async function flushRelayOut(ctx) {
       ctx.relayFlushTimer = null;
-      if (ctx.closed || !ctx.relayOut.size) return;
-      const batch = {};
+      if (ctx.closed || ctx.relayInFlight || !ctx.relayOut.size) return;
+      ctx.relayInFlight = true;
+      const batch = {}, sent = {};
       ctx.relayOut.forEach((q, gid) => {
-        if (q.length) batch[gid] = q.splice(0, 40).map(x => x.f);
+        if (q.length) { const sl = q.splice(0, 40); batch[gid] = sl.map(x => x.f); sent[gid] = sl; }
         if (!q.length) ctx.relayOut.delete(gid);
       });
-      if (Object.keys(batch).length) { try { await App.p2pCodec.postSignal('relay_push', { code: ctx.code, role: 'host', token: ctx.hostToken, batch }); } catch {} }
-      if (!ctx.closed && ctx.relayOut.size && !ctx.relayFlushTimer) ctx.relayFlushTimer = setTimeout(() => flushRelayOut(ctx), 65);
+      try { if (Object.keys(batch).length) await App.p2pCodec.postSignal('relay_push', { code: ctx.code, role: 'host', token: ctx.hostToken, batch }); }
+      catch {
+        Object.keys(sent).forEach(gid => { const p = ctx.peers.get(gid); if (p && !p.closed) ctx.relayOut.set(gid, sent[gid].concat(ctx.relayOut.get(gid) || []).slice(0, 180)); });
+      } finally { ctx.relayInFlight = false; }
+      if (!ctx.closed && ctx.relayOut.size && !ctx.relayFlushTimer) ctx.relayFlushTimer = setTimeout(() => flushRelayOut(ctx), 85);
     }
 
     function openRelayGuest(ctx, gid) {
@@ -95,33 +105,18 @@
     }
 
     function attachGuestChannel(ctx, gid, peer) {
-      const { sendDataChannelMsg, createChunkAssembler } = App.p2pCodec;
-      const asm = createChunkAssembler();
-      const early = [];
-
+      const { sendDataChannelMsg, createChunkAssembler } = App.p2pCodec, asm = createChunkAssembler(), early = [];
       peer.pc.ondatachannel = ev => {
-        const dc = ev.channel;
-        peer.dc = dc;
+        const dc = ev.channel; peer.dc = dc;
         const onOpen = () => {
           if (peer.closed || peer.connected) return;
           peer.connected = true;
-          const gWs = App.p2pRequire.createRemoteServerWs(
-            raw => sendDataChannelMsg(dc, raw, () => ++ctx.chunkSeq),
-            () => closeGuest(ctx, gid)
-          );
-          peer.guestWs = gWs;
-          ctx.wss._connect(gWs);
+          const gWs = App.p2pRequire.createRemoteServerWs(raw => sendDataChannelMsg(dc, raw, () => ++ctx.chunkSeq), () => closeGuest(ctx, gid));
+          peer.guestWs = gWs; ctx.wss._connect(gWs);
           while (early.length) handleGuestFrame(ctx, gWs, early.shift());
         };
-        dc.onmessage = e => {
-          asm.onRaw(e.data, raw => {
-            if (!peer.guestWs || !peer.connected) { if (early.length < 32) early.push(raw); return; }
-            handleGuestFrame(ctx, peer.guestWs, raw);
-          });
-        };
-        dc.onopen = onOpen;
-        dc.onclose = () => closeGuest(ctx, gid);
-        dc.onerror = () => closeGuest(ctx, gid);
+        dc.onmessage = e => asm.onRaw(e.data, raw => { if (!peer.guestWs || !peer.connected) { if (early.length < 32) early.push(raw); return; } handleGuestFrame(ctx, peer.guestWs, raw); });
+        dc.onopen = onOpen; dc.onclose = () => closeGuest(ctx, gid); dc.onerror = () => closeGuest(ctx, gid);
         if (dc.readyState === 'open') onOpen();
       };
     }
@@ -153,9 +148,12 @@
       };
       try {
         await pc.setRemoteDescription(offer);
-        while (peer.remoteIceQ.length) try { await pc.addIceCandidate(peer.remoteIceQ.shift()); } catch {}
+        if (peer.closed || ctx.closed) return;
+        while (peer.remoteIceQ.length) { try { await pc.addIceCandidate(peer.remoteIceQ.shift()); } catch {} if (peer.closed || ctx.closed) return; }
         const ans = await pc.createAnswer();
+        if (peer.closed || ctx.closed) return;
         await pc.setLocalDescription(ans);
+        if (peer.closed || ctx.closed) return;
         await App.p2pCodec.postSignal('signal', { code: ctx.code, role: 'host', token: ctx.hostToken, to: gid, type: 'answer', answer: { type: ans.type, sdp: ans.sdp } });
       } catch { closeGuest(ctx, gid); }
     }
@@ -172,7 +170,7 @@
         }
         if (data && data.ok && Array.isArray(data.events)) {
           for (const ev of data.events) {
-            if (ev.type === 'offer' && ev.guestId && ev.offer) await handleOffer(ctx, ev.guestId, ev.offer);
+            if (ev.type === 'offer' && ev.guestId && ev.offer) handleOffer(ctx, ev.guestId, ev.offer);
             else if (ev.type === 'relay_open' && ev.guestId) openRelayGuest(ctx, ev.guestId);
             else if (ev.type === 'relay' && ev.guestId && Array.isArray(ev.msgs)) {
               const p = ctx.peers.get(ev.guestId);
@@ -228,11 +226,11 @@
         _connect(ws) { clients.add(ws); onConn(ws); },
         _disconnect(ws) { clients.delete(ws); }
       };
-      const sendTo = (ws, msg) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg)); };
+      const sendTo = (ws, msg) => { if (ws && ws.readyState === 1) { try { ws.send(JSON.stringify(msg)); } catch {} } };
       const broadcast = msg => {
         if (ctx.closed) return;
         const raw = JSON.stringify(msg);
-        clients.forEach(c => { if (c.readyState === 1) c.send(raw); });
+        clients.forEach(c => { if (c.readyState === 1) { try { c.send(raw); } catch {} } });
       };
       const roomMgr = createRoomManager(broadcast);
       attachWebSocketHandlers({ wss, roomMgr, sendTo });
@@ -240,7 +238,7 @@
       const { serverWs, clientWs } = App.p2pRequire.createLoopbackPair();
       const ctx = {
         code: data.code, hostToken: data.hostToken, rt, wss, roomMgr,
-        peers: new Map(), relayOut: new Map(), relayFlushTimer: null, closed: false, chunkSeq: 0, pollTimer: null,
+        peers: new Map(), relayOut: new Map(), relayFlushTimer: null, relayInFlight: false, closed: false, chunkSeq: 0, pollTimer: null,
         hostPlayer: null, wakeLock: null, onFatal: opts.onFatal || null
       };
       ctx.onUnload = () => sendLeaveBeacon(ctx);
@@ -249,7 +247,6 @@
         try { navigator.wakeLock.request('screen').then(w => { if (ctx.closed && w && w.release) w.release().catch(() => {}); else ctx.wakeLock = w; }).catch(() => {}); } catch {}
       }
       active = ctx;
-      pollLoop(ctx);
       return {
         code: ctx.code,
         clientWs,
@@ -257,13 +254,14 @@
           clientWs.onopen = handlers.onopen; clientWs.onmessage = handlers.onmessage;
           clientWs.onclose = handlers.onclose; clientWs.onerror = handlers.onerror;
           wss._connect(serverWs);
-          ctx.hostPlayer = Array.from(roomMgr.room.players.values())[0] || null;
+          ctx.hostPlayer = Array.from(roomMgr.room.players.values()).find(pl => pl.ws === serverWs) || null;
           if (ctx.hostPlayer) {
             ctx.hostPlayer.isAdmin = true;
             sendTo(serverWs, { type: 'admin_ok' });
             roomMgr.broadcastLobby();
           }
           if (clientWs.onopen) clientWs.onopen();
+          pollLoop(ctx);
           return clientWs;
         }
       };

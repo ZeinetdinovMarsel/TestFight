@@ -118,8 +118,9 @@ class ScamLineEngine {
   _appendChat(pr, sender, text) {
     const clean = String(text || '').replace(/[<>]/g, '').trim().slice(0, 110);
     if (!clean) return;
+    const isAnon = Boolean(this.mod.anon && this.phase !== 'REVEAL');
     const label = this.mod.anon ? `Абонент ${sender.id === pr.aId ? 'A' : 'B'}` : sender.name;
-    pr.chat.push({ id: this.nextMsgId++, senderId: sender.id, senderName: label, col: this.mod.anon ? '#475569' : sender.color, text: clean });
+    pr.chat.push({ id: this.nextMsgId++, senderId: sender.id, senderName: label, col: isAnon ? '#475569' : sender.color, text: clean });
     if (pr.chat.length > 28) pr.chat.shift();
     this.events.push({ type: 'chat_pop', playerId: pr.aId });
     this.events.push({ type: 'chat_pop', playerId: pr.bId });
@@ -150,7 +151,7 @@ class ScamLineEngine {
         if (now - (pr.lastChatAt.get(id) || 0) < 350) return;
         pr.lastChatAt.set(id, now);
         this._appendChat(pr, p, msg.text);
-        if (pr.botMsgCount < 4) pr.botChatCooldown = Math.min(pr.botChatCooldown, 0.9 + Math.random() * 0.8);
+        if (pr.botMsgCount < 3) pr.botChatCooldown = Math.min(pr.botChatCooldown, 0.9 + Math.random() * 0.8);
       } else if (msg.action === 'pick') {
         const btn = msg.btn === 'red' ? 'red' : 'green';
         if (pr.aId === id) { if (!pr.aLocked) pr.aPick = btn; if (msg.lock) pr.aLocked = true; }
@@ -231,17 +232,18 @@ class ScamLineEngine {
       const amA = myPair.aId === viewerId;
       const pid = amA ? myPair.bId : myPair.aId;
       const partner = this.players.find(x => x.id === pid) || {};
+      const hideAnon = Boolean(this.mod.anon && this.phase !== 'REVEAL');
       scopedPair = {
-        id: myPair.id, partnerId: pid,
-        partnerName: this.mod.anon && this.phase !== 'REVEAL' ? 'Абонент [?]' : (partner.name || '?'),
-        partnerColor: this.mod.anon && this.phase !== 'REVEAL' ? '#64748b' : (partner.color || '#333'),
-        partnerScore: this.mod.anon && this.phase !== 'REVEAL' ? '?' : (partner.score ?? 0),
+        id: myPair.id, partnerId: hideAnon ? null : pid,
+        partnerName: hideAnon ? 'Абонент [?]' : (partner.name || '?'),
+        partnerColor: hideAnon ? '#64748b' : (partner.color || '#333'),
+        partnerScore: hideAnon ? '?' : (partner.score ?? 0),
         myPick: amA ? myPair.aPick : myPair.bPick,
         myLocked: amA ? myPair.aLocked : myPair.bLocked,
         partnerLocked: amA ? myPair.bLocked : myPair.aLocked,
         partnerPick: this.phase === 'REVEAL' ? (amA ? myPair.bPick : myPair.aPick) : null,
         res: myPair.res,
-        chat: myPair.chat
+        chat: hideAnon ? myPair.chat.map(m => ({ ...m, senderId: m.senderId === viewerId ? viewerId : 'anon_partner' })) : myPair.chat
       };
     }
     return {
@@ -250,7 +252,7 @@ class ScamLineEngine {
       mod: this.mod, banner: this.banner, myPair: scopedPair,
       players: this.players.map(p => ({
         id: p.id, name: p.name, color: p.color, score: p.score, isBot: p.isBot,
-        inPair: Boolean(p.pairId), invitingMe: p.inviteTo === viewerId,
+        inPair: Boolean(p.pairId), invitingMe: Boolean(viewerId && p.inviteTo === viewerId),
         invitedByMe: Boolean(viewerId && (this.players.find(x => x.id === viewerId) || {}).inviteTo === p.id)
       })),
       revealPairs: this.phase === 'REVEAL' ? this.pairs.map(pr => {

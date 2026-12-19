@@ -23,8 +23,18 @@
   }
 
   function looseInk(points, color, pattern, variant) {
-    const key = `${color}:${pattern}:${variant}:${points.length}`;
-    if (looseInkCache.has(key)) return looseInkCache.get(key);
+    let h = 2166136261;
+    for (let i = 0; i < points.length; i++) {
+      h = Math.imul(h ^ Math.round(points[i][0] * 2), 16777619);
+      h = Math.imul(h ^ Math.round(points[i][1] * 2), 16777619);
+    }
+    const key = `${color}:${pattern}:${variant}:${points.length}:${h >>> 0}`;
+    if (looseInkCache.has(key)) {
+      const hit = looseInkCache.get(key);
+      looseInkCache.delete(key);
+      looseInkCache.set(key, hit);
+      return hit;
+    }
 
     const xs = points.map(p => p[0]);
     const ys = points.map(p => p[1]);
@@ -83,7 +93,7 @@
     p.stroke();
 
     const sprite = { image: img, x: minX - pad, y: minY - pad, width: img.width / 2, height: img.height / 2 };
-    if (looseInkCache.size > 300) looseInkCache.delete(looseInkCache.keys().next().value);
+    if (looseInkCache.size > 600) looseInkCache.delete(looseInkCache.keys().next().value);
     looseInkCache.set(key, sprite);
     return sprite;
   }

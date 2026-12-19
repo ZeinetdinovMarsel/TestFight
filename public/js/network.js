@@ -17,22 +17,24 @@
     return !isPrivateHost(window.location.hostname);
   }
 
+  function isValidWsUrl(raw) {
+    try {
+      const u = new URL(String(raw).trim().replace(/^http:/i, 'ws:').replace(/^https:/i, 'wss:'));
+      return u.protocol === 'ws:' || u.protocol === 'wss:';
+    } catch { return false; }
+  }
+
+  let sessionWsOverride = null;
+  let reconnectTimer = null;
+  let reconnectDelay = 1500;
+
   function getWsUrl() {
-    const custom = localStorage.getItem('pencil_server_url');
-    if (custom) return custom.replace(/^http:/, 'ws:').replace(/^https:/, 'wss:');
-    if (isProductionHost()) return DEDICATED_WS;
-    const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    return `${proto}//${window.location.host}`;
+    const custom = sessionWsOverride || localStorage.getItem('pencil_server_url');
+    if (custom && isValidWsUrl(custom)) return custom.replace(/^http:/i, 'ws:').replace(/^https:/i, 'wss:');
+    return isProductionHost() ? DEDICATED_WS : `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}`;
   }
-
-  function send(msg) {
-    if (state.ws && state.ws.readyState === 1) state.ws.send(JSON.stringify(msg));
-  }
-
-  function syncDriverMessage(modeId, msg) {
-    const driver = App.getModeDriver && App.getModeDriver(modeId);
-    if (driver && driver.onMessage) driver.onMessage(msg, state);
-  }
+  function send(msg) { if (state.ws && state.ws.readyState === 1) { try { state.ws.send(JSON.stringify(msg)); } catch {} } }
+  function syncDriverMessage(modeId, msg) { const d = App.getModeDriver && App.getModeDriver(modeId); if (d && d.onMessage) d.onMessage(msg, state); }
 
   let bannerTimer = null;
 
@@ -129,7 +131,7 @@
             $('durationPill').textContent = ` ${formatTime(state.currentDuration)}${rLbl}${botLabel}`;
           }
         }
-        if (state.roomStatus === 'LOBBY' && !$('toastBanner').dataset.sticky) $('toastBanner').classList.add('hidden');
+        if (state.roomStatus === 'LOBBY' && $('toastBanner') && !$('toastBanner').dataset.sticky) $('toastBanner').classList.add('hidden');
         break;
       }
 
@@ -166,10 +168,11 @@
         if (msg.snapshot) App.processServerEvents(msg.snapshot);
         App.hideOverlay();
         if (state.gameMode === 'arena' && App.buildUpgradeBar) App.buildUpgradeBar();
-        App.updateHudFromSnapshot(state.latestSnap);
+        if (state.latestSnap) App.updateHudFromSnapshot(state.latestSnap);
         break;
 
       case 'tick':
+        if (!msg.snapshot) break;
         state.roomStatus = 'PLAYING';
         if ($('arenaView').classList.contains('hidden')) App.enterArenaMode();
         state.latestSnap = msg.snapshot;
@@ -234,7 +237,7 @@
         break;
 
       case 'admin_fail':
-        alert('Неверный логин или пароль');
+        showBanner(msg.locked ? 'Слишком много попыток входа — подождите 60с' : 'Неверный логин или пароль', 3500);
         break;
     }
   }
@@ -243,56 +246,43 @@
     state.ws = sock;
     const handlers = {
       onopen: () => {
+        reconnectDelay = 1500;
         send({ type: 'set_profile', name: state.myName || '', weaponId: state.myWeaponId, kartId: state.myKartId, fpsSkinId: state.myFpsSkinId, color: state.myColor, autoRoleId: state.myAutoRoleId, stats: state.myAutoStats });
       },
-      onmessage: evt => { let msg; try { msg = JSON.parse(rawData(evt)); } catch { return; } handleMessage(msg); },
+      onmessage: evt => {
+        let msg;
+        try { msg = JSON.parse(rawData(evt)); } catch { return; }
+        if (!msg || typeof msg.type !== 'string') return;
+        try { handleMessage(msg); } catch (err) { console.error('[client msg err]', err && err.message); }
+      },
       onclose: ev => {
-        if (isP2p && App.p2pLobby) { App.p2pLobby.onDisconnect(ev); return; }
-        if (!state.isKicked) setTimeout(connect, 1800);
+        if (isP2p && App.p2pLobby) { App.p2pLobby.onDisconnect(ev, sock); return; }
+        if (!state.isKicked && sock === state.ws) {
+          if (reconnectTimer) clearTimeout(reconnectTimer);
+          const d = reconnectDelay; reconnectDelay = Math.min(10000, Math.round(reconnectDelay * 1.5));
+          reconnectTimer = setTimeout(() => { reconnectTimer = null; connect(); }, d);
+        }
       }
     };
-    sock.onopen = handlers.onopen;
-    sock.onmessage = handlers.onmessage;
-    sock.onclose = handlers.onclose;
+    sock.onopen = handlers.onopen; sock.onmessage = handlers.onmessage; sock.onclose = handlers.onclose;
     return handlers;
   }
-
   async function detectTransportMode() {
     if (typeof window === 'undefined') return 'ws';
-    const qp = new URLSearchParams(window.location.search);
-    const qWs = qp.get('ws');
-    if (qWs) {
-      if (qWs === 'clear') localStorage.removeItem('pencil_server_url');
-      else { localStorage.setItem('pencil_server_url', qWs); return 'ws'; }
-    }
+    const qp = new URLSearchParams(window.location.search), qWs = qp.get('ws');
+    if (qWs) { if (qWs === 'clear') { sessionWsOverride = null; localStorage.removeItem('pencil_server_url'); } else if (isValidWsUrl(qWs)) { sessionWsOverride = qWs; return 'ws'; } }
     if (qp.get('room') || qp.get('p2p') === '1') return 'p2p';
-    if (isProductionHost()) return 'ws';
-    if (localStorage.getItem('pencil_server_url')) return 'ws';
     return 'ws';
   }
-
-  App.exitKickedOverlay = () => {
-    if (state.transport === 'p2p' && App.p2pLobby) App.p2pLobby.leaveRoom('');
-    else window.location.reload();
-  };
-
+  App.exitKickedOverlay = () => { if (state.transport === 'p2p' && App.p2pLobby) App.p2pLobby.leaveRoom(''); else window.location.reload(); };
   async function connect() {
+    if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
     if (!state.transport) state.transport = await detectTransportMode();
-    if (state.transport === 'p2p' && App.p2pLobby) {
-      App.p2pLobby.initGate();
-      return;
-    }
-    try {
-      bindSocketHandlers(new WebSocket(getWsUrl()), false);
-    } catch (_err) {
-      showBanner('Не удалось подключиться к WebSocket (откройте сайт по http:// или укажите wss:// в «Сервер»)', 4500);
-      setTimeout(connect, 2400);
-    }
+    if (state.transport === 'p2p' && App.p2pLobby) { App.p2pLobby.initGate(); return; }
+    if (state.ws && state.ws.readyState !== 3) { try { state.ws.onclose = null; state.ws.close(); } catch {} }
+    try { bindSocketHandlers(new WebSocket(getWsUrl()), false); }
+    catch (_err) { showBanner('Не удалось подключиться к WebSocket (проверьте адрес в «Сервер»)', 4500); reconnectTimer = setTimeout(() => { reconnectTimer = null; connect(); }, reconnectDelay); }
   }
-
   function rawData(evt) { return evt.data; }
-
-  App.send = send;
-  App.connect = connect;
-  App.bindSocketHandlers = bindSocketHandlers;
+  Object.assign(App, { send, connect, bindSocketHandlers });
 })();

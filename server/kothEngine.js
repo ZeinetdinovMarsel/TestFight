@@ -105,7 +105,9 @@ class KothEngine {
     const leaderMult = tgt.id === this.getLeaderId() ? 1.2 : 1.0;
     const heavyMult = src && src.heavyT > 0 ? 1.45 : 1.0;
     const m = leaderMult * heavyMult;
-    tgt.vx += vxAdd * m; tgt.vy += vyAdd * m; tgt.vz = Math.max(tgt.vz, vzAdd * m);
+    tgt.vx = Math.max(-850, Math.min(850, tgt.vx + vxAdd * m));
+    tgt.vy = Math.max(-850, Math.min(850, tgt.vy + vyAdd * m));
+    tgt.vz = Math.min(620, Math.max(tgt.vz, vzAdd * m));
     if (src) { tgt.lastHitBy = src.id; tgt.lastHitAt = this.elapsed; }
   }
 
@@ -119,9 +121,16 @@ class KothEngine {
 
   step(dt) {
     if (this.phase !== 'LIVE') return;
+    this.events = [];
     this.elapsed += dt;
     this.timeLeft = Math.max(0, this.timeLeft - dt);
+    const wasOuterGone = this.outerGone;
     this.outerGone = this.timeLeft <= KOTH_CONST.COLLAPSE_AT_SEC;
+    if (this.outerGone && !wasOuterGone) {
+      const keepR = KOTH_CONST.MID_R - 18;
+      this.orbs = this.orbs.filter(o => Math.hypot(o.x, o.y) <= keepR);
+      this.weaponDrops = this.weaponDrops.filter(d => Math.hypot(d.x, d.y) <= keepR);
+    }
     const isHeat = this.timeLeft <= KOTH_CONST.HEAT_SEC;
     const mult = isHeat ? 2 : 1;
     const leaderId = this.getLeaderId();
@@ -137,6 +146,7 @@ class KothEngine {
 
     for (const p of this.players) {
       if (!p.alive) {
+        if (p.input) { p.input.jump = false; p.input.dash = false; p.input.wave = false; p.input.fire = false; }
         if (!p.disconnected) { p.respawnLeft = Math.max(0, p.respawnLeft - dt); if (p.respawnLeft === 0) this.respawn(p); }
         continue;
       }
@@ -182,10 +192,11 @@ class KothEngine {
         p.vx += (mx * spd - p.vx) * Math.min(1, acc * dt);
         p.vy += (my * spd - p.vy) * Math.min(1, acc * dt);
       }
+      const prevZ = p.z;
       p.vz -= (p.parachuteT > 0 ? KOTH_CONST.GRAVITY * 0.25 : KOTH_CONST.GRAVITY) * dt;
       p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
       const nextF = getKothFloorZ(p.x, p.y, this.outerGone);
-      if (nextF > -100 && p.z <= nextF && p.z >= nextF - 24 && p.vz <= 0) {
+      if (nextF > -100 && prevZ >= nextF - 4 && p.z <= nextF && p.vz <= 0) {
         p.z = nextF; p.vz = 0; p.parachuteT = 0;
       }
       inp.jump = false; inp.dash = false; inp.wave = false; inp.fire = false;
@@ -248,7 +259,7 @@ class KothEngine {
 
   getFinalOutcome() {
     const ranked = this.getRankedStandings();
-    return pickFinalChampionAndLoser(this.players, ranked, null);
+    return pickFinalChampionAndLoser(this.players, ranked, null, p => Math.round(p.score));
   }
 
   getSnapshot() {
@@ -274,7 +285,7 @@ class KothEngine {
         dashOn: p.dashT > 0, shield: p.shield, chute: p.parachuteT > 0,
         score: Math.round(p.score), kos: p.kos, falls: p.falls, respawnLeft: Math.round(p.respawnLeft * 10) / 10
       })),
-      events: this.events.splice(0)
+      events: this.events
     };
     return out;
   }
