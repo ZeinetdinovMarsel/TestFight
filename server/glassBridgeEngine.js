@@ -209,11 +209,11 @@ class GlassBridgeEngine {
     );
   }
 
-  // Never leak safeSide for untested rows!
+  // Never leak safeSide OR safe/cracked hints — only shattered ('broken') panels are revealed!
   getSnapshot() {
     return {
       mode: 'glass_bridge', phase: this.phase, timeLeft: Number(this.timeLeft.toFixed(1)), banner: this.banner,
-      rows: this.rows.map(r => ({ idx: r.idx, status: r.status })),
+      rows: this.rows.map(r => ({ idx: r.idx, status: r.status.map(st => (st === 'broken' ? 'broken' : 'unknown')) })),
       players: this.players.map(p => ({
         id: p.id, name: p.name, color: p.color, isBot: p.isBot, alive: p.alive, finished: p.finished,
         row: p.row, side: p.side, x: Math.round(p.x), y: Math.round(p.y),

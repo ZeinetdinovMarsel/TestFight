@@ -61,9 +61,9 @@
     const bob = Math.sin(now * 10) * 4;
     ctx.font = 'bold 12px "Comic Sans MS", cursive'; ctx.textAlign = 'center';
     ctx.lineWidth = 3.6; ctx.strokeStyle = '#78350f';
-    ctx.strokeText(' ВЫ ЗДЕСЬ! ⬇', 0, -70 + bob);
+    ctx.strokeText(' ВЫ ЗДЕСЬ!', 0, -70 + bob);
     ctx.fillStyle = '#fef08a';
-    ctx.fillText(' ВЫ ЗДЕСЬ! ⬇', 0, -70 + bob);
+    ctx.fillText(' ВЫ ЗДЕСЬ!', 0, -70 + bob);
     ctx.restore();
   }
 

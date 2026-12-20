@@ -18,12 +18,13 @@ function runGlassBridgeTests() {
   const snap0 = eng.getSnapshot();
   assert.strictEqual(snap0.rows[0].safeSide, undefined, 'Snapshot must NEVER leak safeSide');
 
-  // Pebble reveals without moving
+  // Pebble reveals via transient popup without leaking tile state in snapshot
   const p1 = eng.players[0], p2 = eng.players[1];
   const bad0 = 1 - eng.rows[0].safeSide;
   eng.setInput('g1', { pebble: bad0 });
   eng.step(0.05);
-  assert.strictEqual(eng.rows[0].status[bad0], 'cracked', 'Pebble on fragile panel must mark cracked');
+  assert.strictEqual(eng.rows[0].status[bad0], 'cracked', 'Engine tracks pebble check internally');
+  assert.strictEqual(eng.getSnapshot().rows[0].status[bad0], 'unknown', 'Snapshot must NOT reveal cracked tiles');
   assert.strictEqual(p1.pebbles, 0, 'Pebble charge must be consumed');
   assert.strictEqual(p1.row, -1, 'Pebble must not move player');
 
@@ -32,9 +33,14 @@ function runGlassBridgeTests() {
   eng.step(0.05);
   assert(p2.row === 0 || p2.falls === 1, 'Shove must force neighbor onto next row');
 
-  // Walk straight across safe panels to finish
+  // Stepping on safe panel must stay visually 'unknown' in snapshot; only 'broken' shows
+  p1.jumpCd = 0;
+  eng._jumpPlayer(p1, eng.rows[0].safeSide);
+  assert.strictEqual(eng.getSnapshot().rows[0].status[eng.rows[0].safeSide], 'unknown', 'Snapshot must NOT reveal safe tiles');
+
+  // Walk straight across remaining safe panels to finish
   p1.stunT = 0; p1.jumpCd = 0;
-  for (let i = 0; i < 10; i++) {
+  for (let i = 1; i < 10; i++) {
     p1.jumpCd = 0;
     eng._jumpPlayer(p1, eng.rows[i].safeSide);
   }

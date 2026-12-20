@@ -23,6 +23,7 @@
   }
 
   function pencilBox(cx, cy, w, h, col, pat, stroke = INK, lw = 2.0) {
+    if (App.pencilKit && App.pencilKit.sketchBox) { App.pencilKit.sketchBox(ctx, cx, cy, w, h, col, pat, stroke, lw, state.sketchFrame || 0, 6); return; }
     const hw = w * 0.5, hh = h * 0.5;
     ctx.save(); ctx.translate(cx, cy);
     inkHatch([[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]], col, pat, stroke, lw);

@@ -10,10 +10,14 @@
   }
 
   function pencilBox(cx, cy, w, h, fill, stroke = INK, lw = 2.2) {
+    if (App.pencilKit && App.pencilKit.sketchBox) {
+      App.pencilKit.sketchBox(ctx, cx, cy, w, h, fill || '#fffdf4', 850 + Math.round(cx * 0.05 + cy * 0.03), stroke, lw, state.sketchFrame || 0, 8);
+      return;
+    }
     ctx.save(); ctx.translate(cx, cy);
     ctx.fillStyle = fill || '#fffdf4';
     ctx.beginPath(); ctx.roundRect(-w * 0.5, -h * 0.5, w, h, 10); ctx.fill();
-    ctx.fillStyle = hatchPat('rgba(38,30,48,0.06)', 9); ctx.fill();
+    ctx.fillStyle = hatchPat('rgba(38,30,48,0.12)', 8); ctx.fill();
     ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.stroke();
     ctx.restore();
   }

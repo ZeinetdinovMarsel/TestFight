@@ -196,7 +196,8 @@ async function runP2pTests() {
   // Strict-NAT fallback test: WebRTC ICE failure auto-switches to HTTPS relay via signal.php
   const relayMsgs = [];
   const origSetRemote = MockPC.prototype.setRemoteDescription;
-  MockPC.prototype.setRemoteDescription = async function () {
+  MockPC.prototype.setRemoteDescription = async function (d) {
+    if (!this._dc) return origSetRemote.call(this, d);
     this.connectionState = 'failed';
     if (this.onconnectionstatechange) this.onconnectionstatechange();
   };

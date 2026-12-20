@@ -8,6 +8,7 @@
   const tape = (x, y, w, a) => App.sketchIcons && App.sketchIcons.drawTape(ctx, x, y, w, a);
 
   function pencilBox(cx, cy, w, h, col, pat, stroke = INK, lw = 2.0) {
+    if (App.pencilKit && App.pencilKit.sketchBox) { App.pencilKit.sketchBox(ctx, cx, cy, w, h, col, pat, stroke, lw, state.sketchFrame || 0, 7); return; }
     const hw = w * 0.5, hh = h * 0.5;
     const pts = [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]];
     ctx.save(); ctx.translate(cx, cy);

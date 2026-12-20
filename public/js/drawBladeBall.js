@@ -5,17 +5,17 @@
   const { ctx, state, Shared } = App;
   const { BLADE_CFG } = Shared;
   const C = BLADE_CFG;
-  const INK = '#261e30';
-  const box = (cx, cy, w, h, col, pat, stroke = INK, lw = 2.0, rad = 8) => {
-    ctx.save(); ctx.fillStyle = col;
-    ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(cx - w * 0.5, cy - h * 0.5, w, h, rad); else ctx.rect(cx - w * 0.5, cy - h * 0.5, w, h);
-    ctx.fill(); ctx.restore();
-    if (App.drawPencilBox) App.drawPencilBox(ctx, cx, cy, w, h, col, pat, stroke, lw, state.sketchFrame || 0, rad);
+  const INK = '#2c2535';
+  const pk = () => App.pencilKit || {};
+  const box = (cx, cy, w, h, col, pat, stroke = INK, lw = 2.0, rad = 6) => {
+    if (pk().sketchBox) return pk().sketchBox(ctx, cx, cy, w, h, col, pat, stroke, lw, state.sketchFrame || 0, rad);
+    ctx.fillStyle = col; ctx.fillRect(cx - w * 0.5, cy - h * 0.5, w, h);
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.strokeRect(cx - w * 0.5, cy - h * 0.5, w, h); }
   };
   const tape = (x, y, w, a) => App.sketchIcons && App.sketchIcons.drawTape(ctx, x, y, w, a);
 
   function drawTopBanner(snap, now) {
-    box(560, 44, 1052, 62, '#fffdf4', 940, INK, 2.4, 10);
+    box(560, 44, 1052, 62, '#fffdf4', 940, INK, 2.4, 8);
     tape(52, 16, 28, -0.32); tape(1068, 16, 28, 0.32);
     ctx.save();
     ctx.font = 'bold 20px "Comic Sans MS", cursive'; ctx.textAlign = 'left';
@@ -26,7 +26,7 @@
     const tl = Math.max(0, Number(snap.timeLeft) || 0);
     const pulse = tl <= 10 ? 1 + Math.sin(now * 10) * 0.06 : 1;
     ctx.save(); ctx.translate(1018, 44); ctx.scale(pulse, pulse);
-    box(0, 0, 104, 42, tl <= 10 ? '#fee2e2' : '#dcfce7', 941, INK, 2.1, 8);
+    box(0, 0, 104, 42, tl <= 10 ? '#fee2e2' : '#dcfce7', 941, INK, 2.1, 6);
     ctx.font = 'bold 20px "Comic Sans MS", cursive'; ctx.textAlign = 'center';
     ctx.fillStyle = tl <= 10 ? '#b91c1c' : '#15803d';
     ctx.fillText(`${Math.ceil(tl)}с`, 0, 7);
@@ -35,100 +35,83 @@
   }
 
   function drawArena() {
-    ctx.save();
-    ctx.fillStyle = 'rgba(203,213,225,0.45)';
-    ctx.beginPath(); ctx.arc(C.CX, C.CY + 7, C.ARENA_R + 10, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#fffdf5'; ctx.strokeStyle = INK; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(C.CX, C.CY, C.ARENA_R + 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = 'rgba(100,116,139,0.28)'; ctx.lineWidth = 1.6;
-    ctx.setLineDash([8, 8]);
-    ctx.beginPath(); ctx.arc(C.CX, C.CY, C.ARENA_R * 0.65, 0, Math.PI * 2); ctx.stroke();
-    ctx.beginPath(); ctx.arc(C.CX, C.CY, C.ARENA_R * 0.3, 0, Math.PI * 2); ctx.stroke();
-    ctx.setLineDash([]);
-    if (App.sketchIcons && App.sketchIcons.getHatchPattern) {
-      const pat = App.sketchIcons.getHatchPattern(ctx, 'rgba(38,30,48,0.06)', 12);
-      if (pat) {
-        ctx.fillStyle = pat;
-        ctx.beginPath(); ctx.arc(C.CX, C.CY, C.ARENA_R, 0, Math.PI * 2); ctx.fill();
-      }
+    if (pk().sketchCircle) {
+      pk().sketchCircle(ctx, C.CX, C.CY + 7, C.ARENA_R + 10, 'rgba(100,116,139,0.2)', null, 0, 940, 'rgba(44,37,53,0.16)', true);
+      pk().sketchCircle(ctx, C.CX, C.CY, C.ARENA_R + 3, '#fffdf5', INK, 3.0, 941, 'rgba(44,37,53,0.11)', true);
+      pk().sketchCircle(ctx, C.CX, C.CY, C.ARENA_R * 0.65, null, 'rgba(100,116,139,0.45)', 1.8, 942);
+      pk().sketchCircle(ctx, C.CX, C.CY, C.ARENA_R * 0.30, null, 'rgba(217,119,6,0.45)', 1.8, 943);
+    } else {
+      ctx.fillStyle = '#fffdf5'; ctx.strokeStyle = INK; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(C.CX, C.CY, C.ARENA_R, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     }
-    ctx.restore();
   }
 
   function drawPlayersAndBalls(snap, now) {
     const pMap = new Map((snap.players || []).map(p => [p.id, p]));
     const balls = snap.balls || [];
 
-    // Draw dashed red targeting lines from ball to victim
     for (const b of balls) {
       const tgt = pMap.get(b.targetId);
       if (!tgt || !tgt.alive) continue;
       const isMe = tgt.id === state.myId;
       const d = Math.hypot(b.x - tgt.x, b.y - tgt.y);
       ctx.save();
-      ctx.strokeStyle = isMe ? '#dc2626' : 'rgba(220,38,38,0.45)';
-      ctx.lineWidth = isMe ? 3 : 2;
       ctx.setLineDash([8, 6]);
-      ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(tgt.x, tgt.y); ctx.stroke();
+      if (pk().sketchLine) pk().sketchLine(ctx, b.x, b.y, tgt.x, tgt.y, isMe ? '#dc2626' : 'rgba(220,38,38,0.55)', isMe ? 2.8 : 2.0, Math.round(now * 6) + b.id, 1);
       ctx.setLineDash([]);
-      if (isMe && d <= C.PARRY_RANGE + 35) {
-        ctx.strokeStyle = d <= C.PARRY_RANGE ? '#f59e0b' : '#dc2626';
-        ctx.lineWidth = 3 + Math.sin(now * 26) * 1.4;
-        ctx.beginPath(); ctx.arc(tgt.x, tgt.y, C.PARRY_RANGE * 0.52, 0, Math.PI * 2); ctx.stroke();
+      if (isMe && d <= C.PARRY_RANGE + 35 && pk().sketchCircle) {
+        pk().sketchCircle(ctx, tgt.x, tgt.y, C.PARRY_RANGE * 0.52, null, d <= C.PARRY_RANGE ? '#f59e0b' : '#dc2626', 2.8 + Math.sin(now * 24) * 1.1, 955);
       }
       ctx.restore();
     }
 
-    // Players
     for (const p of (snap.players || [])) {
       if (!p.alive) continue;
       const isMe = p.id === state.myId;
       const targeted = balls.some(b => b.targetId === p.id);
       ctx.save();
-      ctx.fillStyle = 'rgba(38,30,48,0.22)';
+      ctx.fillStyle = 'rgba(44,37,53,0.22)';
       ctx.beginPath(); ctx.ellipse(p.x, p.y + 18, 15, 6, 0, 0, Math.PI * 2); ctx.fill();
-      if (p.parryOn) {
-        ctx.strokeStyle = '#0284c7'; ctx.fillStyle = 'rgba(56,189,248,0.22)'; ctx.lineWidth = 3.2;
-        ctx.beginPath(); ctx.arc(p.x, p.y, C.PLAYER_R + 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      } else if (targeted) {
-        ctx.strokeStyle = `rgba(220,38,38,${0.65 + Math.sin(now * 16) * 0.3})`; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(p.x, p.y, C.PLAYER_R + 9, 0, Math.PI * 2); ctx.stroke();
+      if (p.parryOn && pk().sketchCircle) {
+        pk().sketchCircle(ctx, p.x, p.y, C.PLAYER_R + 14, 'rgba(56,189,248,0.25)', '#0284c7', 3.0, 960, 'rgba(2,132,199,0.2)');
+      } else if (targeted && pk().sketchCircle) {
+        pk().sketchCircle(ctx, p.x, p.y, C.PLAYER_R + 9, null, '#dc2626', 2.6, 961 + Math.round(now * 4) % 3);
       }
-      ctx.fillStyle = p.flash ? '#fde047' : p.color;
-      ctx.strokeStyle = isMe ? '#0284c7' : INK; ctx.lineWidth = isMe ? 3.2 : 2.3;
-      ctx.beginPath(); ctx.arc(p.x, p.y, C.PLAYER_R, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#fffdf4';
-      ctx.beginPath(); ctx.arc(p.x, p.y - 3, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      const pSeed = 965 + (p.name ? p.name.length : 1);
+      if (pk().sketchCircle) {
+        pk().sketchCircle(ctx, p.x, p.y, C.PLAYER_R, p.flash ? '#fde047' : p.color, isMe ? '#0284c7' : INK, isMe ? 3.2 : 2.3, pSeed, 'rgba(44,37,53,0.28)', true);
+        pk().sketchCircle(ctx, p.x, p.y - 3, 9, '#fffdf4', INK, 1.8, pSeed + 5);
+      } else {
+        ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, C.PLAYER_R, 0, Math.PI * 2); ctx.fill();
+      }
       ctx.fillStyle = INK;
       ctx.beginPath(); ctx.arc(p.x - 3, p.y - 4, 1.8, 0, Math.PI * 2); ctx.arc(p.x + 3, p.y - 4, 1.8, 0, Math.PI * 2); ctx.fill();
       const lbl = isMe ? 'ТЫ' : String(p.name || '').replace(/^\[Бот\]\s*/i, '').slice(0, 8);
       ctx.font = 'bold 11px "Comic Sans MS", cursive'; ctx.textAlign = 'center';
-      ctx.fillStyle = targeted ? '#b91c1c' : INK;
-      ctx.fillText(lbl, p.x, p.y - 26);
+      ctx.strokeStyle = '#fffdf4'; ctx.lineWidth = 3; ctx.strokeText(lbl, p.x, p.y - 26);
+      ctx.fillStyle = targeted ? '#b91c1c' : INK; ctx.fillText(lbl, p.x, p.y - 26);
       ctx.restore();
     }
 
-    // Homing balls with comet trail
     for (const b of balls) {
       const alpha = b.ghost ? (0.28 + Math.abs(Math.sin(now * 12)) * 0.4) : 1;
       ctx.save(); ctx.globalAlpha = alpha;
       const tr = b.trail || [];
-      for (let i = 0; i < tr.length; i++) {
-        const f = (i + 1) / (tr.length + 1);
-        ctx.fillStyle = b.speed > 450 ? `rgba(220,38,38,${f * 0.55})` : `rgba(249,115,22,${f * 0.5})`;
-        ctx.beginPath(); ctx.arc(tr[i][0], tr[i][1], C.BALL_R * f * 0.9, 0, Math.PI * 2); ctx.fill();
+      for (let i = 1; i < tr.length; i++) {
+        const f = i / tr.length;
+        if (pk().sketchLine) pk().sketchLine(ctx, tr[i - 1][0], tr[i - 1][1], tr[i][0], tr[i][1], b.speed > 450 ? '#dc2626' : '#f97316', 3 + f * 9, i + b.id, 1);
       }
-      ctx.fillStyle = b.speed > 450 ? '#ef4444' : '#f97316';
-      ctx.strokeStyle = INK; ctx.lineWidth = 2.6;
-      ctx.beginPath(); ctx.arc(b.x, b.y, C.BALL_R, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      if (pk().sketchCircle) {
+        pk().sketchCircle(ctx, b.x, b.y, C.BALL_R, b.speed > 450 ? '#ef4444' : '#f97316', INK, 2.7, 990 + (Math.round(now * 8) % 3), 'rgba(124,45,18,0.38)', true);
+      }
       ctx.fillStyle = '#fef08a';
-      ctx.beginPath(); ctx.arc(b.x - 4, b.y - 4, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(b.x - 4, b.y - 4, 4.5, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
   }
 
   function drawSidebar(snap) {
-    box(938, 374, 292, 566, '#fffdf4', 945, INK, 2.4, 10);
+    box(938, 374, 292, 566, '#fffdf4', 945, INK, 2.4, 8);
     tape(836, 94, 26, -0.3); tape(1040, 94, 26, 0.3);
     ctx.save();
     ctx.font = 'bold 15px "Comic Sans MS", cursive'; ctx.textAlign = 'center'; ctx.fillStyle = INK;
@@ -137,10 +120,9 @@
     const show = list.slice(0, 12), step = show.length > 8 ? 37 : 44, rh = show.length > 8 ? 32 : 38;
     show.forEach((p, i) => {
       const ry = 138 + i * step;
-      ctx.fillStyle = !p.alive ? 'rgba(254,202,202,0.72)' : (p.id === state.myId ? 'rgba(186,230,253,0.78)' : 'rgba(241,245,249,0.9)');
-      ctx.strokeStyle = !p.alive ? '#dc2626' : '#94a3b8'; ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.roundRect(808, ry, 260, rh, 7); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(824, ry + rh * 0.5, 6, 0, Math.PI * 2); ctx.fill();
+      const bg = !p.alive ? '#fee2e2' : (p.id === state.myId ? '#e0f2fe' : '#f8fafc');
+      box(938, ry + rh * 0.5, 260, rh, bg, 946 + i, !p.alive ? '#dc2626' : '#64748b', 1.6, 5);
+      if (pk().sketchCircle) pk().sketchCircle(ctx, 824, ry + rh * 0.5, 6, p.color, INK, 1.4, 950 + i);
       ctx.font = 'bold 12px "Comic Sans MS", cursive'; ctx.textAlign = 'left'; ctx.fillStyle = INK;
       ctx.fillText(p.name.slice(0, 13), 838, ry + rh * 0.48, 140);
       ctx.font = '10px "Comic Sans MS", cursive'; ctx.fillStyle = '#475569';
@@ -166,6 +148,7 @@
     (snap.popups || []).forEach(pp => {
       ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, pp.ttl * 1.4));
       ctx.font = 'bold 18px "Comic Sans MS", cursive'; ctx.textAlign = 'center';
+      ctx.strokeStyle = '#fffdf4'; ctx.lineWidth = 3.5; ctx.strokeText(pp.text, pp.x, pp.y);
       ctx.fillStyle = pp.color || INK; ctx.fillText(pp.text, pp.x, pp.y);
       ctx.restore();
     });

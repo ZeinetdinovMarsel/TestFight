@@ -189,6 +189,10 @@
   }
 
   function drawPencilBox(ctx, cx, cy, w, h, col, pat = 900, stroke = INK, lw = 2.0, frame = 0, rad = 8) {
+    if (App.pencilKit && App.pencilKit.sketchBox) {
+      App.pencilKit.sketchBox(ctx, cx, cy, w, h, col, pat, stroke, lw, frame, rad);
+      return;
+    }
     const hw = w * 0.5, hh = h * 0.5;
     const pts = [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]];
     ctx.save(); ctx.translate(cx, cy);
