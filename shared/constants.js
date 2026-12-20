@@ -27,6 +27,9 @@
       require('./liarsConfig'),
       require('./scamConfig'),
       require('./bombermanConfig'),
+      require('./bladeBallConfig'),
+      require('./glassBridgeConfig'),
+      require('./paperIoConfig'),
       require('./gameModes')
     );
   } else {
@@ -57,15 +60,18 @@
       root.PencilLiarsConfig,
       root.PencilScamConfig,
       root.PencilBombermanConfig,
+      root.PencilBladeBallConfig,
+      root.PencilGlassBridgeConfig,
+      root.PencilPaperIoConfig,
       root.PencilGameModes
     );
   }
-})(typeof self !== 'undefined' ? self : this, function (cfg, weaponsCore, weaponsExpanded, weaponsMore, physics, mapGen, autobattle, raceCfg, fallCourses, buckshotCfg, diceDropCfg, boardCfg, rouletteCfg, derbyCfg, randomFairness, fpsMaps, fpsCfg, fpsPhys, kothCfg, mkCfg, fbCfg, mindCfg, marbleCfg, liarsCfg, scamCfg, bomberCfg, gameModes) {
+})(typeof self !== 'undefined' ? self : this, function (cfg, weaponsCore, weaponsExpanded, weaponsMore, physics, mapGen, autobattle, raceCfg, fallCourses, buckshotCfg, diceDropCfg, boardCfg, rouletteCfg, derbyCfg, randomFairness, fpsMaps, fpsCfg, fpsPhys, kothCfg, mkCfg, fbCfg, mindCfg, marbleCfg, liarsCfg, scamCfg, bomberCfg, bladeCfg, glassCfg, paperCfg, gameModes) {
   'use strict';
 
   const WEAPONS = [...weaponsCore, ...weaponsExpanded, ...(weaponsMore || [])];
 
-  const APP_SYNC_TAG = 'r40';
+  const APP_SYNC_TAG = 'r41';
 
   function fnv32Hex(str) {
     let h = 2166136261;
@@ -116,6 +122,9 @@
     ...(liarsCfg || {}),
     ...(scamCfg || {}),
     ...(bomberCfg || {}),
+    ...(bladeCfg || {}),
+    ...(glassCfg || {}),
+    ...(paperCfg || {}),
     ...(gameModes || {})
   };
 });

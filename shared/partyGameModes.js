@@ -179,6 +179,81 @@
       paperStyle: 'grid',
       hud: { bottomBar: 'modeHudBar', showMiniBoard: false, showLeaderBar: false, allowTouchLayer: true },
       countdown: { emoji: 'БУМ-КЛЕТКА', goText: 'БАБАХ!', tipHtml: 'Бегай <b>WASD</b>, ставь бомбы <b>[Пробел]</b> и собирай бонусы!' }
+    },
+    {
+      id: 'blade_ball',
+      icon: '',
+      name: 'Мяч-Рикошет',
+      tag: 'Blade Ball',
+      desc: 'Один светящийся мяч летит в цель и ускоряется с каждым отбитием! Отбей в тайминг — кто промахнулся первым, заказывает!',
+      subTitleHtml: '2D Мяч-Рикошет (Blade Ball) · Отбивай мяч в тайминг, лови ивенты Мультибол/Невидимка — <b>выбывший первым заказывает!</b>',
+      controlsHint: [
+        '<b>WASD / Стрелки</b> — Бегать по арене и выбирать угол',
+        '<b>[Пробел / ЛКМ / E]</b> — Парри (отбить мяч в соперника!)',
+        '<b>Идеальный тайминг:</b> сильный разгон + искра + кривая траектория',
+        '<b>Ивенты каждые 14с:</b> Мультибол, Невидимка, Турбо и Реверс!'
+      ],
+      defaultDuration: 75,
+      defaultRounds: null,
+      roundsRange: null,
+      roundsLabel: 'Матч:',
+      lobbySelector: 'none',
+      selectorTitle: 'Одна кнопка тайминга — идеально для ПК и телефона!',
+      randomBtnText: 'Случайный цвет',
+      defaultMap: { w: 1120, h: 680 },
+      paperStyle: 'grid',
+      hud: { bottomBar: 'modeHudBar', showMiniBoard: false, showLeaderBar: false, allowTouchLayer: true },
+      countdown: { emoji: 'МЯЧ-РИКОШЕТ', goText: 'ПАРРИ!', tipHtml: 'Жми <b>[Пробел / ЛКМ]</b> прямо перед ударом мяча!' }
+    },
+    {
+      id: 'glass_bridge',
+      icon: '',
+      name: 'Стеклянный Мост',
+      tag: 'Игра в кальмара',
+      desc: '10 пар стёкол: одно крепкое, одно хрупкое! 3 жизни, 1 камешек [Q] для проверки и толчок [E] соседа вперёд!',
+      subTitleHtml: '2.5D Стеклянный Мост · Запоминай трещины, проверяй камешком и толкай друзей — <b>кто отстал, тот заказывает!</b>',
+      controlsHint: [
+        '<b>[W / Верх] и [S / Низ] или клик</b> — Прыжок на следующую пару стёкол',
+        '<b>[Q] Камешек (1 раз)</b> — Проверить стекло впереди без риска',
+        '<b>[E / Пробел] Толчок</b> — Столкнуть соседа на неизвестную плиту!',
+        '<b>3 жизни (HP):</b> пробил стекло — оно остаётся дырой для всех!'
+      ],
+      defaultDuration: 75,
+      defaultRounds: null,
+      roundsRange: null,
+      roundsLabel: 'Матч:',
+      lobbySelector: 'none',
+      selectorTitle: 'Почти 0 порога скилла — решают память, блеф и удача!',
+      randomBtnText: 'Случайный цвет',
+      defaultMap: { w: 1120, h: 680 },
+      paperStyle: 'grid',
+      hud: { bottomBar: 'modeHudBar', showMiniBoard: false, showLeaderBar: false, allowTouchLayer: true },
+      countdown: { emoji: 'СТЕКЛЯННЫЙ МОСТ', goText: 'ПРЫГАЙ!', tipHtml: '<b>[W/S]</b> прыжок · <b>[Q]</b> камешек · <b>[E]</b> толчок!' }
+    },
+    {
+      id: 'paper_io',
+      icon: '',
+      name: 'Захват Тетрадки',
+      tag: 'Paper.io 2',
+      desc: 'Закрашивай лист цветной штриховкой, замыкай петли и перерезай чужие хвосты! У кого меньше % — заказывает!',
+      subTitleHtml: '2D Захват Тетрадки (Paper.io 2) · Замыкай петли, бери Спринт и Щит — <b>владелец меньшего % заказывает!</b>',
+      controlsHint: [
+        '<b>WASD / Стрелки / Клик</b> — Повернуть чернильный след',
+        '<b>Замкни петлю</b> — Вся область внутри закрашивается в твою штриховку!',
+        '<b>Перережь чужой хвост</b> — Враг теряет поле и возрождается через 3 сек',
+        '<b>Бонусы:</b> С (спринт) и Щ (щит от среза хвоста)'
+      ],
+      defaultDuration: 75,
+      defaultRounds: null,
+      roundsRange: null,
+      roundsLabel: 'Матч:',
+      lobbySelector: 'none',
+      selectorTitle: 'Бой за территорию в тетрадной штриховке (до 12 игроков)!',
+      randomBtnText: 'Случайный цвет',
+      defaultMap: { w: 1120, h: 680 },
+      paperStyle: 'grid',
+      hud: { bottomBar: 'modeHudBar', showMiniBoard: false, showLeaderBar: false, allowTouchLayer: true },
+      countdown: { emoji: 'ЗАХВАТ ТЕТРАДКИ', goText: 'КРАСЬ!', tipHtml: 'Выбегай за край, <b>замыкай петлю</b> и режь чужие хвосты!' }
     }
   ];
 });

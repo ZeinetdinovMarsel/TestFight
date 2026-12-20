@@ -21,6 +21,9 @@ require('./marbleSeries');
 require('./liarsSeries');
 require('./scamSeries');
 require('./bombermanSeries');
+require('./bladeBallSeries');
+require('./glassBridgeSeries');
+require('./paperIoSeries');
 require('./fpsSeries');
 require('./kothSeries');
 

@@ -284,9 +284,10 @@ function assertJsLineLimits(dir) {
     runFootballTests();
     runMindLuckTests();
     runMarbleTests();
-    require('./verifyLiarsScam').runLiarsScamTests();
-    require('./verifyBomberman').runBombermanTests();
-    require('./verifyAuditFixes').runAuditFixTests();
+    ['verifyLiarsScam', 'verifyBomberman', 'verifyBladeBall', 'verifyGlassBridge', 'verifyPaperIo', 'verifyAuditFixes'].forEach(mod => {
+      const m = require(`./${mod}`);
+      Object.values(m).forEach(fn => { if (typeof fn === 'function') fn(); });
+    });
     await runP2pTests();
     await runSyncSplitTests();
     await testLiveServerAndWebSocket();
