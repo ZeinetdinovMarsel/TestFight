@@ -31,6 +31,7 @@ class LiarsBarEngine {
     this.players = [];
     this.events = [];
     this.turnIdx = 0;
+    this.lastStarterIdx = -1;
     this.deathSeq = 0;
     this.banner = 'Раздача колоды!';
   }
@@ -47,6 +48,7 @@ class LiarsBarEngine {
       };
     });
     this.round = 1;
+    this.lastStarterIdx = -1;
     this.startRound();
   }
 
@@ -66,11 +68,15 @@ class LiarsBarEngine {
       p.hand = p.ko ? [] : deck.slice(ptr, ptr + LIARS_CFG.HAND_SIZE);
       if (!p.ko) ptr += LIARS_CFG.HAND_SIZE;
     });
-    const starter = this.players.findIndex(p => !p.ko && p.hand.length > 0);
+    const starter = this.lastStarterIdx < 0
+      ? this.players.findIndex(p => !p.ko && p.hand.length > 0)
+      : this._nextTurnHolder(this.lastStarterIdx);
     this.turnIdx = starter >= 0 ? starter : 0;
+    this.lastStarterIdx = this.turnIdx;
     this.phase = 'ROUND_INTRO';
     this.phaseTimer = LIARS_CFG.INTRO_SEC;
-    this.banner = `Раунд ${this.round}: карта стола — ${LIARS_CARDS[this.tableCard].name}!`;
+    const starterName = this.players[this.turnIdx] ? this.players[this.turnIdx].name : '';
+    this.banner = `Раунд ${this.round}: карта стола — ${LIARS_CARDS[this.tableCard].name}! Начинает ${starterName}`;
     this.events.push({ type: 'card_shuffle' });
   }
 

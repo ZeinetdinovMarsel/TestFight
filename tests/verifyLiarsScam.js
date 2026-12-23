@@ -66,6 +66,12 @@ function runLiarsBarTests() {
   assert.strictEqual(eng.phase, 'ROULETTE');
   for (let s = 0; s < 30 && !eng.rouletteFired; s++) eng.step(0.05);
   assert(eng.rouletteFired && eng.players[2].hp < 3, 'False Liar call accuser must lose HP after trigger fires');
+  // Next rounds must rotate the starting player (0 -> 1 -> 2 -> 0)
+  const seenStarters = [eng.lastStarterIdx];
+  eng.round++; eng.startRound(); seenStarters.push(eng.turnIdx);
+  eng.round++; eng.startRound(); seenStarters.push(eng.turnIdx);
+  eng.round++; eng.startRound(); seenStarters.push(eng.turnIdx);
+  assert.deepStrictEqual(seenStarters, [0, 1, 2, 0], 'Each round must start with the next player');
 
   // Bot simulation must finish cleanly when 1st player reaches 0 HP
   const botEng = new LiarsBarEngine();
