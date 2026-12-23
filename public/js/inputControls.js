@@ -64,7 +64,7 @@
       App.send({ type: 'toggle_spectator', isSpectator: state.isSpectator });
       App.updateSpectatorButton(); App.updateReadyAndSoloButtons();
     };
-    $('btnArenaExitSpec').onclick = () => { if (state.isAdmin) App.send({ type: 'admin_reset' }); else App.enterLobbyMode(); };
+    $('btnArenaExitSpec').onclick = () => { if (state.isAdmin) App.send({ type: 'admin_reset' }); else if (state.roomStatus === 'GAME_OVER') App.send({ type: 'return_to_lobby' }); else App.enterLobbyMode(); };
     $('btnServerConfig').onclick = () => {
       if (App.openServerConfig) { App.openServerConfig(); return; }
       const cur = localStorage.getItem('pencil_server_url') || `${window.location.protocol}//${window.location.host}`;

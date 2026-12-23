@@ -15,6 +15,9 @@ const { KothEngine } = require('../server/kothEngine');
 const { FootballEngine } = require('../server/footballEngine');
 const { MindLuckEngine } = require('../server/mindLuckEngine');
 const { BoardEngine } = require('../server/boardEngine');
+const { createRoomManager } = require('../server/roomManager');
+const { attachWebSocketHandlers } = require('../server/wsHandlers');
+const { finishMatch } = require('../server/modeRunner');
 
 function runAuditFixTests() {
   console.log('6. Checking r39 security, logic, secret-leak & rendering audit fixes...');
@@ -129,6 +132,27 @@ function runAuditFixTests() {
   const s1 = inkSbx.window.PencilApp.looseInk([[0, 0], [10, 0], [10, 10], [0, 10]], '#dc2626', 805, 0);
   const s2 = inkSbx.window.PencilApp.looseInk([[40, 0], [60, 0], [60, 20], [40, 20]], '#dc2626', 805, 0);
   assert.notStrictEqual(s1, s2, 'looseInk must not collide across different vertex geometry');
+
+  // 10. r43: reconnecting during GAME_OVER must not lock user as spectator or block return_to_lobby
+  const bcast = [];
+  const rm = createRoomManager(m => bcast.push(m));
+  let onConn = null;
+  const sent = [];
+  attachWebSocketHandlers({ wss: { on: (ev, fn) => { if (ev === 'connection') onConn = fn; } }, roomMgr: rm, sendTo: (_ws, m) => sent.push(m) });
+  finishMatch({ room: rm.room, broadcast: m => bcast.push(m), result: { mode: 'arena', loser: { name: 'X' } } });
+  assert.strictEqual(rm.room.status, 'GAME_OVER');
+  assert.strictEqual(rm.room.gameOverLeft, 45, 'GAME_OVER must start 45s auto-reset countdown');
+  assert(rm.room.gameOverTimer !== null, 'GAME_OVER timer must be scheduled');
+  const handlers = {};
+  const fakeWs = { readyState: 1, on: (ev, fn) => { handlers[ev] = fn; }, send: () => {}, close: () => {}, terminate: () => {} };
+  onConn(fakeWs, { socket: { remoteAddress: '127.0.0.1' } });
+  const hs = sent.find(m => m.type === 'handshake');
+  assert.strictEqual(hs.isSpectator, false, 'Joining during GAME_OVER must NOT trap user as spectator');
+  assert.strictEqual(hs.gameOverLeft, 45, 'Handshake must include remaining GAME_OVER auto-reset seconds');
+  handlers.message(JSON.stringify({ type: 'return_to_lobby' }));
+  assert.strictEqual(rm.room.status, 'LOBBY', 'Non-admin player must be able to exit GAME_OVER back to lobby');
+  assert.strictEqual(rm.room.gameOverTimer, null, 'Exiting GAME_OVER must clear auto-reset timer');
+  assert(bcast.some(m => m.type === 'reset_lobby'), 'Exiting GAME_OVER must broadcast reset_lobby');
 }
 
 module.exports = { runAuditFixTests };

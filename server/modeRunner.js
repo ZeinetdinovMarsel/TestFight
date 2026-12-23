@@ -32,11 +32,13 @@ function pickOrderSuggestion() {
 
 function finishMatch({ room, broadcast, result }) {
   room.status = 'GAME_OVER';
+  if (room.scheduleGameOverReset) room.scheduleGameOverReset(45);
   room.lastResult = {
     orderSuggestion: pickOrderSuggestion(),
-    ...result
+    ...result,
+    autoResetLeft: room.gameOverLeft || 0
   };
-  broadcast({ type: 'game_over', result: room.lastResult });
+  broadcast({ type: 'game_over', result: room.lastResult, autoResetLeft: room.gameOverLeft || 0 });
 }
 
 function sendScoped(room, broadcast, payloadFn, isPureTick = false) {

@@ -41,8 +41,9 @@ function buildSeriesStandings(room, forcedLoserId = null) {
 
 function finishEntireMatch(room, broadcast, result) {
   room.status = 'GAME_OVER';
-  room.lastResult = result;
-  broadcast({ type: 'game_over', result });
+  if (room.scheduleGameOverReset) room.scheduleGameOverReset(45);
+  room.lastResult = { ...result, autoResetLeft: room.gameOverLeft || 0 };
+  broadcast({ type: 'game_over', result: room.lastResult, autoResetLeft: room.gameOverLeft || 0 });
 }
 
 function handleRoundCompletion({ room, broadcast, startRoundNumber, beginLiveSimulation, resetToLobby }) {

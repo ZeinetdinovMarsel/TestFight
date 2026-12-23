@@ -68,7 +68,17 @@
     if (driver && driver.renderGameOverHtml) {
       $('overlayBox').innerHTML = driver.renderGameOverHtml(result);
       $('overlay').classList.remove('hidden');
-      if ($('btnPlayAgain')) $('btnPlayAgain').onclick = () => App.send({ type: 'return_to_lobby' });
+      const btn = $('btnPlayAgain');
+      if (btn) {
+        const baseLbl = btn.dataset.baseLabel || btn.textContent || 'В единое лобби';
+        btn.dataset.baseLabel = baseLbl;
+        const left = Number(result.autoResetLeft || 0);
+        if (left > 0) btn.textContent = `${baseLbl} (${left}с)`;
+        btn.onclick = () => {
+          if (state.ws && state.ws.readyState === 1) App.send({ type: 'return_to_lobby' });
+          else { hideOverlay(); App.enterLobbyMode(); if (App.connect) App.connect(); }
+        };
+      }
       const cp = $('btnCopyVerdict');
       if (cp) cp.onclick = () => {
         const txt = cp.dataset.copy || '';
@@ -79,9 +89,18 @@
     }
   }
 
+  function updateGameOverTimer(left) {
+    const btn = $('btnPlayAgain');
+    if (!btn) return;
+    const baseLbl = btn.dataset.baseLabel || btn.textContent || 'В единое лобби';
+    btn.dataset.baseLabel = baseLbl;
+    const s = Math.max(0, Math.ceil(Number(left) || 0));
+    btn.textContent = s > 0 ? `${baseLbl} (${s}с)` : baseLbl;
+  }
+
   function hideOverlay() {
     $('overlay').classList.add('hidden');
   }
 
-  Object.assign(App, { updateHudFromSnapshot, showCountdown, showIntermission, showGameOver, hideOverlay });
+  Object.assign(App, { updateHudFromSnapshot, showCountdown, showIntermission, showGameOver, updateGameOverTimer, hideOverlay });
 })();

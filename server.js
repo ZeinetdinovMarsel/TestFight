@@ -101,7 +101,7 @@ const heartbeat = setInterval(() => {
     c.isAlive = false;
     try { c.ping(); } catch {}
   });
-}, 30000);
+}, 15000);
 if (heartbeat.unref) heartbeat.unref();
 wss.on('close', () => clearInterval(heartbeat));
 

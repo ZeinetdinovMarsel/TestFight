@@ -49,6 +49,8 @@ function createRoomManager(broadcast) {
     countdownSec: 3,
     intermissionTimer: null,
     intermissionSec: 5,
+    gameOverTimer: null,
+    gameOverLeft: 0,
     tickTimer: null,
     lastTickAt: 0,
 
@@ -105,6 +107,7 @@ function createRoomManager(broadcast) {
     if (room.autoTimer) { clearInterval(room.autoTimer); room.autoTimer = null; }
     if (room.countdownTimer) { clearInterval(room.countdownTimer); room.countdownTimer = null; }
     if (room.intermissionTimer) { clearInterval(room.intermissionTimer); room.intermissionTimer = null; }
+    if (room.gameOverTimer) { clearInterval(room.gameOverTimer); room.gameOverTimer = null; }
     if (room.tickTimer) { clearInterval(room.tickTimer); room.tickTimer = null; }
   }
 
@@ -160,6 +163,7 @@ function createRoomManager(broadcast) {
     room.modeState = {};
     room.lastResult = null;
     room.lastIntermission = null;
+    room.gameOverLeft = 0;
     room.inSeriesOvertime = false;
     room.players.forEach(p => {
       p.ready = false;
@@ -168,6 +172,27 @@ function createRoomManager(broadcast) {
     broadcast({ type: 'reset_lobby', notice, players: getLobbyPlayersPayload() });
     broadcastLobby();
   }
+
+  function scheduleGameOverReset(sec = 45) {
+    if (room.gameOverTimer) { clearInterval(room.gameOverTimer); room.gameOverTimer = null; }
+    const stepMs = (room.timing && room.timing.gameOverResetMs) || 1000;
+    room.gameOverLeft = Math.max(1, Math.floor(sec));
+    room.gameOverTimer = setInterval(() => {
+      if (room.status !== 'GAME_OVER') {
+        clearInterval(room.gameOverTimer); room.gameOverTimer = null; room.gameOverLeft = 0;
+        return;
+      }
+      room.gameOverLeft--;
+      if (room.gameOverLeft <= 0) {
+        clearInterval(room.gameOverTimer); room.gameOverTimer = null;
+        resetToLobby('Комната автоматически вернулась в лобби');
+      } else {
+        broadcast({ type: 'game_over_tick', left: room.gameOverLeft });
+      }
+    }, stepMs);
+    if (room.gameOverTimer && room.gameOverTimer.unref) room.gameOverTimer.unref();
+  }
+  room.scheduleGameOverReset = scheduleGameOverReset;
 
   function handleDisconnect(player) {
     if (!player || !room.players.has(player.id)) return;

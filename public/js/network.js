@@ -93,7 +93,7 @@
         if (state.roomStatus === 'PLAYING') { state.latestSnap = msg.snapshot; if (msg.snapshot) App.processServerEvents(msg.snapshot); App.enterArenaMode(); }
         else if (state.roomStatus === 'COUNTDOWN') { App.enterArenaMode(); App.showCountdown(msg.left || 3); }
         else if (state.roomStatus === 'INTERMISSION' && msg.intermission) { App.enterArenaMode(); App.showIntermission(msg.intermission); }
-        else if (state.roomStatus === 'GAME_OVER' && msg.result) { App.enterArenaMode(); App.showGameOver(msg.result); }
+        else if (state.roomStatus === 'GAME_OVER' && msg.result) { App.enterArenaMode(); App.showGameOver({ ...msg.result, autoResetLeft: msg.gameOverLeft || msg.result.autoResetLeft || 0 }); }
         else App.enterLobbyMode();
         break;
 
@@ -131,7 +131,12 @@
             $('durationPill').textContent = ` ${formatTime(state.currentDuration)}${rLbl}${botLabel}`;
           }
         }
-        if (state.roomStatus === 'LOBBY' && $('toastBanner') && !$('toastBanner').dataset.sticky) $('toastBanner').classList.add('hidden');
+        if (state.roomStatus === 'LOBBY') {
+          if (!state.isKicked && (($('arenaView') && !$('arenaView').classList.contains('hidden')) || ($('overlay') && !$('overlay').classList.contains('hidden')))) {
+            App.hideOverlay(); App.enterLobbyMode();
+          }
+          if ($('toastBanner') && !$('toastBanner').dataset.sticky) $('toastBanner').classList.add('hidden');
+        }
         break;
       }
 
@@ -203,7 +208,10 @@
         clearPendingInputs();
         if (App.toggleFpsBuyMenu) App.toggleFpsBuyMenu(false);
         if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock();
-        SoundFX.finish(); App.showGameOver(msg.result);
+        SoundFX.finish(); App.showGameOver({ ...msg.result, autoResetLeft: msg.autoResetLeft || (msg.result && msg.result.autoResetLeft) || 0 });
+        break;
+      case 'game_over_tick':
+        if (App.updateGameOverTimer) App.updateGameOverTimer(msg.left);
         break;
 
       case 'reset_lobby': {

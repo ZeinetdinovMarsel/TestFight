@@ -170,7 +170,7 @@ function attachWebSocketHandlers({ wss, roomMgr, sendTo }) {
       }
 
       case 'return_to_lobby': {
-        if (player.isAdmin || (room.status === 'GAME_OVER' && !player.isSpectator)) resetToLobby();
+        if (player.isAdmin || room.status === 'GAME_OVER') resetToLobby();
         break;
       }
 
@@ -245,7 +245,7 @@ function attachWebSocketHandlers({ wss, roomMgr, sendTo }) {
     const player = {
       id, ws, ip, name: '', color: defaultColor, weaponId: WEAPONS[0].id, kartId: defaultKartId, mkFighterId: (MK_FIGHTERS && MK_FIGHTERS[0] && MK_FIGHTERS[0].id) || 'scorpion', fpsSkinId: 'asiimov',
       autoRoleId, stats: { str: 4, agi: 4, int: 4 },
-      ready: false, isAdmin: false, isSpectator: room.status !== 'LOBBY'
+      ready: false, isAdmin: false, isSpectator: room.status !== 'LOBBY' && room.status !== 'GAME_OVER'
     };
     room.players.set(id, player);
 
@@ -265,7 +265,7 @@ function attachWebSocketHandlers({ wss, roomMgr, sendTo }) {
       roundsTotal: extra.roundsTotal || room.roundsTotal, currentRound: room.currentRound,
       botCount: room.botCount, isSpectator: player.isSpectator, defaultColor,
       autoRoleId, defaultKartId, track: room.raceTrackPayload || null, course: room.fallCoursePayload || null,
-      ...extra, map: activeMap, snapshot: activeSnap, intermission: room.lastIntermission, result: room.lastResult
+      ...extra, map: activeMap, snapshot: activeSnap, intermission: room.lastIntermission, result: room.lastResult, gameOverLeft: room.gameOverLeft || 0
     });
 
     broadcastLobby();
