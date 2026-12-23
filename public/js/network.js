@@ -75,6 +75,7 @@
         state.fpsMapId = msg.fpsMapId || 'random';
         state.fpsSubMode = msg.fpsSubMode || 'fps';
         state.marbleSkills = msg.marbleSkills !== false;
+        state.liarsClassic = Boolean(msg.liarsClassic);
         state.currentDuration = msg.duration || ARENA.DEFAULT_DURATION;
         state.currentRoundsTotal = msg.roundsTotal || 1;
         state.currentRound = msg.currentRound || 1;
@@ -107,6 +108,7 @@
         if (msg.fpsMapId) state.fpsMapId = msg.fpsMapId;
         if (msg.fpsSubMode) state.fpsSubMode = msg.fpsSubMode;
         if (msg.marbleSkills !== undefined) state.marbleSkills = Boolean(msg.marbleSkills);
+        if (msg.liarsClassic !== undefined) state.liarsClassic = Boolean(msg.liarsClassic);
         state.currentDuration = msg.duration || ARENA.DEFAULT_DURATION;
         state.currentRoundsTotal = msg.roundsTotal || 1;
         state.currentBotCount = msg.botCount || 0;

@@ -67,6 +67,17 @@
     const isFpsLine = typeof mode === 'string' && mode.startsWith('fps');
     if ($('fpsMapPickerWrap')) $('fpsMapPickerWrap').classList.toggle('hidden', !isFpsLine);
     if ($('marbleOptsWrap')) $('marbleOptsWrap').classList.toggle('hidden', mode !== 'marble_race');
+    if ($('liarsOptsWrap')) $('liarsOptsWrap').classList.toggle('hidden', mode !== 'liars_bar');
+    if ($('btnLiarsFirstDeath') && $('btnLiarsClassic')) {
+      const cl = Boolean(state.liarsClassic);
+      $('btnLiarsFirstDeath').classList.toggle('active', !cl);
+      $('btnLiarsClassic').classList.toggle('active', cl);
+      $('btnLiarsFirstDeath').disabled = !state.isAdmin;
+      $('btnLiarsClassic').disabled = !state.isAdmin;
+      if ($('liarsAdminNote')) $('liarsAdminNote').textContent = state.isAdmin ? '— выберите режим' : '— выбирает админ';
+      $('btnLiarsFirstDeath').onclick = () => { if (state.isAdmin) App.send({ type: 'set_liars_classic', enabled: false }); };
+      $('btnLiarsClassic').onclick = () => { if (state.isAdmin) App.send({ type: 'set_liars_classic', enabled: true }); };
+    }
     if ($('btnMarbleSkillsOn') && $('btnMarbleSkillsOff')) {
       const on = state.marbleSkills !== false;
       $('btnMarbleSkillsOn').classList.toggle('active', on);

@@ -17,7 +17,7 @@ function startLiarsMatch({ room, broadcast, clearTimers, botNames }, activeHuman
   room.lastIntermission = null;
   room.currentRound = 1;
 
-  const eng = new LiarsBarEngine();
+  const eng = new LiarsBarEngine({ variant: room.liarsClassic ? 'classic' : 'first_death' });
   eng.initMatch(participants);
   room.activeEngine = eng;
   room.modeState.liars_bar = eng;
@@ -36,7 +36,7 @@ function startLiarsMatch({ room, broadcast, clearTimers, botNames }, activeHuman
       finishMatch({
         room, broadcast,
         result: {
-          mode: 'liars_bar', champion, loser,
+          mode: 'liars_bar', variant: eng.variant, champion, loser,
           standings: ranked.map((r, i) => ({
             rank: i + 1, name: r.name, color: r.color, hp: r.hp, maxHp: r.maxHp,
             caught: r.caughtCount, goodCalls: r.goodCalls, isBot: r.isBot, isLoser: r.id === loser.id

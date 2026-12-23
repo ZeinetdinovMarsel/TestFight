@@ -80,8 +80,9 @@
         <td><b>${s.hp}/${s.maxHp} HP</b></td>
         <td>${s.isLoser ? 'ЗАКАЗЫВАЕТ' : 'Выжил'}</td>
       </tr>`).join('');
+    const isClassic = res.variant === 'classic';
     return renderVerdictShell({
-      stamp: `LIAR'S BAR · ВЫЖИЛ ЛУЧШЕ ВСЕХ: [1] ${escapeHtml(champ.name || '—')}`,
+      stamp: `LIAR'S BAR${isClassic ? ' (КЛАССИКА)' : ''} · ${isClassic ? 'ПОБЕДИТЕЛЬ' : 'ВЫЖИЛ ЛУЧШЕ ВСЕХ'}: [1] ${escapeHtml(champ.name || '—')}`,
       subtitle: 'Первым потерял все 3 HP и оплачивает заказ:',
       loserIcon: '[Заказ]', loserName: loser.name || '—', loserColor: loser.color || '#dc2626',
       tableHtml: buildStandingsTable(['#', 'Игрок', 'Здоровье', 'Итог'], rows),
@@ -109,7 +110,7 @@
       if (e.code === 'KeyE') { sendCallLiar(); return true; }
       return false;
     },
-    getRoundBadge(snap) { return snap ? `Раунд ${snap.round}` : 'Liar\'s Bar'; },
+    getRoundBadge(snap) { return snap ? `Раунд ${snap.round}${snap.variant === 'classic' ? ' · Классика' : ''}` : 'Liar\'s Bar'; },
     mountHud: mountLiarsHud,
     updateHud: updateLiarsHud,
     renderGameOverHtml: renderLiarsGameOverHtml

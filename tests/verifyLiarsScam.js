@@ -51,21 +51,22 @@ function runLiarsBarTests() {
   for (let s = 0; s < 60 && eng.phase === 'ROUND_INTRO'; s++) eng.step(0.05);
   assert.strictEqual(eng.phase, 'TURN');
   eng.tableCard = 'ace';
-  eng.players[0].hand = ['king', 'queen', 'ace', 'joker', 'devil'];
-  eng.players[1].hand = ['ace', 'king', 'queen', 'ace', 'king'];
+  const [s0, s1, s2] = eng.players;
+  s0.hand = ['king', 'queen', 'ace', 'joker', 'devil'];
+  s1.hand = ['ace', 'king', 'queen', 'ace', 'king'];
   // Devil card cannot be bundled with other cards — only solo devil passes
-  eng.setInput('p1', { action: 'play', indices: [0, 4] });
+  eng.setInput(s0.id, { action: 'play', indices: [0, 4] });
   assert.strictEqual(eng.lastPlay.cards.includes('devil'), false, 'Bundling non-devil + devil must drop non-devil safely');
   // Test calling Liar on truth -> accuser loses >=1 HP
-  eng.players[1].hand = ['ace', 'joker', 'king', 'queen', 'ace'];
-  eng.setInput('p2', { action: 'play', indices: [0, 1] });
-  eng.setInput('p3', { action: 'call_liar' });
+  s1.hand = ['ace', 'joker', 'king', 'queen', 'ace'];
+  eng.setInput(s1.id, { action: 'play', indices: [0, 1] });
+  eng.setInput(s2.id, { action: 'call_liar' });
   assert.strictEqual(eng.phase, 'REVEAL');
   assert.strictEqual(eng.revealInfo.outcome, 'truth');
   for (let s = 0; s < 65 && eng.phase === 'REVEAL'; s++) eng.step(0.05);
   assert.strictEqual(eng.phase, 'ROULETTE');
   for (let s = 0; s < 30 && !eng.rouletteFired; s++) eng.step(0.05);
-  assert(eng.rouletteFired && eng.players[2].hp < 3, 'False Liar call accuser must lose HP after trigger fires');
+  assert(eng.rouletteFired && s2.hp < 3, 'False Liar call accuser must lose HP after trigger fires');
   // Next rounds must rotate the starting player (0 -> 1 -> 2 -> 0)
   const seenStarters = [eng.lastStarterIdx];
   eng.round++; eng.startRound(); seenStarters.push(eng.turnIdx);
@@ -83,6 +84,29 @@ function runLiarsBarTests() {
   for (let f = 0; f < 4000 && botEng.phase !== 'FINISHED'; f++) botEng.step(0.05);
   assert.strictEqual(botEng.phase, 'FINISHED', 'Liar\'s Bar bot match must end when first player dies');
   assert(botEng.players.some(p => p.ko && p.hp === 0), 'At least one player must reach 0 HP');
+
+  // Classic Liar's Bar must continue until <= 1 player survives
+  const clEng = new LiarsBarEngine({ variant: 'classic' });
+  clEng.initMatch([
+    { id: 'c1', name: 'C1', color: '#e11d48', isBot: true },
+    { id: 'c2', name: 'C2', color: '#2563eb', isBot: true },
+    { id: 'c3', name: 'C3', color: '#16a34a', isBot: true }
+  ]);
+  for (let f = 0; f < 6000 && clEng.phase !== 'FINISHED'; f++) clEng.step(0.05);
+  assert.strictEqual(clEng.phase, 'FINISHED', 'Classic Liar\'s Bar must finish cleanly');
+  assert(clEng.players.filter(p => !p.ko).length <= 1, 'Classic mode must play until at most 1 survivor remains');
+  const clRanked = clEng.getRankedStandings();
+  assert(clRanked[clRanked.length - 1].deathOrder === 1, 'First eliminated must rank last in classic mode');
+
+  // Auto-shuffle seating order at match start
+  const sampleParts = ['a', 'b', 'c', 'd', 'e', 'f'].map(id => ({ id, name: id.toUpperCase(), color: '#111111', isBot: true }));
+  const seatOrders = new Set();
+  for (let i = 0; i < 12; i++) {
+    const se = new LiarsBarEngine();
+    se.initMatch(sampleParts);
+    seatOrders.add(se.players.map(p => p.id).join(','));
+  }
+  assert(seatOrders.size > 1, 'Table seating order must auto-shuffle at match start');
 
   const root = path.resolve(__dirname, '..');
   const { sbx, domMap } = makeClientSandbox({ gameMode: 'liars_bar' });

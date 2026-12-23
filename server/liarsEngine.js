@@ -14,7 +14,8 @@ const seatPos = (i, n) => {
 };
 
 class LiarsBarEngine {
-  constructor() {
+  constructor(opts = {}) {
+    this.variant = opts.variant === 'classic' ? 'classic' : 'first_death';
     this.round = 1;
     this.phase = 'ROUND_INTRO';
     this.phaseTimer = LIARS_CFG.INTRO_SEC;
@@ -37,8 +38,13 @@ class LiarsBarEngine {
   }
 
   initMatch(participants) {
-    const n = participants.length;
-    this.players = participants.map((p, i) => {
+    const seated = [...participants];
+    for (let i = seated.length - 1; i > 0; i--) {
+      const j = randInt(i + 1);
+      [seated[i], seated[j]] = [seated[j], seated[i]];
+    }
+    const n = seated.length;
+    this.players = seated.map((p, i) => {
       const sp = seatPos(i, n);
       return {
         id: p.id, name: p.name, color: p.color, isBot: Boolean(p.isBot), disconnected: Boolean(p.disconnected),
@@ -249,20 +255,24 @@ class LiarsBarEngine {
     if (this.phase === 'ROULETTE') {
       if (!this.rouletteFired && this.phaseTimer <= 1.85) this._fireRoulette();
       if (this.phaseTimer <= 0) {
-        if (this.players.some(p => p.ko || p.hp <= 0)) this.phase = 'FINISHED';
+        const aliveCount = this.players.filter(p => !p.ko && p.hp > 0).length;
+        const done = this.variant === 'classic'
+          ? aliveCount <= 1
+          : this.players.some(p => p.ko || p.hp <= 0);
+        if (done) this.phase = 'FINISHED';
         else { this.round++; this.startRound(); }
       }
     }
   }
 
   getRankedStandings() {
-    return sortRankedContenders(this.players, p => (p.ko ? -100 - (10 - p.deathOrder) : p.hp * 20 + (6 - p.chamberSlot) + p.goodCalls * 3), null);
+    return sortRankedContenders(this.players, p => (p.ko ? -100 - (100 - p.deathOrder) : p.hp * 20 + (6 - p.chamberSlot) + p.goodCalls * 3), null);
   }
 
   getSnapshot(viewerId = null) {
     const cur = this.players[this.turnIdx];
     return {
-      mode: 'liars_bar', round: this.round, phase: this.phase,
+      mode: 'liars_bar', variant: this.variant, round: this.round, phase: this.phase,
       phaseLeft: Math.max(0, Number(this.phaseTimer.toFixed(2))),
       tableCard: this.tableCard, pileCount: this.pileCount, playFly: this.playFly,
       activeId: cur ? cur.id : null, banner: this.banner,
