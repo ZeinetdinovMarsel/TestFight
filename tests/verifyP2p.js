@@ -245,7 +245,7 @@ async function runP2pTests() {
       fetch: mockFetch, navigator: {},
       localStorage: { getItem: k => (k === 'pencil_server_url' ? savedWs : null), setItem: noop, removeItem: noop },
       document: { body: { classList: { toggle: (c, v) => { if (v) bodyCls.add(c); else bodyCls.delete(c); }, contains: c => bodyCls.has(c) } }, addEventListener: noop },
-      location: { origin: `http://${hostName}`, pathname: '/', hostname: hostName, protocol: 'http:', search: searchStr },
+      location: { origin: `http://${hostName}`, pathname: '/', hostname: hostName, host: hostName, protocol: 'http:', search: searchStr },
       setTimeout, clearTimeout, setInterval, clearInterval, queueMicrotask, console, JSON, Math, Date, Map, Set, Array, Object, Error, String, Number, Boolean, URL, Blob, URLSearchParams
     };
     u.window = u;
@@ -257,10 +257,15 @@ async function runP2pTests() {
   let seenWs = '';
   const prodUi = makeUiVm('', null, 'kollegi.beget.tech', url => { seenWs = url; });
   await prodUi.u.PencilApp.connect();
-  assert.strictEqual(prodUi.u.PencilApp.state.transport, 'ws', 'Production host must default to server WS');
-  assert.strictEqual(seenWs, 'ws://109.69.20.104:3000', 'Production WS must target 109.69.20.104:3000');
+  assert.strictEqual(prodUi.u.PencilApp.state.transport, 'p2p', 'Production host must default to Beget P2P (no VPS)');
+  assert.strictEqual(seenWs, '', 'Production host must not connect to hardcoded VPS WS');
+  const localUi = makeUiVm('', null, 'localhost', url => { seenWs = url; });
+  await localUi.u.PencilApp.connect();
+  assert.strictEqual(localUi.u.PencilApp.state.transport, 'ws', 'Localhost must default to same-origin WS');
+  assert.strictEqual(seenWs, 'ws://localhost', 'Localhost WS must target same origin');
   const customUi = makeUiVm('', 'ws://custom.example:4000', 'kollegi.beget.tech', url => { seenWs = url; });
   await customUi.u.PencilApp.connect();
+  assert.strictEqual(customUi.u.PencilApp.state.transport, 'ws', 'Saved pencil_server_url must force WS mode');
   assert.strictEqual(seenWs, 'ws://custom.example:4000', 'Saved pencil_server_url must override default');
   const hostUi = makeUiVm('');
   await hostUi.u.PencilApp.p2pLobby.createRoom();

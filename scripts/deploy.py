@@ -104,8 +104,9 @@ def deploy_front():
                     if fn.lower().endswith(('.mp3', '.wav', '.ogg')):
                         audio_files.append(os.path.relpath(os.path.join(r, fn), adir).replace('\\', '/'))
             audio_files.sort()
-            with open(os.path.join(adir, 'manifest.json'), 'w', encoding='utf-8') as mf:
-                json.dump({'files': audio_files}, mf, indent=2)
+            if audio_files:
+                with open(os.path.join(adir, 'manifest.json'), 'w', encoding='utf-8') as mf:
+                    json.dump({'files': audio_files}, mf, indent=2)
 
     c1 = upload_tree(os.path.join(ROOT, 'public'), '', skip_dirs=('signal_data',), skip_same=('three.min.js',))
     c2 = upload_tree(os.path.join(ROOT, 'shared'), 'shared')
@@ -256,7 +257,7 @@ def verify_live(vps_host, strict=True):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--target', choices=('all', 'front', 'back'), default='all')
+    ap.add_argument('--target', choices=('all', 'front', 'back'), default='front')
     ap.add_argument('--skip-tests', action='store_true')
     args = ap.parse_args()
     if not args.skip_tests:
@@ -265,8 +266,8 @@ def main():
         deploy_front()
     if args.target in ('all', 'back'):
         deploy_back()
-    verify_live(os.environ.get('VPS_HOST', '109.69.20.104'), strict=(args.target in ('all', 'back')))
-    print('DEPLOY COMPLETE AND SYNCHRONIZED!')
+        verify_live(os.environ.get('VPS_HOST', '109.69.20.104'), strict=True)
+    print('DEPLOY COMPLETE!')
 
 
 if __name__ == '__main__':

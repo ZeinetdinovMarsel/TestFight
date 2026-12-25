@@ -5,15 +5,12 @@
   const { $, state, remoteInterp, particles, touchState, escapeHtml, formatTime, SoundFX, Shared } = App;
   const { ARENA, GAME_MODES_BY_ID } = Shared;
 
-  const DEDICATED_WS = 'ws://109.69.20.104:3000';
-
   function isPrivateHost(host) {
     if (!host || host === 'localhost' || host === '127.0.0.1' || host === '[::1]' || host.endsWith('.local')) return true;
     return /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host);
   }
 
   function isProductionHost() {
-    if (typeof WebSocket === 'undefined') return false;
     return !isPrivateHost(window.location.hostname);
   }
 
@@ -31,7 +28,7 @@
   function getWsUrl() {
     const custom = sessionWsOverride || localStorage.getItem('pencil_server_url');
     if (custom && isValidWsUrl(custom)) return custom.replace(/^http:/i, 'ws:').replace(/^https:/i, 'wss:');
-    return isProductionHost() ? DEDICATED_WS : `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}`;
+    return `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}`;
   }
   function send(msg) { if (state.ws && state.ws.readyState === 1) { try { state.ws.send(JSON.stringify(msg)); } catch {} } }
   function syncDriverMessage(modeId, msg) { const d = App.getModeDriver && App.getModeDriver(modeId); if (d && d.onMessage) d.onMessage(msg, state); }
@@ -282,7 +279,9 @@
     const qp = new URLSearchParams(window.location.search), qWs = qp.get('ws');
     if (qWs) { if (qWs === 'clear') { sessionWsOverride = null; localStorage.removeItem('pencil_server_url'); } else if (isValidWsUrl(qWs)) { sessionWsOverride = qWs; return 'ws'; } }
     if (qp.get('room') || qp.get('p2p') === '1') return 'p2p';
-    return 'ws';
+    const saved = localStorage.getItem('pencil_server_url');
+    if (saved && isValidWsUrl(saved)) return 'ws';
+    return isProductionHost() ? 'p2p' : 'ws';
   }
   App.exitKickedOverlay = () => { if (state.transport === 'p2p' && App.p2pLobby) App.p2pLobby.leaveRoom(''); else window.location.reload(); };
   async function connect() {

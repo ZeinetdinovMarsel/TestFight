@@ -9,7 +9,8 @@
 
     async function loadBundle() {
       if (cachedBundle) return cachedBundle;
-      const res = await fetch('p2p-server-bundle.json', { cache: 'no-cache' });
+      const v = App.Shared && App.Shared.APP_SYNC_TAG ? `?v=${encodeURIComponent(App.Shared.APP_SYNC_TAG)}` : '';
+      const res = await fetch(`p2p-server-bundle.json${v}`, { cache: 'no-cache' });
       if (!res.ok) throw new Error('Не удалось загрузить серверный модуль хоста');
       cachedBundle = await res.json();
       return cachedBundle;

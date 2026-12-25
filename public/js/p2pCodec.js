@@ -8,11 +8,8 @@
   const enc = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
 
   const DEFAULT_ICE_SERVERS = [
-    { urls: 'stun:109.69.20.104:3478' },
     { urls: 'stun:stun.cloudflare.com:3478' },
-    { urls: 'turn:109.69.20.104:3478?transport=udp', username: 'turnkollegi', credential: 'Kx7mQ2vN8pR4tY6z' },
-    { urls: 'turn:109.69.20.104:3478?transport=tcp', username: 'turnkollegi', credential: 'Kx7mQ2vN8pR4tY6z' },
-    { urls: 'turn:109.69.20.104:443?transport=tcp', username: 'turnkollegi', credential: 'Kx7mQ2vN8pR4tY6z' }
+    { urls: 'stun:stun.l.google.com:19302' }
   ];
 
   function isDroppableTick(raw) {
